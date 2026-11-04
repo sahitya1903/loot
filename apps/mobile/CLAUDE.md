@@ -6,6 +6,11 @@ Consumer app for **Loot** (Expo / React Native). Read `../../CLAUDE.md` for prod
 positioning, forbidden vocabulary, and the account model before working here.
 
 - Plain JavaScript only (`.js`/`.jsx`) — no TypeScript, same as the rest of the repo.
+- Android and iOS only: `app.json` sets `platforms` without `web`, and `react-native-web` is not installed.
+  The browser version of Loot is `apps/web` (Next.js). This app relies on native-only modules
+  (`expo-secure-store`, `expo-notifications`), so don't add Expo web support.
+- If an Expo command creates a `tsconfig.json` here, delete it: it overrides `jsconfig.json` and the `@/`
+  import alias stops resolving.
 - Shared domain code (REST client for apps/api, domain constants, query keys, geo and ranking
   helpers) comes from `@loot/shared` (`packages/shared`). Don't copy those into this app — import them.
 - Before calling any `@loot/shared` API function, configure the client once at startup with

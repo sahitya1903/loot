@@ -87,6 +87,9 @@ npm run mobile   # press `a` for the Android emulator, or scan the QR code with 
 Or start the API and Metro together with `npm run dev:mobile`. It runs in raw mode so Expo keeps its
 QR code and key shortcuts, which means API and Metro logs share the terminal without name prefixes.
 
+The app is Android/iOS only and doesn't open in a browser (`w` in Expo does nothing). The browser
+version of Loot is the website: `npm run web`, below.
+
 The app calls the API on the machine running Metro, port 4000 (its LAN IP from a phone). On the
 Android emulator, `10.0.2.2` is more reliable than the LAN IP (no firewall prompts):
 

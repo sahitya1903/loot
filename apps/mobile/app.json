@@ -6,6 +6,7 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
+    "platforms": ["android", "ios"],
     "ios": {
       "supportsTablet": true
     },
@@ -18,9 +19,6 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "app.loot.mobile"
-    },
-    "web": {
-      "favicon": "./assets/favicon.png"
     },
     "plugins": [
       "expo-router",
@@ -44,11 +42,6 @@
     "scheme": "loot",
     "backgroundColor": "#0c0c0e",
     "extra": {
-      "router": {
-        "asyncRoutes": {
-          "web": true
-        }
-      },
       "eas": {
         "projectId": "a70509bd-7fb1-467d-98ed-560b6037db56"
       }

@@ -41,10 +41,8 @@ patchFile('crawlers/node/index.js', [
     replace: `let isSymbolicLink = entry.isSymbolicLink();\n                    if (isSymbolicLink && process.platform === 'win32') {\n                        try {\n                            isSymbolicLink = _fs().lstatSync(file).isSymbolicLink();\n                        } catch {\n                            isSymbolicLink = false;\n                        }\n                    }`,
   },
   {
-    search:
-      'isSymbolicLink ? 1 : 0,\n                                    null\n                                ]);\n                            }\n                            if (activeCalls === 0) {',
-    replace:
-      'stat.isSymbolicLink() ? 1 : 0,\n                                    null\n                                ]);\n                            }\n                            if (activeCalls === 0) {',
+    search: 'isSymbolicLink ? 1 : 0,',
+    replace: 'stat.isSymbolicLink() ? 1 : 0,',
   },
 ])
 
@@ -55,9 +53,8 @@ patchFile('crawlers/node/fallback.js', [
     replace: `} else if (entry.isSymbolicLink() && (process.platform !== 'win32' || (() => { try { return _fs().default.lstatSync(childAbsolutePath).isSymbolicLink(); } catch { return false; } })())) {`,
   },
   {
-    search:
-      '} else if (entry.isFile()) {\n                const ext = _path().default.extname(name).slice(1);',
-    replace: `} else if (entry.isFile() || (process.platform === 'win32' && !entry.isDirectory())) {\n                const ext = _path().default.extname(name).slice(1);`,
+    search: '} else if (entry.isFile()) {',
+    replace: `} else if (entry.isFile() || (process.platform === 'win32' && !entry.isDirectory())) {`,
   },
 ])
 
