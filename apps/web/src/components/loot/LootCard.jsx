@@ -85,7 +85,7 @@ export function LootCard({ item, source }) {
 
         <LootMeta item={item} />
 
-        <LootActions lootId={item.id} disabled={item.status === 'expired'} />
+        <LootActions lootId={item.id} viewer={item.viewer} disabled={item.status === 'expired'} />
       </div>
     </article>
   )

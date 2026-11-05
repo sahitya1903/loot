@@ -118,7 +118,7 @@ describe('reading loot', () => {
       .get(`/v1/loot/${loot.id}`)
       .set(...user.auth)
       .expect(200)
-    expect(signedIn.body.loot.viewer).toEqual({ saved: false, claimed: false })
+    expect(signedIn.body.loot.viewer).toEqual({ saved: false, claimed: false, owned: false })
 
     const media = await request(server.app).get(`/v1/loot/${loot.id}/media`).expect(200)
     expect(media.body.urls).toEqual([

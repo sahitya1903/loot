@@ -123,6 +123,7 @@ export const ENDING_SOON_MS = 2 * 3600_000
  * @typedef {object} LootViewerState
  * @property {boolean} saved
  * @property {boolean} claimed
+ * @property {boolean} owned the loot belongs to the viewer's own business (they can't claim it)
  */
 
 /**

@@ -9,14 +9,16 @@ import { createLogger } from '../src/lib/logger.js'
 import { createTokenService } from '../src/modules/auth/tokens.js'
 import { createSocketRealtime } from '../src/realtime/socket.js'
 
-export const testEnv = loadEnv({
+export const TEST_ENV_SOURCE = {
   NODE_ENV: 'test',
   LOG_LEVEL: 'silent',
   MONGODB_URI: 'unused-in-tests',
   REDIS_URL: 'unused-in-tests',
   JWT_ACCESS_SECRET: 'test-jwt-secret-that-is-at-least-32-chars',
   OTP_SECRET: 'test-otp-secret-that-is-at-least-32-chars',
-})
+}
+
+export const testEnv = loadEnv(TEST_ENV_SOURCE)
 
 /** Captures OTPs instead of sending them, so tests can read the latest code per phone. */
 export function createCapturingOtpSender() {
@@ -88,8 +90,10 @@ export function createCapturingPushSender() {
  * @param {object} [options]
  * @param {boolean} [options.socket] serve over a real HTTP port with Socket.io attached
  *   (no Redis adapter); `url` is then the base URL and `realtime.events` stays empty.
+ * @param {Record<string, string>} [options.env] env variables to set on top of the test defaults
  */
-export async function startTestServer({ socket = false } = {}) {
+export async function startTestServer({ socket = false, env: envOverrides } = {}) {
+  const env = envOverrides ? loadEnv({ ...TEST_ENV_SOURCE, ...envOverrides }) : testEnv
   const mongo = await MongoMemoryServer.create()
   await mongoose.connect(mongo.getUri())
   // Build unique and TTL indexes up front so uniqueness is enforced in tests.
@@ -103,7 +107,7 @@ export async function startTestServer({ socket = false } = {}) {
   const scheduled = []
   const lifecycle = { scheduleLoot: (loot) => scheduled.push(loot._id.toString()) }
   const alerts = createCapturingAlerts()
-  const app = createApp({ env: testEnv, logger, redis, otpSender, realtime, lifecycle, alerts, tokens })
+  const app = createApp({ env, logger, redis, otpSender, realtime, lifecycle, alerts, tokens })
 
   let url
   if (socket) {

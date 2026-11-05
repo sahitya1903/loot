@@ -53,7 +53,7 @@ describe('saves', () => {
       .set(...user.auth)
       .expect(200)
     expect(saved.body.items.map((i) => i.id)).toEqual([loot.id])
-    expect(saved.body.items[0].viewer).toEqual({ saved: true, claimed: false })
+    expect(saved.body.items[0].viewer).toEqual({ saved: true, claimed: false, owned: false })
 
     expect(
       (
@@ -231,6 +231,30 @@ describe('claims', () => {
     const loot = await createLoot(server, biz)
     await request(server.app).post(`/v1/loot/${loot.id}/claim`).expect(401)
     await claim(biz, loot.id).expect(403)
+  })
+
+  it('refuses a business owner who switched to personal claiming their own loot', async () => {
+    const biz = await signInBusiness(server)
+    const loot = await createLoot(server, biz, { totalQuantity: 3 })
+    await request(server.app)
+      .put('/v1/me/account-type')
+      .set(...biz.auth)
+      .send({ accountType: 'personal' })
+      .expect(200)
+
+    const detail = await request(server.app)
+      .get(`/v1/loot/${loot.id}`)
+      .set(...biz.auth)
+      .expect(200)
+    expect(detail.body.loot.viewer).toEqual({ saved: false, claimed: false, owned: true })
+
+    const res = await claim(biz, loot.id).expect(403)
+    expect(res.body.error.code).toBe('own_loot')
+    expect(await Claim.countDocuments()).toBe(0)
+    expect(await Loot.findById(loot.id).lean()).toMatchObject({ claimCount: 0, trendingScore: 0 })
+
+    // Anyone else still can.
+    await claim(await signIn(server), loot.id).expect(201)
   })
 })
 

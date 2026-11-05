@@ -104,7 +104,7 @@ describe('GET /v1/feed/nearby', () => {
     const mine = await nearby()
       .set(...user.auth)
       .expect(200)
-    expect(mine.body.items[0].viewer).toEqual({ saved: true, claimed: false })
+    expect(mine.body.items[0].viewer).toEqual({ saved: true, claimed: false, owned: false })
   })
 
   it('validates coordinates and cursors', async () => {

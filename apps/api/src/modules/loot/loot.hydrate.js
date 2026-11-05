@@ -12,13 +12,14 @@ export async function loadBusinesses(loots) {
 }
 
 /**
- * The signed-in user's saved/claimed state for each loot.
- * @returns {Promise<Map<string, { saved: boolean, claimed: boolean }> | null>} null when anonymous
+ * The signed-in user's saved/claimed/owned state for each loot.
+ * @returns {Promise<Map<string, { saved: boolean, claimed: boolean, owned: boolean }> | null>} null when anonymous
  */
 export async function loadViewerStates(userId, loots) {
   if (!userId) return null
   const lootIds = loots.map((loot) => loot._id)
-  const [saves, claims] = await Promise.all([
+  const [ownBusiness, saves, claims] = await Promise.all([
+    Business.findOne({ ownerUserId: userId }).select('_id').lean(),
     Save.find({ userId, lootId: { $in: lootIds } })
       .select('lootId')
       .lean(),
@@ -28,8 +29,12 @@ export async function loadViewerStates(userId, loots) {
   ])
   const saved = new Set(saves.map((s) => s.lootId.toString()))
   const claimed = new Set(claims.map((c) => c.lootId.toString()))
+  const owned = (loot) => Boolean(ownBusiness && loot.businessId.equals(ownBusiness._id))
   return new Map(
-    lootIds.map((id) => [id.toString(), { saved: saved.has(id.toString()), claimed: claimed.has(id.toString()) }]),
+    loots.map((loot) => {
+      const id = loot._id.toString()
+      return [id, { saved: saved.has(id), claimed: claimed.has(id), owned: owned(loot) }]
+    }),
   )
 }
 

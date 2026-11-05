@@ -1,0 +1,44 @@
+# TODO — launch (web keeps pace with the app)
+
+## Step 0 — Today, no code
+- [ ] Commit the pending working-tree changes; push; confirm CI passes on GitHub
+- [ ] Start: Meta WhatsApp app + `send_otp` template, Play Console account, Firebase project, domain
+
+## Phase 1 — Launch blockers
+- [x] 1. Block claiming your own loot — API 403 `own_loot` + test; hide Claim on mobile and web
+- [x] 2. Play reviewer login — `REVIEW_PHONE_NUMBER` / `REVIEW_OTP_CODE` in env + auth service + test
+- [ ] 3. Account deletion — `DELETE /v1/me` + test; mobile Profile button; web Settings button; public web deletion page
+- [ ] 4. Privacy policy + terms pages (web); linked from landing footer, mobile Profile, web Settings
+- [ ] 5. Sentry in API, web and mobile (DSN from env, off locally)
+
+## Phase 2 — Deploy
+- [ ] 6. Atlas + Redis (`noeviction`) + API on Railway; `/ready` is ready
+- [ ] 7. Website on Vercel; CORS_ORIGINS set; live sign-in works
+- [ ] 8. Firebase push in EAS; preview APK; DEPLOY.md §7 checklist on two phones
+- [ ] 9. Play internal test → start the 12-tester / 14-day closed test
+
+## Phase 3a — Shared helpers + web business catch-up
+- [ ] 10. Move to `@loot/shared`: formatPrice, stockLabel, category/status labels, toE164, expiry presets + tonight(), PRESET_AREAS
+- [ ] 11. Web area picker (preset areas when location is denied), matching mobile
+- [ ] 12. Web business onboarding (business + first branch; browser location + address)
+- [ ] 13. Web "My loot" dashboard (status tabs, publish, archive) replacing the `/pro` placeholder
+- [ ] 14. Web create loot (same CreateLootBody validation as mobile)
+- [ ] 15. Web redeem by typing a code
+
+## Phase 3b — Business features, mobile + web together
+- [ ] 16. Edit loot — mobile screen + web page (PATCH /v1/loot/:id exists)
+- [ ] 17. Manage branches + edit business profile — mobile + web (endpoints exist)
+- [ ] 18. QR scanner — mobile (expo-camera); web webcam scanner optional
+- [ ] 19. Image upload via R2 — API presigned URLs + mobile picker + web file input
+- [ ] 20. Profile picture — API + mobile + web
+
+## Phase 4 — Growth
+- [ ] 21. Share previews — server-rendered web loot pages + preview images; mobile Share button; Android App Links
+- [ ] 22. Live updates on the website (counters, new loot nearby, redemption flips)
+- [ ] 23. Business analytics — API events + mobile screen + web dashboard page
+- [ ] 24. "New loot near you" alerts — API + mobile push + web push (service worker, VAPID)
+
+## Phase 5 — Money and scale
+- [ ] 25. Razorpay boosts + Pro plans — API webhooks + mobile + web checkout
+- [ ] 26. Separate worker process + k6 load test (claim race, feed latency)
+- [ ] 27. Map view, text search, personalised ranking, reviews, verification, moderation — both apps

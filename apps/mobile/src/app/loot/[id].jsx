@@ -203,7 +203,9 @@ export default function LootDetails() {
             />
           ) : null}
 
-          {hunter ? (
+          {hunter && item.viewer?.owned ? (
+            <Banner text="This is your business’s loot. Hunters claim it; you can’t claim your own." />
+          ) : hunter ? (
             myRedemption ? (
               <RedemptionCard redemption={myRedemption} />
             ) : (

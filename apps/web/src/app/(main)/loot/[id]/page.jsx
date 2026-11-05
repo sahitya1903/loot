@@ -81,7 +81,11 @@ export default function LootDetailPage() {
       </div>
 
       <div className="sticky right-0 bottom-20 left-0 z-20">
-        <LootActions lootId={loot.id} disabled={['expired', 'archived'].includes(loot.status)} />
+        <LootActions
+          lootId={loot.id}
+          viewer={loot.viewer}
+          disabled={['expired', 'archived'].includes(loot.status)}
+        />
       </div>
 
       {loot.distanceKm != null && (

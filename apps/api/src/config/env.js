@@ -37,8 +37,30 @@ const EnvSchema = z
 
     // Only needed if "enhanced push security" is turned on for the Expo project.
     EXPO_ACCESS_TOKEN: optionalString,
+
+    // App-store reviewers can't receive a WhatsApp code: this one number signs in with a fixed code
+    // and no message is sent. Set both or neither.
+    REVIEW_PHONE_NUMBER: optionalString.pipe(
+      z
+        .string()
+        .regex(/^\+[1-9]\d{7,14}$/, 'must be an international number like +919876543210')
+        .optional(),
+    ),
+    REVIEW_OTP_CODE: optionalString.pipe(
+      z
+        .string()
+        .regex(/^\d{6}$/, 'must be 6 digits')
+        .optional(),
+    ),
   })
   .superRefine((env, ctx) => {
+    if (Boolean(env.REVIEW_PHONE_NUMBER) !== Boolean(env.REVIEW_OTP_CODE)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [env.REVIEW_PHONE_NUMBER ? 'REVIEW_OTP_CODE' : 'REVIEW_PHONE_NUMBER'],
+        message: 'Set REVIEW_PHONE_NUMBER and REVIEW_OTP_CODE together',
+      })
+    }
     if (env.NODE_ENV === 'production' && (!env.WHATSAPP_PHONE_NUMBER_ID || !env.WHATSAPP_ACCESS_TOKEN)) {
       ctx.addIssue({
         code: 'custom',

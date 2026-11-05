@@ -5,15 +5,10 @@ import { useClaimLoot, useSaveLoot, useShareLoot } from '@/hooks/use-loot'
 import { Bookmark, Send, Sparkles } from 'lucide-react'
 import clsx from 'clsx'
 
-export function LootActions({
-  lootId,
-  initialSaved = false,
-  initialClaimed = false,
-  disabled = false,
-  onClaimed,
-}) {
-  const [saved, setSaved] = useState(initialSaved)
-  const [claimed, setClaimed] = useState(initialClaimed)
+/** @param {{ lootId: string, viewer?: import('@loot/shared').LootViewerState, disabled?: boolean, onClaimed?: () => void }} props */
+export function LootActions({ lootId, viewer, disabled = false, onClaimed }) {
+  const [saved, setSaved] = useState(viewer?.saved ?? false)
+  const [claimed, setClaimed] = useState(viewer?.claimed ?? false)
 
   const claim = useClaimLoot()
   const save = useSaveLoot()
@@ -53,20 +48,26 @@ export function LootActions({
 
   return (
     <div className="flex items-center gap-2">
-      <button
-        type="button"
-        onClick={handleClaim}
-        disabled={disabled || claimed || claim.isPending}
-        className={clsx(
-          'inline-flex flex-1 items-center justify-center gap-1.5 rounded-full px-4 py-2.5 text-sm font-semibold tracking-tight transition-all',
-          'bg-[var(--accent,_#ff4d6d)] text-black hover:brightness-110 active:scale-[0.98]',
-          'disabled:cursor-not-allowed disabled:opacity-60',
-          claimed && 'bg-emerald-500/90'
-        )}
-      >
-        <Sparkles size={16} aria-hidden />
-        {claimed ? 'Claimed' : 'Claim'}
-      </button>
+      {viewer?.owned ? (
+        <span className="inline-flex flex-1 items-center justify-center rounded-full border border-white/15 px-4 py-2.5 text-sm font-semibold text-white/60">
+          Your loot
+        </span>
+      ) : (
+        <button
+          type="button"
+          onClick={handleClaim}
+          disabled={disabled || claimed || claim.isPending}
+          className={clsx(
+            'inline-flex flex-1 items-center justify-center gap-1.5 rounded-full px-4 py-2.5 text-sm font-semibold tracking-tight transition-all',
+            'bg-[var(--accent,_#ff4d6d)] text-black hover:brightness-110 active:scale-[0.98]',
+            'disabled:cursor-not-allowed disabled:opacity-60',
+            claimed && 'bg-emerald-500/90'
+          )}
+        >
+          <Sparkles size={16} aria-hidden />
+          {claimed ? 'Claimed' : 'Claim'}
+        </button>
+      )}
 
       <button
         type="button"

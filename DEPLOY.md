@@ -125,6 +125,8 @@ docker build -f apps/api/Dockerfile -t loot-api .
 | `PORT` | leave unset where the host sets it; the image defaults to `4000` |
 | `LOG_LEVEL` | optional, default `info` |
 | `EXPO_ACCESS_TOKEN` | optional; only if you turn on *enhanced push security* for the Expo project |
+| `REVIEW_PHONE_NUMBER` | optional; the Play reviewer's sign-in number, e.g. `+910000000001` (see *Google Play*) |
+| `REVIEW_OTP_CODE` | optional; its fixed 6-digit code. Set both or neither |
 
 The API checks these on start and exits with a clear message if one is missing or invalid.
 
@@ -280,7 +282,10 @@ This builds an `.aab` and bumps the Android version code automatically (`autoInc
    - a **privacy policy URL** (you need a page on the website)
    - the **Data safety** form: the app collects phone number and approximate/precise location
    - content rating, target audience and the store listing (icon, screenshots, description)
-   - **App access:** instructions for reviewers to sign in. See *Known gaps* below.
+   - **App access:** reviewers can't receive a WhatsApp code, so set `REVIEW_PHONE_NUMBER` and
+     `REVIEW_OTP_CODE` on the API and give Play that number and code. The API sends nothing for
+     that number and accepts only that code. The usual limits still apply: 3 code requests per
+     10 minutes and 5 wrong tries per code.
 4. **Personal developer accounts** (not organisation accounts) must run a **closed test with at
    least 12 testers for 14 days** before they can publish to production. Start it early.
 
@@ -303,9 +308,6 @@ key is set up.
 
 ## Known gaps before a public launch
 
-- **Play reviewer sign-in.** Reviewers can't receive a WhatsApp code on a number they don't own.
-  The API needs a review account (a fixed test number with a code set in config) before Play
-  submission.
 - **Privacy policy and terms pages** on the website.
 - **Media upload:** businesses paste image links (Cloudflare R2/Stream is planned).
 - **Nearby push alerts:** pushes cover follows, saves and claims. "New loot near you" pushes need

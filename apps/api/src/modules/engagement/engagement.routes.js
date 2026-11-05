@@ -1,7 +1,7 @@
 import { PageQuery, RedeemBody, TRENDING_POINTS } from '@loot/shared'
 import { Router } from 'express'
 import { decodeCursor, paginate } from '../../lib/cursor.js'
-import { badRequest, conflict, gone, notFound } from '../../lib/errors.js'
+import { badRequest, conflict, forbidden, gone, notFound } from '../../lib/errors.js'
 import { parseObjectId } from '../../lib/ids.js'
 import { getAuth } from '../../middleware/auth.js'
 import { rateLimit } from '../../middleware/rateLimit.js'
@@ -21,12 +21,15 @@ export const MIN_REDEMPTION_WINDOW_MS = 60 * 60_000
 const CODE_ATTEMPTS = 5
 
 /** Explains why a loot can't be claimed or saved right now. */
-function unavailable(loot) {
+function unavailable(loot, ownBusinessId) {
   if (!loot || loot.status === 'draft') return lootNotFound()
+  if (ownBusinessId && loot.businessId.equals(ownBusinessId)) return ownLoot()
   if (loot.status === 'archived') return conflict('loot_not_claimable', 'This loot is no longer available')
   if (effectiveStatus(loot) === 'expired') return gone('loot_expired', 'This loot has expired')
   return conflict('loot_sold_out', 'This loot is sold out')
 }
+
+const ownLoot = () => forbidden('own_loot', "You can't claim your own loot")
 
 async function pageOf(Model, userId, { cursor, limit }) {
   const after = decodeCursor(cursor)
@@ -129,18 +132,22 @@ export function createEngagementRouter({ guards, redis, realtime }) {
       const existing = await Claim.findOne({ userId, lootId })
       if (existing) return res.json({ redemption: toRedemption(existing) })
 
-      // Reserve one unit atomically. The filter is the whole rule: live, unexpired, stock left.
+      // A business owner can switch to a personal account; they still can't claim their own loot.
+      const ownBusiness = await Business.findOne({ ownerUserId: userId }).select('_id').lean()
+
+      // Reserve one unit atomically. The filter is the whole rule: live, unexpired, stock left, not yours.
       const now = new Date()
       const loot = await Loot.findOneAndUpdate(
         {
           _id: lootId,
           ...liveLootFilter(now),
+          ...(ownBusiness ? { businessId: { $ne: ownBusiness._id } } : {}),
           $or: [{ totalQuantity: null }, { $expr: { $lt: ['$claimCount', '$totalQuantity'] } }],
         },
         { $inc: { claimCount: 1, trendingScore: TRENDING_POINTS.claim } },
         { returnDocument: 'after' },
       )
-      if (!loot) throw unavailable(await Loot.findById(lootId))
+      if (!loot) throw unavailable(await Loot.findById(lootId), ownBusiness?._id)
 
       const release = () =>
         Loot.updateOne({ _id: lootId }, { $inc: { claimCount: -1, trendingScore: -TRENDING_POINTS.claim } })

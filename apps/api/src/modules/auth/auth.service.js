@@ -51,7 +51,10 @@ export function createAuthService({ env, logger, otpSender, tokens }) {
 
   return {
     async sendOtp(phoneNumber) {
-      const code = randomInt(0, 1_000_000).toString().padStart(6, '0')
+      // The store-review account: a fixed code from config, nothing sent. Verification, attempt
+      // limits and expiry below are the same as for everyone else.
+      const isReviewer = Boolean(env.REVIEW_PHONE_NUMBER) && phoneNumber === env.REVIEW_PHONE_NUMBER
+      const code = isReviewer ? env.REVIEW_OTP_CODE : randomInt(0, 1_000_000).toString().padStart(6, '0')
       await OtpCode.findOneAndUpdate(
         { phoneNumber },
         {
@@ -61,6 +64,11 @@ export function createAuthService({ env, logger, otpSender, tokens }) {
         },
         { upsert: true },
       )
+
+      if (isReviewer) {
+        logger.info('OTP requested for the review account; not sent')
+        return { expiresInSeconds: env.OTP_TTL_SECONDS }
+      }
 
       try {
         await otpSender.send(phoneNumber, code)
