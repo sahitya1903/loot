@@ -8,9 +8,9 @@
   "exports": {
     ".": "./src/index.js",
     "./models": "./src/models.js",
-    "./api": "./src/api/index.js",
-    "./geo": "./src/geo/index.js",
-    "./ranking": "./src/ranking/index.js",
+    "./api": "./src/api.js",
+    "./geo": "./src/geo.js",
+    "./ranking": "./src/ranking.js",
     "./schemas": "./src/schemas.js",
     "./realtime": "./src/realtime.js"
   },

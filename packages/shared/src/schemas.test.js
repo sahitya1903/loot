@@ -7,8 +7,7 @@ import {
   RedeemBody,
   UpdateLootBody,
 } from './schemas.js'
-import { scoreLoot } from './ranking/score.js'
-import { TRENDING_HALF_LIFE_HOURS, decayTrendingScore } from './ranking/trending.js'
+import { TRENDING_HALF_LIFE_HOURS, decayTrendingScore, scoreLoot } from './ranking.js'
 
 const HOUR = 3600_000
 const branchId = '64b7f0c2a1b2c3d4e5f60718'

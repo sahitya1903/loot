@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { geoHash, geoHashCellSize } from './geo/geohash.js'
+import { geoHash, geoHashCellSize } from './geo.js'
 import { AREA_CELL_PRECISION, areaCell, areaCellsAround } from './realtime.js'
 
 describe('area cells', () => {

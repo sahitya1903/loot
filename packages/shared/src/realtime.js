@@ -2,7 +2,7 @@
 // so the server and every client agree. Real-time is an enhancement: every value it
 // pushes can also be fetched over REST (GET /v1/loot/:id/counters, the feeds).
 
-import { geoHash, geoHashNeighborhood } from './geo/geohash.js'
+import { geoHash, geoHashNeighborhood } from './geo.js'
 
 export const REALTIME_EVENTS = Object.freeze({
   /** client → server `{ lootIds: string[] }`, ack `{ ok: true } | { ok: false, error }`. Adds to the watched set. */

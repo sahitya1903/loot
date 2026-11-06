@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, apiRequest, configureLootClient } from './client.js'
-import { logout, verifyOtp } from './api/auth.js'
+import { logout, verifyOtp } from './api.js'
 
 function jsonResponse(status, body) {
   return {

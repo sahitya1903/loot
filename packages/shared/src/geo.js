@@ -1,5 +1,31 @@
+// Geo helpers: distance, distance labels and geoHash cells.
+
+// Haversine distance in km between two lat/lng points.
+
+export function haversineKm(lat1, lng1, lat2, lng2) {
+  const toRad = (v) => (v * Math.PI) / 180
+  const R = 6371 // mean Earth radius in km
+  const dLat = toRad(lat2 - lat1)
+  const dLng = toRad(lng2 - lng1)
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2
+  return 2 * R * Math.asin(Math.sqrt(a))
+}
+
+// Distance label formatter — "240m away", "1.4km away", "12km away"
+
+export function formatDistance(km) {
+  if (km == null || !Number.isFinite(km)) return ''
+  if (km < 1) {
+    const m = Math.round((km * 1000) / 10) * 10
+    return `${m}m away`
+  }
+  if (km < 10) {
+    return `${km.toFixed(1)}km away`
+  }
+  return `${Math.round(km)}km away`
+}
+
 // Compact geoHash encoder — 7-char default (~150m cell).
-// Mirrors the implementation in Backend/functions/loot.js.
 
 const BASE32 = '0123456789bcdefghjkmnpqrstuvwxyz'
 
