@@ -1,3 +1,4 @@
+import { Redis } from 'ioredis'
 import mongoose from 'mongoose'
 
 export async function connectMongo(uri, logger) {
@@ -12,4 +13,11 @@ export async function connectMongo(uri, logger) {
 
 export function isMongoReady() {
   return mongoose.connection.readyState === mongoose.ConnectionStates.connected
+}
+
+export function createRedis(url, logger) {
+  const redis = new Redis(url)
+  redis.on('error', (err) => logger.error({ err }, 'Redis error'))
+  redis.on('ready', () => logger.info('Redis connected'))
+  return redis
 }

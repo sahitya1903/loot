@@ -17,7 +17,7 @@ import { createFeedRouter } from './modules/feed/feed.routes.js'
 import { noopLifecycleScheduler } from './modules/loot/lifecycle.js'
 import { createBusinessLootRouter, createLootRouter } from './modules/loot/loot.routes.js'
 import { createUsersRouter } from './modules/users/users.routes.js'
-import { noopRealtime } from './realtime/noop.js'
+import { noopRealtime } from './realtime/socket.js'
 
 /**
  * @param {object} deps
