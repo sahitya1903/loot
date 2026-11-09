@@ -35,5 +35,3 @@ export function LoadingScreen({ message = 'Loading...' }) {
     </div>
   )
 }
-
-export default Spinner

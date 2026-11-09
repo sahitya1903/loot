@@ -2,7 +2,8 @@
 
 import { Suspense, useEffect } from 'react'
 import { useRouter, usePathname, useSearchParams } from 'next/navigation'
-import { useAuth, useScrollReveal } from '@/hooks'
+import { useAuth } from '@/hooks/use-auth'
+import { useScrollReveal } from '@/hooks/use-scroll-reveal'
 import { Sidebar, SidebarProvider, MobileHeader } from '@/components/layout/sidebar'
 import { BottomNav } from '@/components/layout/bottom-nav'
 import { Toaster } from '@/components/ui/toaster'

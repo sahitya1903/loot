@@ -50,5 +50,3 @@ export function ThemeToggle({ className }) {
     </motion.button>
   )
 }
-
-export default ThemeToggle

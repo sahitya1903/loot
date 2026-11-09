@@ -74,4 +74,3 @@ const Avatar = forwardRef(({ src, alt = '', size = 'md', fallback, className }, 
 Avatar.displayName = 'Avatar'
 
 export { Avatar }
-export default Avatar

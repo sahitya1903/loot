@@ -6,8 +6,11 @@ import { motion, AnimatePresence } from 'framer-motion'
 import Image from 'next/image'
 import { ApiError } from '@loot/shared'
 import { sendPhoneOtp, verifyPhoneOtp } from '@/lib/auth'
-import { useAuth } from '@/hooks'
-import { LoadingScreen, ThemeToggle, LandingCursor, LandingPreloader } from '@/components/ui'
+import { useAuth } from '@/hooks/use-auth'
+import { LoadingScreen } from '@/components/ui/spinner'
+import { ThemeToggle } from '@/components/ui/theme-toggle'
+import { LandingCursor } from '@/components/ui/LandingCursor'
+import { LandingPreloader } from '@/components/ui/LandingPreloader'
 import { LoginPolaroidCollage } from '@/components/login/LoginPolaroidCollage'
 
 // Only follow same-site relative redirects (no `//evil.com` or absolute URLs).

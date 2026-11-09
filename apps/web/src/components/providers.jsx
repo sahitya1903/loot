@@ -3,9 +3,9 @@
 import '@/lib/api' // configures the @loot/shared API client before any request
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useState, useEffect } from 'react'
-import { ThemeProvider } from '@/hooks'
+import { ThemeProvider } from '@/hooks/use-theme'
 import { restoreSession } from '@/lib/auth'
-import { SmoothScrollProvider } from '@/components/providers/SmoothScrollProvider'
+import { ReactLenis } from 'lenis/react'
 
 export function Providers({ children }) {
   // Restore the signed-in user once; the auth store persists across navigation.
@@ -31,5 +31,31 @@ export function Providers({ children }) {
         <SmoothScrollProvider>{children}</SmoothScrollProvider>
       </ThemeProvider>
     </QueryClientProvider>
+  )
+}
+
+function prefersReducedMotion() {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
+function SmoothScrollProvider({ children }) {
+  const shouldDisable = typeof window !== 'undefined' && prefersReducedMotion()
+
+  if (shouldDisable) {
+    return <>{children}</>
+  }
+
+  return (
+    <ReactLenis
+      root
+      options={{
+        lerp: 0.1,
+        duration: 1.2,
+        smoothWheel: true,
+        touchMultiplier: 1.5,
+      }}
+    >
+      {children}
+    </ReactLenis>
   )
 }

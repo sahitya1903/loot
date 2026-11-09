@@ -18,14 +18,15 @@ import {
   ChevronRight,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { useAuth } from '@/hooks'
+import { useAuth } from '@/hooks/use-auth'
 import { signOut } from '@/lib/auth'
-import { Avatar, ThemeToggle, WashiTape } from '@/components/ui'
+import { Avatar } from '@/components/ui/avatar'
+import { ThemeToggle } from '@/components/ui/theme-toggle'
 
 // Sidebar context for collapse state
 const SidebarContext = createContext(undefined)
 
-export function useSidebar() {
+function useSidebar() {
   const context = useContext(SidebarContext)
   if (!context) {
     throw new Error('useSidebar must be used within SidebarProvider')
@@ -344,4 +345,23 @@ export function MobileHeader() {
   )
 }
 
-export default Sidebar
+/** Washi tape strip — decorative amber/rust strip */
+function WashiTape({ color = 'amber', className }) {
+  const bg =
+    color === 'rust'
+      ? 'bg-[color-mix(in_srgb,var(--rust)_55%,transparent)]'
+      : 'bg-[color-mix(in_srgb,var(--amber)_55%,transparent)]'
+
+  return (
+    <div
+      aria-hidden="true"
+      className={cn(
+        'pointer-events-none select-none',
+        'h-[5px] w-[56px] rounded-sm',
+        '-rotate-[1.5deg]',
+        bg,
+        className
+      )}
+    />
+  )
+}

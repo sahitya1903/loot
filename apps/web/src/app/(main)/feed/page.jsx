@@ -4,10 +4,7 @@ import { useState, useMemo } from 'react'
 import { FeedTabs } from '@/components/feed/FeedTabs'
 import { FeedList } from '@/components/feed/FeedList'
 import { useGeo } from '@/hooks/use-geo'
-import { useNearbyFeed } from '@/hooks/use-nearby-feed'
-import { useFollowingFeed } from '@/hooks/use-following-feed'
-import { useTrendingFeed } from '@/hooks/use-trending-feed'
-import { useFreshFeed } from '@/hooks/use-fresh-feed'
+import { useFollowingFeed, useFreshFeed, useNearbyFeed, useTrendingFeed } from '@/hooks/use-feeds'
 import { useAuthStore } from '@/stores/auth'
 
 const EMPTY_COPY = {

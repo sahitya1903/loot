@@ -7,7 +7,7 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push }),
   useSearchParams: () => new URLSearchParams(),
 }))
-vi.mock('@/hooks', () => ({ useAuth: () => ({ clearNewUserFlag: vi.fn() }) }))
+vi.mock('@/hooks/use-auth', () => ({ useAuth: () => ({ clearNewUserFlag: vi.fn() }) }))
 vi.mock('@loot/shared/api', () => ({ chooseAccountType: vi.fn() }))
 
 import { chooseAccountType } from '@loot/shared/api'

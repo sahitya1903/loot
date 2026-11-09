@@ -3,7 +3,7 @@
 import { Suspense, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Compass, Building2, ChevronRight, Loader2 } from 'lucide-react'
-import { useAuth } from '@/hooks'
+import { useAuth } from '@/hooks/use-auth'
 import { useAuthStore } from '@/stores/auth'
 import { chooseAccountType } from '@loot/shared/api'
 

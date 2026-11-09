@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { Search, MapPin } from 'lucide-react'
 import { LOOT_CATEGORIES } from '@loot/shared/models'
 import { useGeo } from '@/hooks/use-geo'
-import { useNearbyFeed } from '@/hooks/use-nearby-feed'
+import { useNearbyFeed } from '@/hooks/use-feeds'
 import { FeedList } from '@/components/feed/FeedList'
 import clsx from 'clsx'
 
