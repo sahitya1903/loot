@@ -19,10 +19,8 @@
   },
   "dependencies": {
     "@loot/shared": "*",
-    "@radix-ui/react-toast": "^1.3.1",
     "@tanstack/react-query": "^5.104.5",
     "@vercel/analytics": "^2.0.1",
-    "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "framer-motion": "^14.6.0",
     "lenis": "^1.3.27",

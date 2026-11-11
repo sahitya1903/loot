@@ -1,7 +1,6 @@
 import { Playfair_Display, Instrument_Sans, Caveat } from 'next/font/google'
 import './globals.css'
 import { Providers } from '@/components/providers'
-import { Toaster } from '@/components/ui/toaster'
 import { Analytics } from '@vercel/analytics/next'
 
 const playfairDisplay = Playfair_Display({
@@ -67,7 +66,6 @@ export default function RootLayout({ children }) {
         className={`${playfairDisplay.variable} ${instrumentSans.variable} ${caveat.variable} font-sans antialiased`}
       >
         <Providers>{children}</Providers>
-        <Toaster />
         <Analytics />
       </body>
     </html>

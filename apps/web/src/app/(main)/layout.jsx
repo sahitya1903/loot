@@ -6,7 +6,6 @@ import { useAuth } from '@/hooks/use-auth'
 import { useScrollReveal } from '@/hooks/use-scroll-reveal'
 import { Sidebar, SidebarProvider, MobileHeader } from '@/components/layout/sidebar'
 import { BottomNav } from '@/components/layout/bottom-nav'
-import { Toaster } from '@/components/ui/toaster'
 
 function LoadingScreen() {
   return (
@@ -72,7 +71,6 @@ function AuthGuard({ children }) {
         {/* Bottom Navigation (mobile/tablet only) */}
         <BottomNav />
       </div>
-      <Toaster />
     </SidebarProvider>
   )
 }
