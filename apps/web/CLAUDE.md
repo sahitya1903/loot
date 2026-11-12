@@ -66,15 +66,15 @@ Component → hook in src/hooks (useQuery / useMutation)
   under `loot_session`); `src/components/providers.jsx` imports it before anything else.
 - Failures throw `ApiError` (`status`, `code`, `message`, `details`). Lists are `{ items, cursor }`.
 - Query keys come from `queryKeys` in `@loot/shared/api` — never hand-write them.
-- Endpoints apps/api hasn't built yet answer 404. The web only calls one: `GET /v1/me/alerts`, which the
-  Notifications page shows as "coming soon". Handle any new not-built endpoint the same way, not as an error.
+- Feed hooks live together in `src/hooks/use-feeds.js`; import hooks and components from their own files
+  (there are no barrel `index.js` files).
 - `NEXT_PUBLIC_ANDROID_APP_URL` (optional) adds a "Get the Android app" button to the business pages.
 - Nothing is real-time yet; the notifications page polls.
 
 Auth is phone OTP only. `src/lib/auth.js` owns `sendPhoneOtp`, `verifyPhoneOtp`,
 `restoreSession()` (run once by `Providers`) and `signOut()`. Zustand `stores/auth.js` holds
 `{ profile, business, isLoading, isInitialized, isNewUser }`; signed in means `profile !== null`.
-`stores/geo.js` holds the current location for the feeds.
+`hooks/use-geo.js` holds the current location for the feeds (a small Zustand store).
 
 ## Account types
 

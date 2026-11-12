@@ -76,6 +76,9 @@ Urgency is a first-class concern: feed ranking, notifications, UI badges, and re
 Do not add TypeScript files or `tsconfig.json`. Document shapes with JSDoc (`@typedef`, `@param`)
 where it helps; validate data at runtime with zod in the API.
 
+**Keep the codebase small.** Don't give a small function or component its own file when one other file uses
+it: put it in that file. No barrel `index.js` files that only re-export. Delete code nothing imports.
+
 **apps/api is the only backend.** There is no Firebase (no Auth, Firestore, Functions or Storage);
 the old `Backend/` Firebase project was deleted and lives only in git history.
 
@@ -88,7 +91,8 @@ Domain code more than one app needs (API calls, enum constants, query keys, geo/
 goes in `packages/shared`, never duplicated into an app. It must stay React-, DOM- and Node-built-in-free
 (only `fetch` and ES globals) and use explicit `.js` extensions on relative imports so Node can load it.
 Each app calls `configureLootClient({ baseUrl, tokenStore })` once at startup; every API function in
-`@loot/shared/api` maps to a REST endpoint under `/v1`. Endpoints the API doesn't implement yet answer 404.
+`@loot/shared/api` maps to a REST endpoint under `/v1` that apps/api implements: add a client function in the
+same change as its endpoint, not before.
 
 Production setup is in `DEPLOY.md`. The API ships as a Docker image built from the repo root
 (`docker build -f apps/api/Dockerfile .`); if you add a workspace, copy its `package.json` in that Dockerfile.
