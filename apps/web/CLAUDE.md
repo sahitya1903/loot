@@ -41,6 +41,7 @@ src/app/
 ├── page.jsx                 # Public landing
 ├── login/                   # Phone OTP sign-in (WhatsApp)
 ├── onboarding/              # Personal vs Professional choice
+├── delete-account/          # Public account deletion (store requirement); Settings links here
 ├── (main)/                  # Signed-in routes — layout.jsx is the auth guard + nav
 │   ├── feed/                # Nearby | Following | Trending | Fresh tabs
 │   ├── nearby/  search/  saved/  claims/  notifications/

@@ -7,7 +7,7 @@
 ## Phase 1 — Launch blockers
 - [x] 1. Block claiming your own loot — API 403 `own_loot` + test; hide Claim on mobile and web
 - [x] 2. Play reviewer login — `REVIEW_PHONE_NUMBER` / `REVIEW_OTP_CODE` in env + auth service + test
-- [ ] 3. Account deletion — `DELETE /v1/me` + test; mobile Profile button; web Settings button; public web deletion page
+- [x] 3. Account deletion — `DELETE /v1/me` + test; mobile Profile button; web Settings button; public web deletion page
 - [ ] 4. Privacy policy + terms pages (web); linked from landing footer, mobile Profile, web Settings
 - [ ] 5. Sentry in API, web and mobile (DSN from env, off locally)
 

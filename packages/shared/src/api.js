@@ -105,6 +105,12 @@ export function getMe() {
   return apiRequest('GET', '/v1/me')
 }
 
+/** Permanently deletes the signed-in account and everything tied to it, then forgets the session. */
+export async function deleteAccount() {
+  await apiRequest('DELETE', '/v1/me')
+  await getLootClient().tokenStore.set(null)
+}
+
 // ---------------------------------------------------------------- profile
 
 // Profile — the signed-in user's own account.

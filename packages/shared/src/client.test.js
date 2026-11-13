@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, apiRequest, configureLootClient } from './client.js'
-import { logout, verifyOtp } from './api.js'
+import { deleteAccount, logout, verifyOtp } from './api.js'
 
 function jsonResponse(status, body) {
   return {
@@ -147,6 +147,21 @@ describe('auth', () => {
     fetchMock.mockRejectedValue(new Error('offline'))
 
     await logout()
+    expect(store.get()).toBeNull()
+  })
+
+  it('deleteAccount forgets the session only once the API confirms', async () => {
+    setup(fresh())
+    fetchMock.mockResolvedValueOnce(jsonResponse(500, { error: { code: 'internal', message: 'Boom' } }))
+    await expect(deleteAccount()).rejects.toBeInstanceOf(ApiError)
+    expect(store.get()).not.toBeNull()
+
+    fetchMock.mockResolvedValueOnce({ ok: true, status: 204, json: async () => null })
+    await deleteAccount()
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      expect.stringMatching(/\/v1\/me$/),
+      expect.objectContaining({ method: 'DELETE' }),
+    )
     expect(store.get()).toBeNull()
   })
 })

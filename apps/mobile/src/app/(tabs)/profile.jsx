@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, router } from 'expo-router';
 import { useState } from 'react';
 import {
+  Alert,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -29,7 +30,7 @@ function Row({ label, value }) {
 }
 
 export default function Profile() {
-  const { user, signOut, refreshUser } = useAuth();
+  const { user, signOut, refreshUser, deleteAccount } = useAuth();
   const { location, radiusKm } = useFeedLocation();
   const live = useRealtimeStatus();
   const pro = isBusiness(user);
@@ -40,6 +41,34 @@ export default function Profile() {
     queryFn: getMyBusiness,
     enabled: pro,
   });
+
+  const [deleting, setDeleting] = useState(false);
+
+  function confirmDelete() {
+    Alert.alert(
+      'Delete your account?',
+      pro
+        ? 'This permanently deletes your account and your business. Your loot is taken down and can’t be redeemed. This can’t be undone.'
+        : 'This permanently deletes your account, saved loot, claims and alerts. This can’t be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            setDeleting(true);
+            setError(null);
+            try {
+              await deleteAccount();
+            } catch (err) {
+              setError(errorMessage(err));
+              setDeleting(false);
+            }
+          },
+        },
+      ],
+    );
+  }
 
   async function refresh() {
     setRefreshing(true);
@@ -146,6 +175,12 @@ export default function Profile() {
       ) : null}
 
       <Button title="Sign out" variant="secondary" onPress={signOut} />
+      <Button
+        title="Delete account"
+        variant="danger"
+        onPress={confirmDelete}
+        loading={deleting}
+      />
     </ScrollView>
   );
 }

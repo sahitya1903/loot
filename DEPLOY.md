@@ -281,6 +281,8 @@ This builds an `.aab` and bumps the Android version code automatically (`autoInc
 3. Before production review, Play requires:
    - a **privacy policy URL** (you need a page on the website)
    - the **Data safety** form: the app collects phone number and approximate/precise location
+   - **Data deletion:** in the app, *Profile → Delete account*; on the web,
+     `https://<your-domain>/delete-account` (give Play this URL)
    - content rating, target audience and the store listing (icon, screenshots, description)
    - **App access:** reviewers can't receive a WhatsApp code, so set `REVIEW_PHONE_NUMBER` and
      `REVIEW_OTP_CODE` on the API and give Play that number and code. The API sends nothing for

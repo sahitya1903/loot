@@ -3,6 +3,7 @@
 
 import {
   ApiError,
+  deleteAccount,
   getMe,
   hasSession,
   logout,
@@ -77,6 +78,12 @@ export function AuthProvider({ children }) {
         // While the session is still valid, so the API knows whose token it is.
         await unregisterForPush();
         await logout();
+        signedOut();
+      },
+      // Permanent: the API removes the account and everything tied to it.
+      async deleteAccount() {
+        await unregisterForPush();
+        await deleteAccount();
         signedOut();
       },
       refreshUser,

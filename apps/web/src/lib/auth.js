@@ -1,7 +1,15 @@
 // Session lifecycle for the web app: phone OTP sign-in, restoring the session
 // on load, and sign-out. The auth store is the single source of truth for UI.
 
-import { ApiError, getMe, hasSession, logout, sendOtp, verifyOtp } from '@loot/shared'
+import {
+  ApiError,
+  deleteAccount,
+  getMe,
+  hasSession,
+  logout,
+  sendOtp,
+  verifyOtp,
+} from '@loot/shared'
 import { useAuthStore } from '@/stores/auth'
 
 // Survives reloads during onboarding so a new user isn't dropped into the app
@@ -68,6 +76,13 @@ export async function refreshProfile() {
 export function clearNewUserFlag() {
   writeNewUserFlag(false)
   useAuthStore.getState().setIsNewUser(false)
+}
+
+/** Permanently deletes the signed-in account, then signs out. */
+export async function deleteMyAccount() {
+  await deleteAccount()
+  writeNewUserFlag(false)
+  useAuthStore.getState().reset()
 }
 
 export async function signOut() {

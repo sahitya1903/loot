@@ -79,17 +79,16 @@ export default function SettingsPage() {
             </span>
             <ChevronRight size={14} aria-hidden />
           </button>
-          <button
-            type="button"
-            disabled
-            className="flex w-full items-center justify-between border-t border-white/5 px-4 py-3 text-left text-sm text-red-400/70 hover:bg-white/5"
+          <Link
+            href="/delete-account"
+            className="flex w-full items-center justify-between px-4 py-3 text-left text-sm text-red-400 hover:bg-white/5"
           >
             <span className="inline-flex items-center gap-2">
               <Trash2 size={16} aria-hidden />
               Delete account
             </span>
-            <span className="text-xs text-white/40">contact support</span>
-          </button>
+            <ChevronRight size={14} aria-hidden />
+          </Link>
         </Group>
       </section>
     </div>
