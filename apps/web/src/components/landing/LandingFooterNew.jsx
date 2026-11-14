@@ -2,6 +2,8 @@
 
 import Link from 'next/link'
 
+const SUPPORT_EMAIL = process.env.NEXT_PUBLIC_SUPPORT_EMAIL
+
 const LINKS = [
   {
     heading: 'Product',
@@ -12,24 +14,16 @@ const LINKS = [
     ],
   },
   {
-    heading: 'Company',
+    heading: 'Legal',
     items: [
-      { label: 'About', href: '#' },
-      { label: 'Careers', href: '#' },
-      { label: 'Press', href: '#' },
-      { label: 'Privacy', href: '#' },
+      { label: 'Privacy', href: '/privacy' },
+      { label: 'Terms', href: '/terms' },
+      { label: 'Delete account', href: '/delete-account' },
     ],
   },
-  {
-    heading: 'Connect',
-    items: [
-      { label: 'Instagram', href: '#' },
-      { label: 'Twitter / X', href: '#' },
-      { label: 'LinkedIn', href: '#' },
-      { label: 'Discord', href: '#' },
-      { label: 'hello@example.com', href: 'mailto:hello@example.com' },
-    ],
-  },
+  ...(SUPPORT_EMAIL
+    ? [{ heading: 'Contact', items: [{ label: SUPPORT_EMAIL, href: `mailto:${SUPPORT_EMAIL}` }] }]
+    : []),
 ]
 
 const SOCIALS = ['𝕏', 'in', '◎', '▶']

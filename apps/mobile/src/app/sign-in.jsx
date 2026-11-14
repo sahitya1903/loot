@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   KeyboardAvoidingView,
+  Linking,
   Platform,
   ScrollView,
   StyleSheet,
@@ -12,6 +13,9 @@ import { Banner, Button, TextField } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { errorMessage } from '@/lib/errors';
 import { colors, font, space } from '@/theme';
+
+// The website, for the terms and privacy policy (EXPO_PUBLIC_WEB_URL; links hide when unset).
+const WEB_URL = process.env.EXPO_PUBLIC_WEB_URL;
 
 /** Accepts "98765 43210", "+91 98765-43210" or "919876543210"; defaults to India (+91). */
 function toE164(input) {
@@ -128,6 +132,25 @@ export default function SignIn() {
                 loading={busy}
                 disabled={phone.replace(/\D/g, '').length < 8}
               />
+              {WEB_URL ? (
+                <Text style={styles.legal}>
+                  By continuing, you agree to our{' '}
+                  <Text
+                    style={styles.link}
+                    onPress={() => Linking.openURL(`${WEB_URL}/terms`)}
+                  >
+                    Terms
+                  </Text>{' '}
+                  and{' '}
+                  <Text
+                    style={styles.link}
+                    onPress={() => Linking.openURL(`${WEB_URL}/privacy`)}
+                  >
+                    Privacy Policy
+                  </Text>
+                  .
+                </Text>
+              ) : null}
             </View>
           )}
         </ScrollView>
@@ -154,6 +177,8 @@ const styles = StyleSheet.create({
   tagline: { color: colors.textMuted, fontSize: 17, marginTop: -space.md },
   form: { gap: space.md },
   strong: { fontWeight: '800' },
+  legal: { color: colors.textMuted, fontSize: 12, textAlign: 'center' },
+  link: { textDecorationLine: 'underline' },
   hint: {
     color: colors.accent,
     textAlign: 'center',

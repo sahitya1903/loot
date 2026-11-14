@@ -65,6 +65,14 @@ export default function SettingsPage() {
       )}
 
       <section>
+        <SectionLabel>About</SectionLabel>
+        <Group>
+          <Row href="/privacy" label="Privacy policy" />
+          <Row href="/terms" label="Terms of service" />
+        </Group>
+      </section>
+
+      <section>
         <SectionLabel>Danger zone</SectionLabel>
         <Group>
           <button

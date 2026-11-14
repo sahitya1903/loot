@@ -4,6 +4,7 @@ import { Suspense, useState, useEffect, useCallback, useRef } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
 import Image from 'next/image'
+import Link from 'next/link'
 import { ApiError } from '@loot/shared'
 import { sendPhoneOtp, verifyPhoneOtp } from '@/lib/auth'
 import { useAuth } from '@/hooks/use-auth'
@@ -296,7 +297,14 @@ function LoginContent() {
         </motion.div>
 
         <p className="font-instrument mt-5 text-center text-[12px] text-[var(--ink-muted)]">
-          By continuing, you agree to our Terms of Service and Privacy Policy
+          By continuing, you agree to our{' '}
+          <Link href="/terms" className="underline">
+            Terms of Service
+          </Link>{' '}
+          and{' '}
+          <Link href="/privacy" className="underline">
+            Privacy Policy
+          </Link>
         </p>
       </div>
     </div>

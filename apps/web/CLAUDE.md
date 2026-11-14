@@ -42,6 +42,7 @@ src/app/
 ├── login/                   # Phone OTP sign-in (WhatsApp)
 ├── onboarding/              # Personal vs Professional choice
 ├── delete-account/          # Public account deletion (store requirement); Settings links here
+├── (legal)/privacy/  (legal)/terms/   # Public policy pages; layout.jsx shows NEXT_PUBLIC_SUPPORT_EMAIL
 ├── (main)/                  # Signed-in routes — layout.jsx is the auth guard + nav
 │   ├── feed/                # Nearby | Following | Trending | Fresh tabs
 │   ├── nearby/  search/  saved/  claims/  notifications/

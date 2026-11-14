@@ -4,6 +4,7 @@ import { Link, router } from 'expo-router';
 import { useState } from 'react';
 import {
   Alert,
+  Linking,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -17,6 +18,9 @@ import { categoryLabel } from '@/lib/labels';
 import { useFeedLocation } from '@/lib/location';
 import { useRealtimeStatus } from '@/lib/realtime';
 import { colors, font, radius, space } from '@/theme';
+
+// The website, for the privacy policy and terms (EXPO_PUBLIC_WEB_URL; links hide when unset).
+const WEB_URL = process.env.EXPO_PUBLIC_WEB_URL;
 
 function Row({ label, value }) {
   return (
@@ -174,6 +178,22 @@ export default function Profile() {
         </View>
       ) : null}
 
+      {WEB_URL ? (
+        <View style={styles.links}>
+          <Text
+            style={[font.body, styles.muted, styles.link]}
+            onPress={() => Linking.openURL(`${WEB_URL}/privacy`)}
+          >
+            Privacy policy
+          </Text>
+          <Text
+            style={[font.body, styles.muted, styles.link]}
+            onPress={() => Linking.openURL(`${WEB_URL}/terms`)}
+          >
+            Terms of service
+          </Text>
+        </View>
+      ) : null}
       <Button title="Sign out" variant="secondary" onPress={signOut} />
       <Button
         title="Delete account"
@@ -207,4 +227,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: space.md },
   value: { flexShrink: 1, textAlign: 'right' },
   muted: { color: colors.textMuted },
+  links: { flexDirection: 'row', justifyContent: 'center', gap: space.lg },
+  link: { textDecorationLine: 'underline' },
 });

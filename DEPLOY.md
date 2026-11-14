@@ -200,6 +200,7 @@ sign up through the Android app.
    | `NEXT_PUBLIC_API_URL` | `https://api.<your-domain>` (no trailing slash) |
    | `NEXT_PUBLIC_APP_URL` | `https://<your-domain>` |
    | `NEXT_PUBLIC_ANDROID_APP_URL` | optional: the Play Store or APK link (adds a download button on business pages) |
+   | `NEXT_PUBLIC_SUPPORT_EMAIL` | the contact address shown on `/privacy`, `/terms` and the landing footer |
 
    `NEXT_PUBLIC_` values are baked in at build time: **redeploy after changing one**.
 4. Deploy, then add the domains `<your-domain>` and `www.<your-domain>` under *Settings → Domains*.
@@ -234,7 +235,11 @@ The app is already linked to its Expo project (`extra.eas.projectId` in
    ```bash
    npx eas-cli@latest env:set --name EXPO_PUBLIC_API_URL --value https://api.<your-domain> --environment production --visibility plaintext
    npx eas-cli@latest env:set --name EXPO_PUBLIC_API_URL --value https://api.<your-domain> --environment preview --visibility plaintext
+   npx eas-cli@latest env:set --name EXPO_PUBLIC_WEB_URL --value https://<your-domain> --environment production --visibility plaintext
+   npx eas-cli@latest env:set --name EXPO_PUBLIC_WEB_URL --value https://<your-domain> --environment preview --visibility plaintext
    ```
+
+   `EXPO_PUBLIC_WEB_URL` is the website: the app links to its privacy policy and terms.
 
    Or add it on expo.dev → the project → *Environment variables*. With an `https://` URL, the build
    blocks plain-http traffic and includes every phone CPU type (see [apps/mobile/app.config.js](apps/mobile/app.config.js)).
@@ -279,7 +284,8 @@ This builds an `.aab` and bumps the Android version code automatically (`autoInc
 1. In Play Console create the app; the package name is **`app.loot.mobile`**. Keep *Play App Signing* on.
 2. Upload the `.aab` to **Internal testing** first (up to 100 testers, available within minutes).
 3. Before production review, Play requires:
-   - a **privacy policy URL** (you need a page on the website)
+   - a **privacy policy URL**: `https://<your-domain>/privacy`. Read it and `/terms` first and
+     have them checked: they describe what the code does today, not legal advice.
    - the **Data safety** form: the app collects phone number and approximate/precise location
    - **Data deletion:** in the app, *Profile → Delete account*; on the web,
      `https://<your-domain>/delete-account` (give Play this URL)
@@ -310,7 +316,6 @@ key is set up.
 
 ## Known gaps before a public launch
 
-- **Privacy policy and terms pages** on the website.
 - **Media upload:** businesses paste image links (Cloudflare R2/Stream is planned).
 - **Nearby push alerts:** pushes cover follows, saves and claims. "New loot near you" pushes need
   each user's location stored on the server, which isn't built.
