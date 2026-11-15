@@ -125,6 +125,7 @@ docker build -f apps/api/Dockerfile -t loot-api .
 | `PORT` | leave unset where the host sets it; the image defaults to `4000` |
 | `LOG_LEVEL` | optional, default `info` |
 | `EXPO_ACCESS_TOKEN` | optional; only if you turn on *enhanced push security* for the Expo project |
+| `SENTRY_DSN` | optional; the DSN of a Sentry project for the API. Errors are reported only when set |
 | `REVIEW_PHONE_NUMBER` | optional; the Play reviewer's sign-in number, e.g. `+910000000001` (see *Google Play*) |
 | `REVIEW_OTP_CODE` | optional; its fixed 6-digit code. Set both or neither |
 
@@ -201,6 +202,7 @@ sign up through the Android app.
    | `NEXT_PUBLIC_APP_URL` | `https://<your-domain>` |
    | `NEXT_PUBLIC_ANDROID_APP_URL` | optional: the Play Store or APK link (adds a download button on business pages) |
    | `NEXT_PUBLIC_SUPPORT_EMAIL` | the contact address shown on `/privacy`, `/terms` and the landing footer |
+   | `NEXT_PUBLIC_SENTRY_DSN` | optional; the DSN of a Sentry project for the website |
 
    `NEXT_PUBLIC_` values are baked in at build time: **redeploy after changing one**.
 4. Deploy, then add the domains `<your-domain>` and `www.<your-domain>` under *Settings → Domains*.
@@ -240,6 +242,9 @@ The app is already linked to its Expo project (`extra.eas.projectId` in
    ```
 
    `EXPO_PUBLIC_WEB_URL` is the website: the app links to its privacy policy and terms.
+   For error reporting, also set `EXPO_PUBLIC_SENTRY_DSN` the same way (the DSN of a Sentry project
+   for the app). Release stack traces stay minified until source map upload is set up (the
+   `@sentry/react-native` Expo plugin with `SENTRY_AUTH_TOKEN`).
 
    Or add it on expo.dev → the project → *Environment variables*. With an `https://` URL, the build
    blocks plain-http traffic and includes every phone CPU type (see [apps/mobile/app.config.js](apps/mobile/app.config.js)).

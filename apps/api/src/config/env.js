@@ -38,6 +38,9 @@ const EnvSchema = z
     // Only needed if "enhanced push security" is turned on for the Expo project.
     EXPO_ACCESS_TOKEN: optionalString,
 
+    // Error reporting. Off when unset (local development, tests).
+    SENTRY_DSN: optionalString,
+
     // App-store reviewers can't receive a WhatsApp code: this one number signs in with a fixed code
     // and no message is sent. Set both or neither.
     REVIEW_PHONE_NUMBER: optionalString.pipe(

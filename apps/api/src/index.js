@@ -1,4 +1,5 @@
 import { createServer } from 'node:http'
+import * as Sentry from '@sentry/node'
 import mongoose from 'mongoose'
 import { createApp } from './app.js'
 import { loadEnv } from './config/env.js'
@@ -19,6 +20,9 @@ try {
 }
 
 const env = loadEnv()
+if (env.SENTRY_DSN) {
+  Sentry.init({ dsn: env.SENTRY_DSN, environment: env.NODE_ENV, sendDefaultPii: false, tracesSampleRate: 0 })
+}
 const logger = createLogger(env)
 
 await connectMongo(env.MONGODB_URI, logger)
@@ -54,7 +58,7 @@ async function shutdown(signal) {
   logger.info({ signal }, 'Shutting down')
   // Closing Socket.io also closes the HTTP server.
   await Promise.allSettled([realtime.close(), lifecycle.close(), alerts.close()])
-  await Promise.allSettled([mongoose.disconnect(), redis.quit()])
+  await Promise.allSettled([mongoose.disconnect(), redis.quit(), Sentry.close(2000)])
   process.exit(0)
 }
 

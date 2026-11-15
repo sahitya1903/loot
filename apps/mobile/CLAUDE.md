@@ -42,3 +42,4 @@ positioning, forbidden vocabulary, and the account model before working here.
 - Validate forms with the zod schemas from `@loot/shared` (the API parses with the same ones).
 - `EXPO_PUBLIC_API_URL` overrides the API URL (see `.env.example`); `app.config.js` derives cleartext and ABIs from it.
   `EXPO_PUBLIC_WEB_URL` is the website, used for the privacy policy and terms links (hidden when unset).
+  `EXPO_PUBLIC_SENTRY_DSN` turns on Sentry error reporting (initialised in the root `_layout.jsx`).

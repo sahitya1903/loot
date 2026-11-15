@@ -9,7 +9,7 @@
 - [x] 2. Play reviewer login — `REVIEW_PHONE_NUMBER` / `REVIEW_OTP_CODE` in env + auth service + test
 - [x] 3. Account deletion — `DELETE /v1/me` + test; mobile Profile button; web Settings button; public web deletion page
 - [x] 4. Privacy policy + terms pages (web); linked from landing footer, mobile Profile, web Settings
-- [ ] 5. Sentry in API, web and mobile (DSN from env, off locally)
+- [x] 5. Sentry in API, web and mobile (DSN from env, off locally)
 
 ## Phase 2 — Deploy
 - [ ] 6. Atlas + Redis (`noeviction`) + API on Railway; `/ready` is ready

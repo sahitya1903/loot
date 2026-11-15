@@ -1,4 +1,5 @@
 import '@/lib/api';
+import * as Sentry from '@sentry/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SplashScreen, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -11,6 +12,17 @@ import { RealtimeProvider } from '@/lib/realtime';
 import { colors, headerOptions } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
+
+// Error and crash reporting, on only when EXPO_PUBLIC_SENTRY_DSN is set (release builds).
+const SENTRY_DSN = process.env.EXPO_PUBLIC_SENTRY_DSN;
+if (SENTRY_DSN) {
+  Sentry.init({
+    dsn: SENTRY_DSN,
+    environment: __DEV__ ? 'development' : 'production',
+    sendDefaultPii: false,
+    tracesSampleRate: 0,
+  });
+}
 
 function makeQueryClient() {
   return new QueryClient({
@@ -63,7 +75,7 @@ function RootNavigator() {
   );
 }
 
-export default function RootLayout() {
+function RootLayout() {
   const [queryClient] = useState(makeQueryClient);
   return (
     <SafeAreaProvider style={{ backgroundColor: colors.bg }}>
@@ -79,3 +91,5 @@ export default function RootLayout() {
     </SafeAreaProvider>
   );
 }
+
+export default SENTRY_DSN ? Sentry.wrap(RootLayout) : RootLayout;

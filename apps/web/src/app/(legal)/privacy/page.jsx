@@ -82,6 +82,11 @@ export default function PrivacyPage() {
           notifications to your device.
         </li>
         <li>
+          <strong>Sentry</strong> receives error and crash reports so we can fix problems: what went
+          wrong, the device or browser type and the app version. We don’t add your phone number to
+          them.
+        </li>
+        <li>
           <strong>MongoDB Atlas</strong> stores our database in Mumbai, India. Our servers and
           caches run with cloud hosting providers, and <strong>Vercel</strong> hosts the website.
         </li>
