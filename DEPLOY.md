@@ -28,14 +28,15 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
 The first value is `JWT_ACCESS_SECRET` (it signs session tokens), the second is `OTP_SECRET`
 (it hashes sign-in codes). They must be different. Changing them later signs everyone out.
 
-**Region:** keep the API, MongoDB and Redis in the same region, as close to India as each provider
-allows (Mumbai, else Singapore). Every API request talks to both databases.
+**Region: Singapore** for the API, MongoDB and Redis. Every API request talks to both databases,
+so they must sit together, and Railway and Render have no Mumbai region; Singapore is the closest
+they offer.
 
 ---
 
 ## 1. MongoDB Atlas
 
-1. Create a project, then a cluster in **AWS Mumbai (ap-south-1)**.
+1. Create a project, then a cluster in **AWS Singapore (ap-southeast-1)**.
    - Closed beta: the free tier is enough.
    - Public launch: a paid tier (M10 or above), which adds automatic backups. The free tier has none.
 2. **Database Access:** add a database user with a long random password and the
@@ -148,7 +149,10 @@ The API checks these on start and exits with a clear message if one is missing o
 1. New project → *Deploy from GitHub repo* → this repo.
 2. Service → *Variables*: add the table above, plus `RAILWAY_DOCKERFILE_PATH=apps/api/Dockerfile`.
    Leave the root directory empty; the build needs the whole repo.
-3. *Settings*: region closest to India; health check path `/ready`.
+3. *Settings*: region **Southeast Asia (Singapore)**; health check path `/ready`; app sleeping off.
+   For Redis, add Railway's Redis database to the same project (same region) and set
+   `REDIS_URL=${{Redis.REDIS_URL}}?family=0` on the API: the reference keeps the URL current, and
+   `family=0` lets ioredis reach Railway's private network over IPv4 or IPv6.
 4. *Networking*: add the custom domain `api.<your-domain>` and create the CNAME it shows at your DNS provider.
 
 ### Render

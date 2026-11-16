@@ -103,7 +103,7 @@ run everything and the current project status. The roadmap lives in `.claude/tas
 ## Infrastructure
 
 In use:
-- MongoDB — primary database (Atlas, Mumbai region in production); `2dsphere` indexes for geo
+- MongoDB — primary database (Atlas, Singapore region in production, next to the API); `2dsphere` indexes for geo
 - Redis — rate limits, the BullMQ queue and the Socket.io adapter
 - BullMQ — loot lifecycle jobs: delayed ending-soon and expiry jobs, a one-minute sweeper, and a five-minute
   trending job that decays `trendingScore` and moves loot between `active` and `trending`

@@ -10,7 +10,7 @@ API. Since then: the API is plain JavaScript (the whole repo dropped TypeScript)
 | Layer | Pick |
 |---|---|
 | API | `apps/api` — Node.js + Express 5 (JavaScript ESM), zod validation, pino logging |
-| Database | MongoDB Atlas (Mumbai): `2dsphere` geo, Atlas Search, Atlas Vector Search |
+| Database | MongoDB Atlas (Singapore, next to the API host): `2dsphere` geo, Atlas Search, Atlas Vector Search |
 | Data access | Mongoose |
 | Cache / counters / rate limits | Redis (ioredis) |
 | Jobs | BullMQ (loot lifecycle, trending decay, alert fan-out) |

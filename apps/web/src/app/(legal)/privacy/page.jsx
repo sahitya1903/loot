@@ -87,8 +87,8 @@ export default function PrivacyPage() {
           them.
         </li>
         <li>
-          <strong>MongoDB Atlas</strong> stores our database in Mumbai, India. Our servers and
-          caches run with cloud hosting providers, and <strong>Vercel</strong> hosts the website.
+          <strong>MongoDB Atlas</strong> stores our database in Singapore. Our servers and caches
+          run with cloud hosting providers, and <strong>Vercel</strong> hosts the website.
         </li>
       </ul>
       <p>
