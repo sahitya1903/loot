@@ -4,6 +4,7 @@ import { useParams } from 'next/navigation'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { getBusiness, getBusinessLoot, followBusiness, unfollowBusiness } from '@loot/shared/api'
 import { queryKeys } from '@loot/shared/api'
+import { categoryLabel } from '@loot/shared/models'
 import { LootCard } from '@/components/loot/LootCard'
 import { BadgeCheck, MapPin, Users } from 'lucide-react'
 import clsx from 'clsx'
@@ -97,8 +98,8 @@ export default function BusinessProfilePage() {
             <MapPin size={12} aria-hidden />
             {b.branchLocations.length} {b.branchLocations.length === 1 ? 'location' : 'locations'}
           </span>
-          <span className="ml-auto rounded-full bg-white/5 px-2 py-0.5 capitalize">
-            {b.category.replace(/_/g, ' ')}
+          <span className="ml-auto rounded-full bg-white/5 px-2 py-0.5">
+            {categoryLabel(b.category)}
           </span>
         </div>
       </header>

@@ -4,7 +4,7 @@ import { FeedList } from '@/components/feed/FeedList'
 import { useGeo } from '@/hooks/use-geo'
 import { useNearbyFeed } from '@/hooks/use-feeds'
 import { useState } from 'react'
-import { LOOT_CATEGORIES } from '@loot/shared/models'
+import { LOOT_CATEGORIES, categoryLabel } from '@loot/shared/models'
 import clsx from 'clsx'
 
 export default function NearbyPage() {
@@ -45,7 +45,7 @@ export default function NearbyPage() {
         </Chip>
         {LOOT_CATEGORIES.map((c) => (
           <Chip key={c} active={category === c} onClick={() => setCategory(c)}>
-            {c.replace(/_/g, ' ')}
+            {categoryLabel(c)}
           </Chip>
         ))}
       </div>

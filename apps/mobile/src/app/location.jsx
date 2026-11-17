@@ -1,3 +1,4 @@
+import { PRESET_AREAS, RADIUS_OPTIONS_KM } from '@loot/shared';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import {
@@ -9,11 +10,7 @@ import {
   View,
 } from 'react-native';
 import { Banner, Button, Chip } from '@/components/ui';
-import {
-  PRESET_AREAS,
-  RADIUS_OPTIONS_KM,
-  useFeedLocation,
-} from '@/lib/location';
+import { useFeedLocation } from '@/lib/location';
 import { colors, font, radius, space } from '@/theme';
 
 export default function LocationScreen() {

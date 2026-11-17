@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { BadgeCheck } from 'lucide-react'
 import { formatDistance } from '@loot/shared/geo'
+import { categoryLabel } from '@loot/shared/models'
 import clsx from 'clsx'
 
 export function LootMeta({ item }) {
@@ -41,7 +42,7 @@ export function LootMeta({ item }) {
         </Link>
         <span className={clsx('truncate text-[11px] text-white/55')}>
           {[
-            item.category && labelForCategory(item.category),
+            item.category && categoryLabel(item.category),
             formatDistance(item.distanceKm),
             claimsLabel(item.claimCount),
           ]
@@ -51,10 +52,6 @@ export function LootMeta({ item }) {
       </div>
     </div>
   )
-}
-
-function labelForCategory(c) {
-  return c.replace(/_/g, ' ')
 }
 
 function claimsLabel(count) {

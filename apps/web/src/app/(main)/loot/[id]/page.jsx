@@ -6,6 +6,7 @@ import { useLoot, useLootMedia } from '@/hooks/use-loot'
 import { LootCountdown } from '@/components/loot/LootCountdown'
 import { LootMedia } from '@/components/loot/LootMedia'
 import { LootActions } from '@/components/loot/LootActions'
+import { LootOffer } from '@/components/loot/LootCard'
 import { formatDistance } from '@loot/shared/geo'
 import { BadgeCheck, MapPin } from 'lucide-react'
 
@@ -49,6 +50,8 @@ export default function LootDetailPage() {
           <span>{loot.location?.name}</span>
         </div>
       </header>
+
+      <LootOffer loot={loot} />
 
       <Link
         href={`/business/${loot.businessId}`}

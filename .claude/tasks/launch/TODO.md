@@ -18,7 +18,7 @@
 - [ ] 9. Play internal test → start the 12-tester / 14-day closed test
 
 ## Phase 3a — Shared helpers + web business catch-up
-- [ ] 10. Move to `@loot/shared`: formatPrice, stockLabel, category/status labels, toE164, expiry presets + tonight(), PRESET_AREAS
+- [x] 10. Move to `@loot/shared`: formatPrice, stockLabel, category/status labels, toE164, expiry presets + tonight(), PRESET_AREAS
 - [ ] 11. Web area picker (preset areas when location is denied), matching mobile
 - [ ] 12. Web business onboarding (business + first branch; browser location + address)
 - [ ] 13. Web "My loot" dashboard (status tabs, publish, archive) replacing the `/pro` placeholder

@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
 import Image from 'next/image'
 import Link from 'next/link'
-import { ApiError } from '@loot/shared'
+import { ApiError, toE164 } from '@loot/shared'
 import { sendPhoneOtp, verifyPhoneOtp } from '@/lib/auth'
 import { useAuth } from '@/hooks/use-auth'
 import { LoadingScreen } from '@/components/ui/spinner'
@@ -42,7 +42,7 @@ function LoginContent() {
   const [error, setError] = useState('')
 
   const otpRefs = useRef([])
-  const fullNumber = `${countryCode}${phoneNumber.replace(/[\s-]/g, '')}`
+  const fullNumber = toE164(phoneNumber)
 
   // Redirect once signed in (also covers arriving here with a live session).
   useEffect(() => {
@@ -193,7 +193,7 @@ function LoginContent() {
             <p className="font-instrument mt-1.5 text-[15px] text-[var(--ink-muted)]">
               {step === 'phone'
                 ? 'Sign in with your phone number — we send the code on WhatsApp'
-                : `We sent a code to ${countryCode} ${phoneNumber}`}
+                : `We sent a code to ${fullNumber}`}
             </p>
           </div>
 

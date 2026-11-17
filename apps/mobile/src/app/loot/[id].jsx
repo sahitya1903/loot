@@ -1,13 +1,17 @@
 import {
+  categoryLabel,
   claimLoot,
   followBusiness,
   formatDistance,
+  formatPrice,
   getBusiness,
   getLoot,
   getRedemptionByLoot,
   haversineKm,
   queryKeys,
   saveLoot,
+  statusLabel,
+  stockLabel,
   trackLootView,
   unfollowBusiness,
   unsaveLoot,
@@ -26,12 +30,10 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Countdown } from '@/components/Countdown';
-import { formatPrice, stockLabel } from '@/components/LootCard';
 import { RedemptionCard } from '@/components/RedemptionCard';
 import { Banner, Button, StateView } from '@/components/ui';
 import { isBusiness, useAuth } from '@/lib/auth';
 import { errorMessage } from '@/lib/errors';
-import { categoryLabel, statusLabel } from '@/lib/labels';
 import { useFeedLocation } from '@/lib/location';
 import { useLiveCounters } from '@/lib/realtime';
 import { colors, font, radius, space } from '@/theme';

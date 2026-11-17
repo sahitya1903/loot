@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { Search, MapPin } from 'lucide-react'
-import { LOOT_CATEGORIES } from '@loot/shared/models'
+import { LOOT_CATEGORIES, categoryLabel } from '@loot/shared/models'
 import { useGeo } from '@/hooks/use-geo'
 import { useNearbyFeed } from '@/hooks/use-feeds'
 import { FeedList } from '@/components/feed/FeedList'
@@ -36,13 +36,13 @@ export default function SearchPage() {
             type="button"
             onClick={() => setCategory(c === category ? undefined : c)}
             className={clsx(
-              'rounded-2xl px-4 py-6 text-left text-sm font-semibold capitalize transition',
+              'rounded-2xl px-4 py-6 text-left text-sm font-semibold transition',
               category === c
                 ? 'bg-[var(--accent,_#ff4d6d)] text-black'
                 : 'bg-white/5 text-white hover:bg-white/10'
             )}
           >
-            {c.replace(/_/g, ' ')}
+            {categoryLabel(c)}
           </button>
         ))}
       </div>
@@ -51,7 +51,7 @@ export default function SearchPage() {
         <section className="space-y-3">
           <h2 className="flex items-center gap-2 text-sm tracking-wide text-white/50 uppercase">
             <MapPin size={14} aria-hidden />
-            <span className="capitalize">{category.replace(/_/g, ' ')} near you</span>
+            <span>{categoryLabel(category)} near you</span>
           </h2>
           <FeedList
             items={items}

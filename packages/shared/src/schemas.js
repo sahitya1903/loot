@@ -22,6 +22,44 @@ export const MIN_LOOT_LIFETIME_MS = 5 * MINUTE_MS
 /** Loot is urgent by design: no expiry further out than this. */
 export const MAX_LOOT_LIFETIME_MS = 30 * DAY_MS
 
+/** Expiry choices in the create-loot forms. `ms: null` means tonight(). */
+export const EXPIRY_PRESETS = [
+  { label: '30 min', ms: 30 * MINUTE_MS },
+  { label: '1 hour', ms: 60 * MINUTE_MS },
+  { label: '3 hours', ms: 3 * 60 * MINUTE_MS },
+  { label: '6 hours', ms: 6 * 60 * MINUTE_MS },
+  { label: 'Tonight', ms: null },
+  { label: '1 day', ms: DAY_MS },
+  { label: '3 days', ms: 3 * DAY_MS },
+  { label: '7 days', ms: 7 * DAY_MS },
+]
+
+/** 11:59 pm today (local time), or tomorrow's if that's under an hour away. */
+export function tonight(now = new Date()) {
+  const end = new Date(now)
+  end.setHours(23, 59, 0, 0)
+  if (end.getTime() - now.getTime() < 60 * MINUTE_MS) end.setDate(end.getDate() + 1)
+  return end
+}
+
+/** The expiry a preset label stands for, as a Date. */
+export function expiryFromPreset(label, now = new Date()) {
+  const preset = EXPIRY_PRESETS.find((p) => p.label === label)
+  if (!preset) throw new Error(`Unknown expiry preset: ${label}`)
+  return preset.ms ? new Date(now.getTime() + preset.ms) : tonight(now)
+}
+
+/**
+ * Phone input → E.164. Accepts "98765 43210", "+91 98765-43210" or "919876543210";
+ * a bare 10-digit number is taken as Indian (+91). The API validates the result.
+ */
+export function toE164(input) {
+  const digits = input.replace(/[^\d+]/g, '')
+  if (digits.startsWith('+')) return digits
+  if (digits.length === 10) return `+91${digits}`
+  return `+${digits}`
+}
+
 export const objectId = z.string().regex(/^[a-f\d]{24}$/i, 'Must be a valid id')
 
 const latitude = z.coerce.number().min(-90).max(90)

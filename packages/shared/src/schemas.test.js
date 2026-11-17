@@ -1,12 +1,25 @@
 import { describe, expect, it } from 'vitest'
 import {
   CreateLootBody,
+  EXPIRY_PRESETS,
   FollowingFeedQuery,
   NearbyFeedQuery,
   PushTokenBody,
   RedeemBody,
   UpdateLootBody,
+  expiryFromPreset,
+  toE164,
+  tonight,
 } from './schemas.js'
+import {
+  BUSINESS_CATEGORIES,
+  LOOT_CATEGORIES,
+  LOOT_STATUSES,
+  categoryLabel,
+  formatPrice,
+  statusLabel,
+  stockLabel,
+} from './models.js'
 import { TRENDING_HALF_LIFE_HOURS, decayTrendingScore, scoreLoot } from './ranking.js'
 
 const HOUR = 3600_000
@@ -147,5 +160,54 @@ describe('decayTrendingScore', () => {
     expect(decayTrendingScore(8, 0)).toBe(8)
     expect(decayTrendingScore(0.015, TRENDING_HALF_LIFE_HOURS * HOUR)).toBe(0)
     expect(decayTrendingScore(-3, HOUR)).toBe(0)
+  })
+})
+
+describe('form helpers', () => {
+  it('normalises phone input to E.164, defaulting to India', () => {
+    expect(toE164('98765 43210')).toBe('+919876543210')
+    expect(toE164('+91 98765-43210')).toBe('+919876543210')
+    expect(toE164('919876543210')).toBe('+919876543210')
+    expect(toE164('+44 20 7946 0958')).toBe('+442079460958')
+  })
+
+  it('ends tonight at 11:59 pm, or tomorrow when that is under an hour away', () => {
+    const evening = new Date(2026, 11, 8, 18, 0)
+    expect(tonight(evening)).toEqual(new Date(2026, 11, 8, 23, 59))
+    const late = new Date(2026, 11, 8, 23, 30)
+    expect(tonight(late)).toEqual(new Date(2026, 11, 9, 23, 59))
+  })
+
+  it('turns every expiry preset into an expiry the API accepts', () => {
+    const now = new Date(2026, 11, 8, 12, 0)
+    expect(expiryFromPreset('1 hour', now)).toEqual(new Date(now.getTime() + HOUR))
+    for (const { label } of EXPIRY_PRESETS) {
+      const result = CreateLootBody.safeParse({
+        title: 'Two-for-one cold brew',
+        category: 'food_drink',
+        branchId,
+        offerText: 'Buy 1 Get 1',
+        expiryAt: expiryFromPreset(label).toISOString(),
+      })
+      expect(result.success, label).toBe(true)
+    }
+    expect(() => expiryFromPreset('forever')).toThrow()
+  })
+})
+
+describe('display labels', () => {
+  it('has a label for every category and status', () => {
+    for (const value of [...LOOT_CATEGORIES, ...BUSINESS_CATEGORIES]) expect(categoryLabel(value)).not.toBe(value)
+    for (const value of LOOT_STATUSES) expect(statusLabel(value)).not.toBe(value)
+  })
+
+  it('formats prices and stock', () => {
+    expect(formatPrice(1200)).toBe('₹1,200')
+    expect(formatPrice(0)).toBe('Free')
+    expect(formatPrice(null)).toBeNull()
+    expect(stockLabel(null)).toBeNull()
+    expect(stockLabel(0)).toBe('Sold out')
+    expect(stockLabel(3)).toBe('Only 3 left')
+    expect(stockLabel(40)).toBe('40 left')
   })
 })

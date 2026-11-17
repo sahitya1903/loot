@@ -54,6 +54,61 @@ export const PUSH_PLATFORMS = ['android', 'ios']
 /** Boost multipliers are capped so paid reach never dominates ranking. */
 export const MAX_BOOST_MULTIPLIER = 1.3
 
+// ---------------------------------------------------------------- display labels
+
+const CATEGORY_LABELS = {
+  food_drink: 'Food & drink',
+  nightlife: 'Nightlife',
+  retail: 'Retail',
+  wellness: 'Wellness',
+  entertainment: 'Entertainment',
+  services: 'Services',
+  experiences: 'Experiences',
+  flash_commerce: 'Flash sales',
+  creator: 'Creators',
+  other: 'Other',
+  cafe: 'Café',
+  restaurant: 'Restaurant',
+  bar_club: 'Bar or club',
+  retail_store: 'Retail store',
+  salon_spa: 'Salon or spa',
+  gym_studio: 'Gym or studio',
+  venue: 'Venue',
+  service_provider: 'Services',
+}
+
+/** Label for a loot or business category (they share one table). */
+export function categoryLabel(value) {
+  return CATEGORY_LABELS[value] ?? value
+}
+
+const STATUS_LABELS = {
+  draft: 'Draft',
+  active: 'Live',
+  trending: 'Trending',
+  expiring: 'Ending soon',
+  expired: 'Expired',
+  archived: 'Archived',
+}
+
+export function statusLabel(value) {
+  return STATUS_LABELS[value] ?? value
+}
+
+/** "₹1,200", "Free", or null when there's no price. */
+export function formatPrice(amount, currency = 'INR') {
+  if (amount == null) return null
+  if (amount === 0) return 'Free'
+  return currency === 'INR' ? `₹${amount.toLocaleString('en-IN')}` : `${currency} ${amount}`
+}
+
+/** "Only 3 left", "40 left", "Sold out", or null when stock is unlimited. */
+export function stockLabel(remaining) {
+  if (remaining == null) return null
+  if (remaining === 0) return 'Sold out'
+  return remaining <= 5 ? `Only ${remaining} left` : `${remaining} left`
+}
+
 /**
  * @typedef {object} AppUser
  * @property {string} userId

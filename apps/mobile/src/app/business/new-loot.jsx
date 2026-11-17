@@ -1,7 +1,10 @@
 import {
   CreateLootBody,
+  EXPIRY_PRESETS,
   LOOT_CATEGORIES,
+  categoryLabel,
   createLoot,
+  expiryFromPreset,
   getMyBusiness,
   queryKeys,
 } from '@loot/shared';
@@ -19,28 +22,7 @@ import {
 } from 'react-native';
 import { Banner, Button, Chip, StateView, TextField } from '@/components/ui';
 import { errorMessage, fieldErrors } from '@/lib/errors';
-import { categoryLabel } from '@/lib/labels';
 import { colors, font, radius, space } from '@/theme';
-
-const MIN = 60_000;
-const EXPIRY_PRESETS = [
-  { label: '30 min', ms: 30 * MIN },
-  { label: '1 hour', ms: 60 * MIN },
-  { label: '3 hours', ms: 3 * 60 * MIN },
-  { label: '6 hours', ms: 6 * 60 * MIN },
-  { label: 'Tonight', ms: null },
-  { label: '1 day', ms: 24 * 60 * MIN },
-  { label: '3 days', ms: 3 * 24 * 60 * MIN },
-  { label: '7 days', ms: 7 * 24 * 60 * MIN },
-];
-
-/** 11:59 pm today, or tomorrow's if that's under an hour away. */
-function tonight(now = new Date()) {
-  const end = new Date(now);
-  end.setHours(23, 59, 0, 0);
-  if (end.getTime() - now.getTime() < 60 * MIN) end.setDate(end.getDate() + 1);
-  return end;
-}
 
 const toNumber = (text) => (text.trim() === '' ? undefined : Number(text));
 
@@ -83,8 +65,7 @@ export default function NewLoot() {
   const branchId = form.branchId ?? branches[0]?.branchId;
 
   async function submit(status) {
-    const preset = EXPIRY_PRESETS.find((p) => p.label === form.expiry);
-    const expiryAt = preset.ms ? new Date(Date.now() + preset.ms) : tonight();
+    const expiryAt = expiryFromPreset(form.expiry);
     const body = {
       title: form.title,
       description: form.description,

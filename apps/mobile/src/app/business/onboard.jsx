@@ -1,6 +1,8 @@
 import {
   BUSINESS_CATEGORIES,
   OnboardBusinessBody,
+  PRESET_AREAS,
+  categoryLabel,
   onboardBusiness,
 } from '@loot/shared';
 import { useQueryClient } from '@tanstack/react-query';
@@ -17,8 +19,7 @@ import {
 import { Banner, Button, Chip, TextField } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { errorMessage, fieldErrors } from '@/lib/errors';
-import { categoryLabel } from '@/lib/labels';
-import { PRESET_AREAS, useFeedLocation } from '@/lib/location';
+import { useFeedLocation } from '@/lib/location';
 import { colors, font, space } from '@/theme';
 
 /** zod issues → { 'branch.address': 'message' } */

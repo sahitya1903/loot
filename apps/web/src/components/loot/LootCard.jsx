@@ -10,6 +10,7 @@ import { useLootMedia, useTrackLootView } from '@/hooks/use-loot'
 import clsx from 'clsx'
 import { Flame, MapPin } from 'lucide-react'
 import { formatDistance } from '@loot/shared/geo'
+import { formatPrice, stockLabel } from '@loot/shared/models'
 
 export function LootCard({ item, source }) {
   const cardRef = useRef(null)
@@ -83,6 +84,8 @@ export function LootCard({ item, source }) {
           </h3>
         </Link>
 
+        <LootOffer loot={item} />
+
         <LootMeta item={item} />
 
         <LootActions lootId={item.id} viewer={item.viewer} disabled={item.status === 'expired'} />
@@ -107,6 +110,37 @@ export function LootCardSkeleton({ className }) {
           <div className="h-3 w-1/3 rounded bg-zinc-800/60" />
         </div>
       </div>
+    </div>
+  )
+}
+
+/** Offer text, price (original struck through) and stock left. Renders nothing when there's none. */
+export function LootOffer({ loot }) {
+  const price = formatPrice(loot.offerPrice, loot.currency)
+  const original =
+    loot.originalPrice != null && loot.originalPrice !== loot.offerPrice
+      ? formatPrice(loot.originalPrice, loot.currency)
+      : null
+  const stock = stockLabel(loot.remainingQuantity)
+  if (!loot.offerText && !price && !stock) return null
+
+  return (
+    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm">
+      {loot.offerText && (
+        <span className="font-semibold text-[var(--accent,_#ff4d6d)]">{loot.offerText}</span>
+      )}
+      {price && <span className="font-semibold text-white">{price}</span>}
+      {original && <span className="text-white/40 line-through">{original}</span>}
+      {stock && (
+        <span
+          className={clsx(
+            'ml-auto text-xs',
+            loot.remainingQuantity <= 5 ? 'text-[var(--urgency-amber,_#f5b300)]' : 'text-white/55'
+          )}
+        >
+          {stock}
+        </span>
+      )}
     </div>
   )
 }

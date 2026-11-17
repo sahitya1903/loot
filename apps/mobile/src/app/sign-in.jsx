@@ -1,3 +1,4 @@
+import { toE164 } from '@loot/shared';
 import { useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -16,15 +17,6 @@ import { colors, font, space } from '@/theme';
 
 // The website, for the terms and privacy policy (EXPO_PUBLIC_WEB_URL; links hide when unset).
 const WEB_URL = process.env.EXPO_PUBLIC_WEB_URL;
-
-/** Accepts "98765 43210", "+91 98765-43210" or "919876543210"; defaults to India (+91). */
-function toE164(input) {
-  const digits = input.replace(/[^\d+]/g, '');
-  if (digits.startsWith('+')) return digits;
-  if (digits.length === 10) return `+91${digits}`;
-  if (digits.length === 12 && digits.startsWith('91')) return `+${digits}`;
-  return `+${digits}`;
-}
 
 export default function SignIn() {
   const { requestCode, signIn } = useAuth();

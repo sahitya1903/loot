@@ -1,4 +1,4 @@
-import { getMyBusiness, queryKeys } from '@loot/shared';
+import { categoryLabel, getMyBusiness, queryKeys } from '@loot/shared';
 import { useQuery } from '@tanstack/react-query';
 import { Link, router } from 'expo-router';
 import { useState } from 'react';
@@ -14,7 +14,6 @@ import {
 import { Banner, Button } from '@/components/ui';
 import { isBusiness, useAuth } from '@/lib/auth';
 import { errorMessage } from '@/lib/errors';
-import { categoryLabel } from '@/lib/labels';
 import { useFeedLocation } from '@/lib/location';
 import { useRealtimeStatus } from '@/lib/realtime';
 import { colors, font, radius, space } from '@/theme';

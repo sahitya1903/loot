@@ -1,24 +1,10 @@
-import { formatDistance } from '@loot/shared';
+import { formatDistance, formatPrice, stockLabel } from '@loot/shared';
 import { Image } from 'expo-image';
 import { Link } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Countdown } from '@/components/Countdown';
 import { useCountersFor } from '@/lib/realtime';
 import { colors, radius, space } from '@/theme';
-
-export function formatPrice(amount, currency = 'INR') {
-  if (amount == null) return null;
-  if (amount === 0) return 'Free';
-  return currency === 'INR'
-    ? `₹${amount.toLocaleString('en-IN')}`
-    : `${currency} ${amount}`;
-}
-
-export function stockLabel(remaining) {
-  if (remaining == null) return null;
-  if (remaining === 0) return 'Sold out';
-  return remaining <= 5 ? `Only ${remaining} left` : `${remaining} left`;
-}
 
 /** Media-first feed card. Live counters override the feed's snapshot while watched. */
 export function LootCard({ item, footer }) {

@@ -14,18 +14,6 @@ import {
 
 const STORAGE_KEY = 'loot_location';
 
-/** Manual fallback areas, nearest-first for the demo city. */
-export const PRESET_AREAS = [
-  { label: 'Indiranagar, Bengaluru', latitude: 12.9719, longitude: 77.6412 },
-  { label: 'Koramangala, Bengaluru', latitude: 12.9352, longitude: 77.6245 },
-  { label: 'MG Road, Bengaluru', latitude: 12.9756, longitude: 77.6066 },
-  { label: 'Bandra West, Mumbai', latitude: 19.0596, longitude: 72.8295 },
-  { label: 'Connaught Place, Delhi', latitude: 28.6315, longitude: 77.2167 },
-  { label: 'Hitech City, Hyderabad', latitude: 17.4435, longitude: 78.3772 },
-];
-
-export const RADIUS_OPTIONS_KM = [2, 5, 10, 25];
-
 /**
  * @typedef {object} FeedLocation
  * @property {number} latitude

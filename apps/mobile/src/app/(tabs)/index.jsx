@@ -1,5 +1,6 @@
 import {
   LOOT_CATEGORIES,
+  categoryLabel,
   getFollowingFeed,
   getNearbyFeed,
   getTrendingFeed,
@@ -21,7 +22,6 @@ import { LootCard } from '@/components/LootCard';
 import { Button, Chip, StateView } from '@/components/ui';
 import { isBusiness, useAuth } from '@/lib/auth';
 import { errorMessage } from '@/lib/errors';
-import { categoryLabel } from '@/lib/labels';
 import { useFeedLocation } from '@/lib/location';
 import { usePagedList } from '@/lib/paging';
 import { useWatchArea, useWatchLoot } from '@/lib/realtime';
@@ -110,7 +110,9 @@ function FeedSwitch({ feeds, selected, onSelect }) {
             onPress={() => onSelect(f.key)}
             style={[styles.switchItem, active && styles.switchItemActive]}
           >
-            <Text style={[styles.switchText, active && styles.switchTextActive]}>
+            <Text
+              style={[styles.switchText, active && styles.switchTextActive]}
+            >
               {f.label}
             </Text>
           </Pressable>
