@@ -3,6 +3,7 @@
 import { useState, useMemo } from 'react'
 import { FeedTabs } from '@/components/feed/FeedTabs'
 import { FeedList } from '@/components/feed/FeedList'
+import { LocationBar, NeedsLocation } from '@/components/feed/LocationBar'
 import { useGeo } from '@/hooks/use-geo'
 import { useFollowingFeed, useFreshFeed, useNearbyFeed, useTrendingFeed } from '@/hooks/use-feeds'
 import { useAuthStore } from '@/stores/auth'
@@ -20,13 +21,13 @@ const EMPTY_COPY = {
 
 export default function FeedPage() {
   const [tab, setTab] = useState('nearby')
-  const { coords, status, refresh } = useGeo()
+  const { coords, label, radiusKm, needsArea } = useGeo()
   const profile = useAuthStore((s) => s.profile)
 
-  const nearby = useNearbyFeed({ coords, enabled: tab === 'nearby' })
+  const nearby = useNearbyFeed({ coords, radiusKm, enabled: tab === 'nearby' })
   const following = useFollowingFeed(tab === 'following' ? (profile?.userId ?? null) : null)
   const trending = useTrendingFeed(tab === 'trending' ? coords : null)
-  const fresh = useFreshFeed(tab === 'fresh' ? coords : null)
+  const fresh = useFreshFeed(tab === 'fresh' ? coords : null, radiusKm)
 
   const items = useMemo(() => {
     switch (tab) {
@@ -49,22 +50,11 @@ export default function FeedPage() {
 
   const source = tab
 
-  if (status === 'denied' && tab !== 'following') {
+  if (needsArea && tab !== 'following') {
     return (
       <div className="space-y-4">
         <FeedTabs active={tab} onChange={setTab} />
-        <div className="flex min-h-[50vh] flex-col items-center justify-center px-6 text-center">
-          <h2 className="text-xl font-semibold text-white">Turn on location</h2>
-          <p className="mt-1 max-w-sm text-sm text-white/60">
-            Loot is hyperlocal — we need your location to show what&apos;s near you right now.
-          </p>
-          <button
-            onClick={() => refresh()}
-            className="mt-4 rounded-full bg-[var(--accent,_#ff4d6d)] px-5 py-2 text-sm font-semibold text-black"
-          >
-            Try again
-          </button>
-        </div>
+        <NeedsLocation />
       </div>
     )
   }
@@ -72,6 +62,7 @@ export default function FeedPage() {
   return (
     <div className="space-y-4">
       <FeedTabs active={tab} onChange={setTab} />
+      {tab !== 'following' && <LocationBar label={label} radiusKm={radiusKm} />}
       <FeedList
         items={items}
         source={source}

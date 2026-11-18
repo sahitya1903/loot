@@ -6,14 +6,17 @@ import { LOOT_CATEGORIES, categoryLabel } from '@loot/shared/models'
 import { useGeo } from '@/hooks/use-geo'
 import { useNearbyFeed } from '@/hooks/use-feeds'
 import { FeedList } from '@/components/feed/FeedList'
+import { LocationBar, NeedsLocation } from '@/components/feed/LocationBar'
 import clsx from 'clsx'
 
 export default function SearchPage() {
-  const { coords } = useGeo()
+  const { coords, label, needsArea } = useGeo()
   const [category, setCategory] = useState(undefined)
 
   const q = useNearbyFeed({ coords, category, radiusKm: 20, enabled: !!category })
   const items = q.data?.pages.flatMap((p) => p.items) ?? []
+
+  if (needsArea) return <NeedsLocation />
 
   return (
     <div className="space-y-5">
@@ -28,6 +31,8 @@ export default function SearchPage() {
         <Search size={16} aria-hidden />
         <span>Free-text search coming soon</span>
       </div>
+
+      <LocationBar label={label} radiusKm={20} />
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
         {LOOT_CATEGORIES.map((c) => (

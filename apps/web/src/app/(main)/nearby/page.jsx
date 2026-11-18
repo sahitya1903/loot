@@ -1,6 +1,7 @@
 'use client'
 
 import { FeedList } from '@/components/feed/FeedList'
+import { LocationBar, NeedsLocation } from '@/components/feed/LocationBar'
 import { useGeo } from '@/hooks/use-geo'
 import { useNearbyFeed } from '@/hooks/use-feeds'
 import { useState } from 'react'
@@ -8,36 +9,24 @@ import { LOOT_CATEGORIES, categoryLabel } from '@loot/shared/models'
 import clsx from 'clsx'
 
 export default function NearbyPage() {
-  const { coords, status, refresh } = useGeo()
+  const { coords, label, radiusKm, needsArea } = useGeo()
   const [category, setCategory] = useState(undefined)
 
-  const q = useNearbyFeed({ coords, category, radiusKm: 5 })
+  const q = useNearbyFeed({ coords, category, radiusKm })
   const items = q.data?.pages.flatMap((p) => p.items) ?? []
 
-  if (status === 'denied') {
-    return (
-      <div className="flex min-h-[60vh] flex-col items-center justify-center text-center">
-        <h1 className="text-xl font-bold text-white">Loot needs your location</h1>
-        <p className="mt-1 max-w-sm text-sm text-white/60">
-          Nearby is the heart of Loot. Allow location to see what&apos;s dropping around you right
-          now.
-        </p>
-        <button
-          onClick={() => refresh()}
-          className="mt-4 rounded-full bg-[var(--accent,_#ff4d6d)] px-5 py-2 text-sm font-semibold text-black"
-        >
-          Allow location
-        </button>
-      </div>
-    )
-  }
+  if (needsArea) return <NeedsLocation />
 
   return (
     <div className="space-y-4">
       <header className="space-y-1">
         <h1 className="text-2xl font-bold text-white">Nearby</h1>
-        <p className="text-sm text-white/55">What&apos;s dropping within 5km right now.</p>
+        <p className="text-sm text-white/55">
+          What&apos;s dropping within {radiusKm} km right now.
+        </p>
       </header>
+
+      <LocationBar label={label} />
 
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:px-0">
         <Chip active={!category} onClick={() => setCategory(undefined)}>

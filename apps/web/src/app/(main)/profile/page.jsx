@@ -8,7 +8,7 @@ import { Settings, ChevronRight, BadgeCheck, MapPin } from 'lucide-react'
 export default function ProfilePage() {
   const profile = useAuthStore((s) => s.profile)
   const business = useAuthStore((s) => s.business)
-  const { coords, status } = useGeo()
+  const { label, radiusKm, needsArea } = useGeo()
 
   if (!profile) {
     return <div className="h-40 w-full animate-pulse rounded-2xl bg-zinc-800/60" />
@@ -69,18 +69,24 @@ export default function ProfilePage() {
       </section>
 
       <section className="space-y-2">
-        {coords ? (
-          <div className="flex items-center gap-2 rounded-xl bg-white/5 p-3 text-xs text-white/65">
+        {label ? (
+          <Link
+            href="/location"
+            className="flex items-center gap-2 rounded-xl bg-white/5 p-3 text-xs text-white/65 hover:bg-white/10"
+          >
             <MapPin size={14} className="text-[var(--accent,_#ff4d6d)]" aria-hidden />
-            <span>Loot near {profile.serviceCity || 'your location'}</span>
-            <span className="ml-auto opacity-60">
-              {coords.lat.toFixed(2)}, {coords.lng.toFixed(2)}
+            <span>
+              Loot near {label} · {radiusKm} km
             </span>
-          </div>
-        ) : status === 'denied' ? (
-          <div className="rounded-xl bg-amber-500/10 p-3 text-xs text-amber-300">
-            Location off — your feed will be empty until you allow it in settings.
-          </div>
+            <span className="ml-auto font-semibold text-white">Change</span>
+          </Link>
+        ) : needsArea ? (
+          <Link
+            href="/location"
+            className="block rounded-xl bg-amber-500/10 p-3 text-xs text-amber-300"
+          >
+            Location is off. Choose an area to see loot near you.
+          </Link>
         ) : null}
 
         <ProfileLink href="/saved" label="Saved loot" />

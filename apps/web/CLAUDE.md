@@ -46,6 +46,7 @@ src/app/
 ├── (main)/                  # Signed-in routes — layout.jsx is the auth guard + nav
 │   ├── feed/                # Nearby | Following | Trending | Fresh tabs
 │   ├── nearby/  search/  saved/  claims/  notifications/
+│   ├── location/            # Use my location, or pick an area + radius (when location is off)
 │   ├── loot/[id]/           # Loot detail (claim, save, share)
 │   ├── business/[id]/       # Business profile
 │   ├── profile/ (+ edit/)   settings/
@@ -76,7 +77,9 @@ Component → hook in src/hooks (useQuery / useMutation)
 Auth is phone OTP only. `src/lib/auth.js` owns `sendPhoneOtp`, `verifyPhoneOtp`,
 `restoreSession()` (run once by `Providers`) and `signOut()`. Zustand `stores/auth.js` holds
 `{ profile, business, isLoading, isInitialized, isNewUser }`; signed in means `profile !== null`.
-`hooks/use-geo.js` holds the current location for the feeds (a small Zustand store).
+`hooks/use-geo.js` holds the feed location (a small Zustand store): the browser's location, or an area
+picked on `/location` (`PRESET_AREAS` from `@loot/shared`), which wins and is kept in `localStorage` with
+the radius. Pages show `NeedsLocation` (`components/feed/LocationBar.jsx`) when `needsArea` is true.
 
 ## Account types
 
