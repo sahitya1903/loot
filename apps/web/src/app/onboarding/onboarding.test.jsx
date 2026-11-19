@@ -26,10 +26,10 @@ describe('OnboardingPage', () => {
     expect(push).toHaveBeenCalledWith('/feed')
   })
 
-  it('keeps businesses on a personal account and shows them how to set up', async () => {
+  it('keeps businesses on a personal account until they set up the business', async () => {
     render(<OnboardingPage />)
     await userEvent.click(screen.getByRole('button', { name: /run a business/i }))
     expect(chooseAccountType).toHaveBeenCalledWith({ accountType: 'personal' })
-    expect(push).toHaveBeenCalledWith('/pro/dashboard')
+    expect(push).toHaveBeenCalledWith('/pro/setup')
   })
 })

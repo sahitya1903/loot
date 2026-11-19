@@ -189,7 +189,7 @@ The logs should show `MongoDB connected`, `Redis connected`, `Loot lifecycle job
 `Loot API listening`. On redeploys the host sends SIGTERM and the API shuts down cleanly.
 
 Don't seed production: `npm run seed` refuses to run with `NODE_ENV=production`. Real businesses
-sign up through the Android app.
+sign up through the Android app or the website (`/pro/setup`).
 
 ---
 

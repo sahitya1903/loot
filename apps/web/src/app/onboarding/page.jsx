@@ -16,8 +16,8 @@ function OnboardingContent() {
   const [busy, setBusy] = useState(null)
   const [error, setError] = useState(null)
 
-  // Everyone starts as a personal account. A business account is created by setting up the
-  // business itself (the Android app, for now), so "I run a business" only shows how.
+  // Everyone starts as a personal account. Setting up the business (on /pro/setup) is what
+  // makes it a business account, so "I run a business" goes there next.
   const choose = async (choice) => {
     setError(null)
     setBusy(choice)
@@ -26,7 +26,7 @@ function OnboardingContent() {
       setProfile(user)
       clearNewUserFlag()
       if (choice === 'business') {
-        router.push('/pro/dashboard')
+        router.push('/pro/setup')
       } else {
         router.push(redirect && redirect !== '/onboarding' ? redirect : '/feed')
       }
@@ -58,7 +58,7 @@ function OnboardingContent() {
         />
         <Choice
           title="I run a business"
-          body="Drop loot to nearby people. Set up in the Loot Android app."
+          body="Drop loot to nearby people. Set up your business next."
           icon={<Building2 size={22} className="text-[var(--accent-2,_#c4ff3b)]" aria-hidden />}
           loading={busy === 'business'}
           disabled={!!busy}

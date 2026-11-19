@@ -50,7 +50,8 @@ src/app/
 │   ├── loot/[id]/           # Loot detail (claim, save, share)
 │   ├── business/[id]/       # Business profile
 │   ├── profile/ (+ edit/)   settings/
-│   └── pro/[[...section]]/  # Every /pro/* link until web business tools exist: explains setting up in the Android app
+│   ├── pro/setup/           # Set up a business + first branch (browser location or a preset area)
+│   └── pro/[[...section]]/  # Every other /pro/* link until its web page exists: setup link, or the Android app
 └── api/health/              # Health check
 ```
 

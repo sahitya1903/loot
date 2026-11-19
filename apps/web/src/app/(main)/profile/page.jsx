@@ -97,11 +97,7 @@ export default function ProfilePage() {
             <ProfileLink href="/pro/branches" label="Branches" />
           </>
         ) : (
-          <ProfileLink
-            href="/onboarding/professional"
-            label="Switch to a professional account"
-            accent
-          />
+          <ProfileLink href="/pro/setup" label="Set up a business account" accent />
         )}
         <ProfileLink href="/profile/edit" label="Edit profile" />
       </section>

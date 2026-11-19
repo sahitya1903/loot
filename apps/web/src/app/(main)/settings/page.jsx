@@ -41,7 +41,7 @@ export default function SettingsPage() {
               icon={<CreditCard size={16} />}
             />
           ) : (
-            <Row href="/onboarding" label="Become a business" accent />
+            <Row href="/pro/setup" label="Set up a business account" accent />
           )}
         </Group>
       </section>
