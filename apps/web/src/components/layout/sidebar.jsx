@@ -13,7 +13,9 @@ import {
   User,
   LogOut,
   Settings,
-  MessageCircle,
+  Bookmark,
+  Ticket,
+  LayoutDashboard,
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react'
@@ -45,14 +47,19 @@ export function SidebarProvider({ children }) {
   )
 }
 
-// Loot desktop sidebar nav.
-// Pro accounts get a different set in the bottom-nav (mobile) for now;
-// the desktop sidebar shows the personal-account view.
-const navItems = [
+// Desktop nav. Only business accounts can create loot, so each account type gets its own set.
+const PERSONAL_NAV = [
   { href: '/feed', icon: Home, label: 'Feed' },
   { href: '/nearby', icon: Search, label: 'Nearby' },
+  { href: '/saved', icon: Bookmark, label: 'Saved' },
+  { href: '/claims', icon: Ticket, label: 'Claims' },
+  { href: '/notifications', icon: Bell, label: 'Notifications' },
+]
+
+const PRO_NAV = [
+  { href: '/feed', icon: Home, label: 'Feed' },
+  { href: '/pro/dashboard', icon: LayoutDashboard, label: 'My loot' },
   { href: '/pro/create', icon: PlusCircle, label: 'Create loot' },
-  { href: '/saved', icon: MessageCircle, label: 'Saved' },
   { href: '/notifications', icon: Bell, label: 'Notifications' },
 ]
 
@@ -118,7 +125,7 @@ export function Sidebar() {
 
         {/* Navigation */}
         <nav className="flex-1 space-y-0.5 overflow-y-auto p-3">
-          {navItems.map((item) => {
+          {(profile?.accountType === 'professional' ? PRO_NAV : PERSONAL_NAV).map((item) => {
             const isActive =
               pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href))
             const Icon = item.icon

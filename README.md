@@ -26,7 +26,8 @@ drops loot, when loot they saved is about to end, and when a code they claimed i
 Tapping a push opens the loot. The website lists the same alerts under Notifications.
 
 **Not built yet:** media upload (loot photos are pasted https links), "new loot near you" pushes, map view, video, analytics, payments. On the web, a business can be set up
-(`/pro/setup`), but posting and redeeming loot are still Android-only for now. The checklist is in
+(`/pro/setup`) and publish or archive its loot (`/pro/dashboard`), but creating and redeeming loot
+are still Android-only for now. The checklist is in
 [.claude/tasks/backend-rewrite/TODO.md](.claude/tasks/backend-rewrite/TODO.md).
 
 ## Repo

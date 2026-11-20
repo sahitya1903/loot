@@ -57,7 +57,7 @@ export default function SettingsPage() {
         <section>
           <SectionLabel>Pro</SectionLabel>
           <Group>
-            <Row href="/pro/dashboard" label="Pro dashboard" />
+            <Row href="/pro/dashboard" label="My loot" />
             <Row href="/pro/branches" label="Branch management" />
             <Row href="/pro/analytics" label="Analytics" />
           </Group>

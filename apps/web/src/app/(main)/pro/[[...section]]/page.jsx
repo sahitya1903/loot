@@ -1,6 +1,6 @@
 'use client'
 
-// Every /pro/* route that isn't built on the web yet (dashboard, create, analytics, branches).
+// Every /pro/* route that isn't built on the web yet (create, analytics, branches).
 // Without a business it sends people to /pro/setup; a business owner is pointed to the Android
 // app until the web tools exist. A real route under pro/ (e.g. pro/dashboard/page.jsx) takes
 // precedence over this one.
@@ -11,7 +11,6 @@ import { Building2 } from 'lucide-react'
 import { useAuthStore } from '@/stores/auth'
 
 const TITLES = {
-  dashboard: 'Business dashboard',
   create: 'Create loot',
   analytics: 'Analytics',
   branches: 'Branches',
@@ -43,8 +42,8 @@ export default function ProPage() {
             Business tools on the web are coming soon.
           </p>
           <div className="flex flex-wrap gap-2">
-            <Link href={`/business/${profile.businessId}`} className={primaryButton}>
-              View your business page
+            <Link href="/pro/dashboard" className={primaryButton}>
+              My loot
             </Link>
             {ANDROID_APP_URL && (
               <a href={ANDROID_APP_URL} className={secondaryButton}>

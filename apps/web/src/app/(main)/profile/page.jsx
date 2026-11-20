@@ -93,7 +93,7 @@ export default function ProfilePage() {
         <ProfileLink href="/claims" label="My claims" />
         {isPro ? (
           <>
-            <ProfileLink href="/pro/dashboard" label="Pro dashboard" />
+            <ProfileLink href="/pro/dashboard" label="My loot" />
             <ProfileLink href="/pro/branches" label="Branches" />
           </>
         ) : (
