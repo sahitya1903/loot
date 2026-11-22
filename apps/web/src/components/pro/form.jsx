@@ -1,0 +1,83 @@
+// Form pieces for the business pages (setup, create loot), in the business accent.
+
+import clsx from 'clsx'
+import { ApiError } from '@loot/shared'
+
+export const inputClass =
+  'w-full rounded-xl bg-white/5 px-4 py-3 text-white ring-1 ring-white/10 outline-none placeholder:text-white/30 focus:ring-[var(--accent-2,_#c4ff3b)]'
+
+export const primaryButton =
+  'inline-flex items-center justify-center gap-2 rounded-full bg-[var(--accent-2,_#c4ff3b)] px-5 py-3 text-sm font-semibold text-black disabled:opacity-60'
+
+export const secondaryButton =
+  'inline-flex items-center justify-center gap-2 rounded-full bg-white/10 px-5 py-3 text-sm font-semibold text-white disabled:opacity-60'
+
+/**
+ * Field errors keyed by path ('branch.address'), from zod issues or from an API
+ * `validation_failed` error (anything else gives none).
+ */
+export function fieldErrors(source) {
+  const issues = Array.isArray(source)
+    ? source
+    : source instanceof ApiError && source.code === 'validation_failed'
+      ? (source.details ?? [])
+      : []
+  return Object.fromEntries(
+    issues.map((i) => [Array.isArray(i.path) ? i.path.join('.') : i.path, i.message])
+  )
+}
+
+export function Field({ id, label, error, hint, children }) {
+  return (
+    <div className="space-y-1.5">
+      <label htmlFor={id} className="text-xs tracking-wide text-white/45 uppercase">
+        {label}
+      </label>
+      {children}
+      {error ? (
+        <p className="text-sm text-red-400">{error}</p>
+      ) : (
+        hint && <p className="text-xs text-white/40">{hint}</p>
+      )}
+    </div>
+  )
+}
+
+/** A labelled group of chips; `error` shows under them. */
+export function ChipGroup({ label, error, children }) {
+  return (
+    <fieldset className="space-y-2">
+      <legend className="mb-1.5 text-xs tracking-wide text-white/45 uppercase">{label}</legend>
+      <div className="flex flex-wrap gap-2">{children}</div>
+      {error && <p className="text-sm text-red-400">{error}</p>}
+    </fieldset>
+  )
+}
+
+export function Chip({ label, selected, disabled, onClick }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      disabled={disabled}
+      onClick={onClick}
+      className={clsx(
+        'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm ring-1 transition disabled:opacity-60',
+        selected
+          ? 'bg-[var(--accent-2,_#c4ff3b)] text-black ring-transparent'
+          : 'bg-white/5 text-white/80 ring-white/10 hover:bg-white/10'
+      )}
+    >
+      {label}
+    </button>
+  )
+}
+
+export function FormFailure({ message }) {
+  if (!message) return null
+  return (
+    <p role="alert" className="rounded-xl bg-red-500/10 p-3 text-sm text-red-300">
+      {message}
+    </p>
+  )
+}

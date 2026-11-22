@@ -11,21 +11,19 @@ import clsx from 'clsx'
 import { BUSINESS_CATEGORIES, categoryLabel } from '@loot/shared/models'
 import { OnboardBusinessBody } from '@loot/shared/schemas'
 import { PRESET_AREAS } from '@loot/shared/geo'
-import { ApiError } from '@loot/shared'
 import { onboardBusiness } from '@loot/shared/api'
 import { useAuthStore } from '@/stores/auth'
 import { useGeoStore } from '@/hooks/use-geo'
 import { refreshProfile } from '@/lib/auth'
-
-const inputClass =
-  'w-full rounded-xl bg-white/5 px-4 py-3 text-white ring-1 ring-white/10 outline-none placeholder:text-white/30 focus:ring-[var(--accent-2,_#c4ff3b)]'
-
-/** zod issues, or the API's validation details, → { 'branch.address': 'message' } */
-function toFieldErrors(issues) {
-  return Object.fromEntries(
-    issues.map((i) => [Array.isArray(i.path) ? i.path.join('.') : i.path, i.message])
-  )
-}
+import {
+  Chip,
+  ChipGroup,
+  Field,
+  FormFailure,
+  fieldErrors,
+  inputClass,
+  primaryButton,
+} from '@/components/pro/form'
 
 /** Starts from where the feed looks, so a business set up on site is already pinned. */
 function startingSpot() {
@@ -57,7 +55,11 @@ export default function BusinessSetupPage() {
     return (
       <div className="max-w-xl space-y-4">
         <h1 className="text-2xl font-bold text-white">Your business is set up</h1>
-        <button type="button" onClick={() => router.replace('/pro/dashboard')} className={primary}>
+        <button
+          type="button"
+          onClick={() => router.replace('/pro/dashboard')}
+          className={primaryButton}
+        >
           Go to your dashboard
         </button>
       </div>
@@ -91,7 +93,7 @@ export default function BusinessSetupPage() {
       },
     })
     if (!parsed.success) {
-      setErrors(toFieldErrors(parsed.error.issues))
+      setErrors(fieldErrors(parsed.error.issues))
       return
     }
     setErrors({})
@@ -103,9 +105,7 @@ export default function BusinessSetupPage() {
       await refreshProfile()
       router.replace('/pro/dashboard')
     } catch (err) {
-      if (err instanceof ApiError && err.code === 'validation_failed') {
-        setErrors(toFieldErrors(err.details ?? []))
-      }
+      setErrors(fieldErrors(err))
       setFailure(err instanceof Error ? err.message : 'Something went wrong, please try again')
       setBusy(false)
     }
@@ -148,20 +148,16 @@ export default function BusinessSetupPage() {
         />
       </Field>
 
-      <fieldset className="space-y-2">
-        <legend className="mb-1.5 text-xs tracking-wide text-white/45 uppercase">Category</legend>
-        <div className="flex flex-wrap gap-2">
-          {BUSINESS_CATEGORIES.map((c) => (
-            <Chip
-              key={c}
-              label={categoryLabel(c)}
-              selected={form.category === c}
-              onClick={() => set('category')(c)}
-            />
-          ))}
-        </div>
-        {errors.category && <p className="text-sm text-red-400">Pick a category</p>}
-      </fieldset>
+      <ChipGroup label="Category" error={errors.category && 'Pick a category'}>
+        {BUSINESS_CATEGORIES.map((c) => (
+          <Chip
+            key={c}
+            label={categoryLabel(c)}
+            selected={form.category === c}
+            onClick={() => set('category')(c)}
+          />
+        ))}
+      </ChipGroup>
 
       <h2 className="pt-2 text-lg font-semibold text-white">Your first location</h2>
 
@@ -187,93 +183,46 @@ export default function BusinessSetupPage() {
         />
       </Field>
 
-      <fieldset className="space-y-2">
-        <legend className="mb-1.5 text-xs tracking-wide text-white/45 uppercase">
-          Pin on the map
-        </legend>
-        <div className="flex flex-wrap gap-2">
+      <ChipGroup
+        label="Pin on the map"
+        error={errors['branch.latitude'] && 'Choose where your business is'}
+      >
+        <Chip
+          label={
+            <>
+              {locating ? (
+                <Loader2 size={14} className="animate-spin" aria-hidden />
+              ) : (
+                <LocateFixed size={14} aria-hidden />
+              )}
+              Where I am now
+            </>
+          }
+          selected={spot?.source === 'gps'}
+          disabled={locating}
+          onClick={pinHere}
+        />
+        {PRESET_AREAS.map((a) => (
           <Chip
-            label={
-              <>
-                {locating ? (
-                  <Loader2 size={14} className="animate-spin" aria-hidden />
-                ) : (
-                  <LocateFixed size={14} aria-hidden />
-                )}
-                Where I am now
-              </>
-            }
-            selected={spot?.source === 'gps'}
-            disabled={locating}
-            onClick={pinHere}
+            key={a.label}
+            label={a.label}
+            selected={spot?.source === 'area' && spot.label === a.label}
+            onClick={() => setSpot({ ...a, source: 'area' })}
           />
-          {PRESET_AREAS.map((a) => (
-            <Chip
-              key={a.label}
-              label={a.label}
-              selected={spot?.source === 'area' && spot.label === a.label}
-              onClick={() => setSpot({ ...a, source: 'area' })}
-            />
-          ))}
-        </div>
-        <p className="text-sm text-white/55">
-          {spot
-            ? `Pinned at ${spot.latitude.toFixed(4)}, ${spot.longitude.toFixed(4)}`
-            : 'Not pinned yet'}
-        </p>
-        {errors['branch.latitude'] && (
-          <p className="text-sm text-red-400">Choose where your business is</p>
-        )}
-      </fieldset>
+        ))}
+      </ChipGroup>
+      <p className="-mt-3 text-sm text-white/55">
+        {spot
+          ? `Pinned at ${spot.latitude.toFixed(4)}, ${spot.longitude.toFixed(4)}`
+          : 'Not pinned yet'}
+      </p>
 
-      {failure && (
-        <p role="alert" className="rounded-xl bg-red-500/10 p-3 text-sm text-red-300">
-          {failure}
-        </p>
-      )}
+      <FormFailure message={failure} />
 
-      <button type="submit" disabled={busy} className={clsx(primary, 'w-full')}>
+      <button type="submit" disabled={busy} className={clsx(primaryButton, 'w-full')}>
         {busy && <Loader2 size={16} className="animate-spin" aria-hidden />}
         Create business
       </button>
     </form>
-  )
-}
-
-const primary =
-  'inline-flex items-center justify-center gap-2 rounded-full bg-[var(--accent-2,_#c4ff3b)] px-5 py-3 text-sm font-semibold text-black disabled:opacity-60'
-
-function Field({ id, label, error, hint, children }) {
-  return (
-    <div className="space-y-1.5">
-      <label htmlFor={id} className="text-xs tracking-wide text-white/45 uppercase">
-        {label}
-      </label>
-      {children}
-      {error ? (
-        <p className="text-sm text-red-400">{error}</p>
-      ) : (
-        hint && <p className="text-xs text-white/40">{hint}</p>
-      )}
-    </div>
-  )
-}
-
-function Chip({ label, selected, disabled, onClick }) {
-  return (
-    <button
-      type="button"
-      aria-pressed={selected}
-      disabled={disabled}
-      onClick={onClick}
-      className={clsx(
-        'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm ring-1 transition disabled:opacity-60',
-        selected
-          ? 'bg-[var(--accent-2,_#c4ff3b)] text-black ring-transparent'
-          : 'bg-white/5 text-white/80 ring-white/10 hover:bg-white/10'
-      )}
-    >
-      {label}
-    </button>
   )
 }

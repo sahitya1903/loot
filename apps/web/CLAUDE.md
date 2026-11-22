@@ -52,6 +52,7 @@ src/app/
 │   ├── profile/ (+ edit/)   settings/
 │   ├── pro/setup/           # Set up a business + first branch (browser location or a preset area)
 │   ├── pro/dashboard/       # My loot: Live / Drafts / Expired / Archived, publish and archive
+│   ├── pro/create/          # Create loot (CreateLootBody); publish now or save a draft
 │   └── pro/[[...section]]/  # Every other /pro/* link until its web page exists: setup link, or the Android app
 └── api/health/              # Health check
 ```
@@ -82,6 +83,8 @@ Auth is phone OTP only. `src/lib/auth.js` owns `sendPhoneOtp`, `verifyPhoneOtp`,
 `hooks/use-geo.js` holds the feed location (a small Zustand store): the browser's location, or an area
 picked on `/location` (`PRESET_AREAS` from `@loot/shared`), which wins and is kept in `localStorage` with
 the radius. Pages show `NeedsLocation` (`components/feed/LocationBar.jsx`) when `needsArea` is true.
+
+The business pages share their inputs, chips and buttons from `components/pro/form.jsx`.
 
 ## Account types
 

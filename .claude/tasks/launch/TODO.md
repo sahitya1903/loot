@@ -22,7 +22,7 @@
 - [x] 11. Web area picker (preset areas when location is denied), matching mobile
 - [x] 12. Web business onboarding (business + first branch; browser location + address)
 - [x] 13. Web "My loot" dashboard (status tabs, publish, archive) replacing the `/pro` placeholder
-- [ ] 14. Web create loot (same CreateLootBody validation as mobile)
+- [x] 14. Web create loot (same CreateLootBody validation as mobile)
 - [ ] 15. Web redeem by typing a code
 
 ## Phase 3b — Business features, mobile + web together
