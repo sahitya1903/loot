@@ -53,7 +53,8 @@ src/app/
 │   ├── pro/setup/           # Set up a business + first branch (browser location or a preset area)
 │   ├── pro/dashboard/       # My loot: Live / Drafts / Expired / Archived, publish and archive
 │   ├── pro/create/          # Create loot (CreateLootBody); publish now or save a draft
-│   └── pro/[[...section]]/  # Every other /pro/* link until its web page exists: setup link, or the Android app
+│   ├── pro/redeem/          # Redeem a customer's code by typing it
+│   └── pro/[[...section]]/  # Analytics, Branches until built: setup link, or "coming soon"
 └── api/health/              # Health check
 ```
 
@@ -89,8 +90,8 @@ The business pages share their inputs, chips and buttons from `components/pro/fo
 ## Account types
 
 - `personal` — nav: Feed / Nearby / Saved / Claims / Profile
-- `professional` — nav: Feed / My loot / Create / Profile (Redeem, Analytics and Branches join as
-  their web pages are built), with a distinct accent and a "Business" badge
+- `professional` — nav: Feed / My loot / Create / Redeem / Profile (Analytics and Branches join as
+  their pages are built), with a distinct accent and a "Business" badge
 
 The API enforces account type (`403 account_type_required`); UI hiding is only cosmetic.
 

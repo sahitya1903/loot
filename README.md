@@ -25,9 +25,10 @@ from any loot page (business accounts see Nearby and Trending).
 drops loot, when loot they saved is about to end, and when a code they claimed is about to expire.
 Tapping a push opens the loot. The website lists the same alerts under Notifications.
 
-**Not built yet:** media upload (loot photos are pasted https links), "new loot near you" pushes, map view, video, analytics, payments. On the web, a business can be set up
-(`/pro/setup`), create loot (`/pro/create`) and publish or archive it (`/pro/dashboard`), but
-redeeming codes is still Android-only for now. The checklist is in
+**Businesses on the website:** the same basics as the app: set up (`/pro/setup`), create loot
+(`/pro/create`), publish or archive it (`/pro/dashboard`) and redeem codes (`/pro/redeem`).
+
+**Not built yet:** media upload (loot photos are pasted https links), "new loot near you" pushes, map view, video, analytics, payments. The checklist is in
 [.claude/tasks/backend-rewrite/TODO.md](.claude/tasks/backend-rewrite/TODO.md).
 
 ## Repo

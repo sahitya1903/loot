@@ -1,9 +1,8 @@
 'use client'
 
 // Every /pro/* route that isn't built on the web yet (analytics, branches).
-// Without a business it sends people to /pro/setup; a business owner is pointed to the Android
-// app until the web tools exist. A real route under pro/ (e.g. pro/dashboard/page.jsx) takes
-// precedence over this one.
+// Without a business it sends people to /pro/setup; a business owner is told it's coming.
+// A real route under pro/ (e.g. pro/dashboard/page.jsx) takes precedence over this one.
 
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
@@ -37,8 +36,8 @@ export default function ProPage() {
       {profile?.businessId ? (
         <>
           <p className="text-sm text-white/65">
-            Redeem customers&apos; codes and manage branches in the Loot Android app. Business tools
-            on the web are coming soon.
+            Coming soon. Your loot, new drops and code redemptions are in My loot, Create and
+            Redeem.
           </p>
           <div className="flex flex-wrap gap-2">
             <Link href="/pro/dashboard" className={primaryButton}>

@@ -23,7 +23,7 @@
 - [x] 12. Web business onboarding (business + first branch; browser location + address)
 - [x] 13. Web "My loot" dashboard (status tabs, publish, archive) replacing the `/pro` placeholder
 - [x] 14. Web create loot (same CreateLootBody validation as mobile)
-- [ ] 15. Web redeem by typing a code
+- [x] 15. Web redeem by typing a code
 
 ## Phase 3b — Business features, mobile + web together
 - [ ] 16. Edit loot — mobile screen + web page (PATCH /v1/loot/:id exists)

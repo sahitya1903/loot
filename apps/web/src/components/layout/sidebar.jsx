@@ -16,6 +16,7 @@ import {
   Bookmark,
   Ticket,
   LayoutDashboard,
+  TicketCheck,
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react'
@@ -60,6 +61,7 @@ const PRO_NAV = [
   { href: '/feed', icon: Home, label: 'Feed' },
   { href: '/pro/dashboard', icon: LayoutDashboard, label: 'My loot' },
   { href: '/pro/create', icon: PlusCircle, label: 'Create loot' },
+  { href: '/pro/redeem', icon: TicketCheck, label: 'Redeem' },
   { href: '/notifications', icon: Bell, label: 'Notifications' },
 ]
 

@@ -2,7 +2,16 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Compass, Map, Bookmark, Ticket, User, LayoutDashboard, Plus } from 'lucide-react'
+import {
+  Compass,
+  Map,
+  Bookmark,
+  Ticket,
+  User,
+  LayoutDashboard,
+  Plus,
+  TicketCheck,
+} from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth'
 
@@ -14,11 +23,12 @@ const PERSONAL_NAV = [
   { href: '/profile', icon: User, label: 'Profile' },
 ]
 
-// Same tabs as the app's business account; Redeem, Analytics and Branches join as they're built.
+// Same tabs as the app's business account; Analytics and Branches join as they're built.
 const PRO_NAV = [
   { href: '/feed', icon: Compass, label: 'Feed' },
   { href: '/pro/dashboard', icon: LayoutDashboard, label: 'My loot' },
   { href: '/pro/create', icon: Plus, label: 'Create' },
+  { href: '/pro/redeem', icon: TicketCheck, label: 'Redeem' },
   { href: '/profile', icon: User, label: 'Profile' },
 ]
 
