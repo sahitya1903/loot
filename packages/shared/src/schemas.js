@@ -197,6 +197,113 @@ export const UpdateLootBody = lootFields
   .partial()
   .strict()
 
+// ---------------------------------------------------------------- loot form (create + edit)
+
+/**
+ * The create/edit loot form as typed: numbers stay text, `expiry` is an EXPIRY_PRESETS label, or
+ * null when editing to keep the current expiry.
+ * @typedef {object} LootForm
+ * @property {string} title
+ * @property {string} description
+ * @property {string | null} category
+ * @property {string} offerText
+ * @property {string} originalPrice
+ * @property {string} offerPrice
+ * @property {string} totalQuantity empty = unlimited
+ * @property {string | null} expiry
+ * @property {string} imageUrl
+ * @property {string} terms
+ * @property {string | null} branchId
+ */
+
+/** @returns {LootForm} */
+export function emptyLootForm(branchId = null) {
+  return {
+    title: '',
+    description: '',
+    category: null,
+    offerText: '',
+    originalPrice: '',
+    offerPrice: '',
+    totalQuantity: '',
+    expiry: '3 hours',
+    imageUrl: '',
+    terms: '',
+    branchId,
+  }
+}
+
+const numberText = (value) => (value == null ? '' : String(value))
+
+/**
+ * The form for editing an existing loot. Only the first photo is editable; the rest are kept.
+ * @param {import('./models.js').Loot} loot
+ * @returns {LootForm}
+ */
+export function lootFormFrom(loot) {
+  return {
+    title: loot.title,
+    description: loot.description ?? '',
+    category: loot.category,
+    offerText: loot.offerText ?? '',
+    originalPrice: numberText(loot.originalPrice),
+    offerPrice: numberText(loot.offerPrice),
+    totalQuantity: numberText(loot.totalQuantity),
+    expiry: null,
+    imageUrl: loot.media?.[0]?.url ?? '',
+    terms: loot.terms ?? '',
+    branchId: loot.branchId,
+  }
+}
+
+const toNumber = (text) => (text.trim() === '' ? undefined : Number(text))
+const sameValue = (a, b) => (typeof a === 'string' && typeof b === 'string' ? a.trim() === b.trim() : a === b)
+const toMedia = (m) => ({ url: m.url, mediaType: m.mediaType, thumbnailUrl: m.thumbnailUrl ?? undefined })
+
+/**
+ * Checks a loot form the way the API will. Without `loot` it's a new loot and `body` is the
+ * CreateLootBody input (add `status`). With `loot` it's an edit: `body` holds only what changed
+ * (UpdateLootBody; an emptied optional field is null), and the expiry stays unless a preset was
+ * picked. `errors` is keyed by field path and empty when the form is fine.
+ * @param {LootForm} form
+ * @param {{ loot?: import('./models.js').Loot, now?: Date }} [options]
+ * @returns {{ body: object, errors: Record<string, string> }}
+ */
+export function checkLootForm(form, { loot, now = new Date() } = {}) {
+  const imageUrl = form.imageUrl.trim()
+  const full = {
+    title: form.title,
+    description: form.description,
+    category: form.category ?? undefined,
+    branchId: form.branchId ?? undefined,
+    offerText: form.offerText.trim() || undefined,
+    originalPrice: toNumber(form.originalPrice),
+    offerPrice: toNumber(form.offerPrice),
+    totalQuantity: toNumber(form.totalQuantity),
+    expiryAt: form.expiry ? expiryFromPreset(form.expiry, now).toISOString() : loot?.expiryAt,
+    media: imageUrl ? [{ url: imageUrl, mediaType: 'image' }] : [],
+    terms: form.terms.trim() || undefined,
+  }
+  const parsed = CreateLootBody.safeParse(full)
+  const errors = parsed.success ? {} : Object.fromEntries(parsed.error.issues.map((i) => [i.path.join('.'), i.message]))
+  if (!loot) return { body: full, errors }
+
+  // A kept expiry is the API's business only if it's changed, even when it's about to run out.
+  if (!form.expiry) delete errors.expiryAt
+  const before = lootFormFrom(loot)
+  const changed = (key) => !sameValue(form[key], before[key])
+  const body = {}
+  for (const key of ['title', 'description', 'category', 'branchId']) {
+    if (changed(key)) body[key] = full[key]
+  }
+  for (const key of ['offerText', 'terms', 'originalPrice', 'offerPrice', 'totalQuantity']) {
+    if (changed(key)) body[key] = full[key] ?? null
+  }
+  if (changed('imageUrl')) body.media = [...full.media, ...(loot.media ?? []).slice(1).map(toMedia)]
+  if (form.expiry) body.expiryAt = full.expiryAt
+  return { body, errors }
+}
+
 // ---------------------------------------------------------------- feeds & lists
 
 const limit = (max, fallback) => z.coerce.number().int().min(1).max(max).default(fallback)

@@ -8,6 +8,7 @@ import { LootMedia } from '@/components/loot/LootMedia'
 import { LootActions } from '@/components/loot/LootActions'
 import { LootOffer } from '@/components/loot/LootCard'
 import { formatDistance } from '@loot/shared/geo'
+import { isLootEditable } from '@loot/shared/models'
 import { BadgeCheck, MapPin } from 'lucide-react'
 
 export default function LootDetailPage() {
@@ -88,6 +89,7 @@ export default function LootDetailPage() {
           lootId={loot.id}
           viewer={loot.viewer}
           disabled={['expired', 'archived'].includes(loot.status)}
+          editable={isLootEditable(loot)}
         />
       </div>
 

@@ -8,6 +8,7 @@ import {
   UpdateLootBody,
   ViewBody,
   checkLootRules,
+  isLootEditable,
 } from '@loot/shared'
 import { Router } from 'express'
 import { decodeCursor, paginate } from '../../lib/cursor.js'
@@ -20,7 +21,7 @@ import { Business } from '../businesses/business.model.js'
 import { liveStatusFor } from './lifecycle.js'
 import { loadViewerStates, toFeedItems } from './loot.hydrate.js'
 import { Loot, liveLootFilter } from './loot.model.js'
-import { effectiveStatus, toLoot, toLootCounters } from './loot.serialize.js'
+import { toLoot, toLootCounters } from './loot.serialize.js'
 
 export const lootNotFound = () => notFound('loot_not_found', 'Loot not found')
 
@@ -116,8 +117,7 @@ export function createLootRouter({ guards, redis, lifecycle, realtime, alerts, l
 
   router.patch('/:lootId', guards.business, validateBody(UpdateLootBody), async (req, res) => {
     const loot = await ownLoot(req)
-    const editable = loot.status === 'draft' || effectiveStatus(loot) !== 'expired'
-    if (!editable || loot.status === 'archived') {
+    if (!isLootEditable(loot)) {
       throw conflict('loot_not_editable', 'Expired or archived loot cannot be edited')
     }
 

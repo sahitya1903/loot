@@ -163,6 +163,15 @@ export function stockLabel(remaining) {
 /** Live statuses: visible in feeds and claimable until expiryAt. */
 export const LIVE_LOOT_STATUSES = ['active', 'trending', 'expiring']
 
+/**
+ * Whether its business can still edit a loot: drafts, and live loot before its expiry.
+ * @param {{ status: string, expiryAt: string | Date }} loot
+ */
+export function isLootEditable(loot, now = Date.now()) {
+  if (loot.status === 'draft') return true
+  return LIVE_LOOT_STATUSES.includes(loot.status) && new Date(loot.expiryAt).getTime() > now
+}
+
 /** A live loot switches to `expiring` this long before expiryAt. */
 export const ENDING_SOON_MS = 2 * 3600_000
 

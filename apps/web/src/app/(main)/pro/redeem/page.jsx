@@ -4,14 +4,19 @@
 // only at the business that issued the loot.
 
 import { useState } from 'react'
-import Link from 'next/link'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { CheckCircle2, Loader2 } from 'lucide-react'
 import { ApiError } from '@loot/shared'
 import { RedeemBody } from '@loot/shared/schemas'
 import { redeemCode } from '@loot/shared/api'
 import { useAuthStore } from '@/stores/auth'
-import { Field, FormFailure, inputClass, primaryButton } from '@/components/pro/form'
+import {
+  Field,
+  FormFailure,
+  SetUpBusinessPrompt,
+  inputClass,
+  primaryButton,
+} from '@/components/pro/form'
 
 /** The API's message, plus when an already-used code was redeemed. */
 function failureMessage(err) {
@@ -41,19 +46,7 @@ export default function RedeemPage() {
     },
   })
 
-  if (!businessId) {
-    return (
-      <div className="max-w-xl space-y-4">
-        <h1 className="text-2xl font-bold text-white">Redeem a code</h1>
-        <p className="text-sm text-white/65">
-          Set up your business and its first location to post loot to people nearby.
-        </p>
-        <Link href="/pro/setup" className={primaryButton}>
-          Set up your business
-        </Link>
-      </div>
-    )
-  }
+  if (!businessId) return <SetUpBusinessPrompt title="Redeem a code" />
 
   return (
     <form

@@ -38,7 +38,8 @@ positioning, forbidden vocabulary, and the account model before working here.
   the push token after sign-in, removes it on sign-out, opens the loot when a push is tapped).
 - Push needs a development or EAS build with `google-services.json` (see `app.config.js` and DEPLOY.md);
   Expo Go can't receive remote pushes on Android. Without it, registration is skipped quietly.
-- `src/components/` — shared UI (`ui.jsx`, `LootCard`, `Countdown`, `RedemptionCard`, `LootList`); theme tokens in `src/theme.js`.
+- `src/components/` — shared UI (`ui.jsx`, `LootCard`, `Countdown`, `RedemptionCard`, `LootList`, `LootForm` for
+  new and edited loot); theme tokens in `src/theme.js`.
 - Validate forms with the zod schemas from `@loot/shared` (the API parses with the same ones).
 - `EXPO_PUBLIC_API_URL` overrides the API URL (see `.env.example`); `app.config.js` derives cleartext and ABIs from it.
   `EXPO_PUBLIC_WEB_URL` is the website, used for the privacy policy and terms links (hidden when unset).

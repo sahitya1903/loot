@@ -66,6 +66,10 @@ function RootNavigator() {
             name="business/new-loot"
             options={{ title: 'New loot' }}
           />
+          <Stack.Screen
+            name="business/edit-loot/[id]"
+            options={{ title: 'Edit loot' }}
+          />
         </Stack.Protected>
         <Stack.Protected guard={!signedIn}>
           <Stack.Screen name="sign-in" options={{ headerShown: false }} />

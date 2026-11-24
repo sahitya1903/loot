@@ -8,6 +8,7 @@ import {
   getLoot,
   getRedemptionByLoot,
   haversineKm,
+  isLootEditable,
   queryKeys,
   saveLoot,
   statusLabel,
@@ -18,7 +19,7 @@ import {
 } from '@loot/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useEffect } from 'react';
 import {
   Pressable,
@@ -233,6 +234,14 @@ export default function LootDetails() {
                 />
               </View>
             )
+          ) : item.businessId === user?.businessId ? (
+            isLootEditable(item) ? (
+              <Button
+                title="Edit loot"
+                variant="pro"
+                onPress={() => router.push(`/business/edit-loot/${item.id}`)}
+              />
+            ) : null
           ) : (
             <Banner text="You’re viewing as a business. Hunters claim loot; you redeem their codes from the Redeem tab." />
           )}

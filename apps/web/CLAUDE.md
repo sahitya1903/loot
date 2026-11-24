@@ -52,7 +52,8 @@ src/app/
 │   ├── profile/ (+ edit/)   settings/
 │   ├── pro/setup/           # Set up a business + first branch (browser location or a preset area)
 │   ├── pro/dashboard/       # My loot: Live / Drafts / Expired / Archived, publish and archive
-│   ├── pro/create/          # Create loot (CreateLootBody); publish now or save a draft
+│   ├── pro/create/          # Create loot; publish now or save a draft
+│   ├── pro/edit/[id]/       # Edit a draft or live loot (sends only the changes)
 │   ├── pro/redeem/          # Redeem a customer's code by typing it
 │   └── pro/[[...section]]/  # Analytics, Branches until built: setup link, or "coming soon"
 └── api/health/              # Health check
@@ -85,7 +86,9 @@ Auth is phone OTP only. `src/lib/auth.js` owns `sendPhoneOtp`, `verifyPhoneOtp`,
 picked on `/location` (`PRESET_AREAS` from `@loot/shared`), which wins and is kept in `localStorage` with
 the radius. Pages show `NeedsLocation` (`components/feed/LocationBar.jsx`) when `needsArea` is true.
 
-The business pages share their inputs, chips and buttons from `components/pro/form.jsx`.
+The business pages share their inputs, chips, buttons and set-up prompt from `components/pro/form.jsx`;
+create and edit share `components/pro/LootForm.jsx`, which checks and builds the body with `checkLootForm`
+from `@loot/shared` (the app's `LootForm` uses the same function).
 
 ## Account types
 

@@ -26,7 +26,8 @@ drops loot, when loot they saved is about to end, and when a code they claimed i
 Tapping a push opens the loot. The website lists the same alerts under Notifications.
 
 **Businesses on the website:** the same basics as the app: set up (`/pro/setup`), create loot
-(`/pro/create`), publish or archive it (`/pro/dashboard`) and redeem codes (`/pro/redeem`).
+(`/pro/create`), edit it (`/pro/edit/<id>`), publish or archive it (`/pro/dashboard`) and redeem codes
+(`/pro/redeem`).
 
 **Not built yet:** media upload (loot photos are pasted https links), "new loot near you" pushes, map view, video, analytics, payments. The checklist is in
 [.claude/tasks/backend-rewrite/TODO.md](.claude/tasks/backend-rewrite/TODO.md).

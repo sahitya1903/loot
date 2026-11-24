@@ -10,9 +10,10 @@ import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-q
 import { Loader2, Plus } from 'lucide-react'
 import clsx from 'clsx'
 import { archiveLoot, getBusinessLoot, publishLoot, queryKeys } from '@loot/shared/api'
-import { statusLabel, stockLabel } from '@loot/shared/models'
+import { isLootEditable, statusLabel, stockLabel } from '@loot/shared/models'
 import { useAuthStore } from '@/stores/auth'
 import { LootCountdown } from '@/components/loot/LootCountdown'
+import { SetUpBusinessPrompt } from '@/components/pro/form'
 
 const FILTERS = [
   { status: 'all_active', label: 'Live', empty: 'No live loot. Drop something for people nearby.' },
@@ -63,19 +64,7 @@ export default function DashboardPage() {
     if (ok) archive.mutate(item.id)
   }
 
-  if (!businessId) {
-    return (
-      <div className="max-w-xl space-y-4">
-        <h1 className="text-2xl font-bold text-white">My loot</h1>
-        <p className="text-sm text-white/65">
-          Set up your business and its first location to post loot to people nearby.
-        </p>
-        <Link href="/pro/setup" className={primaryButton}>
-          Set up your business
-        </Link>
-      </div>
-    )
-  }
+  if (!businessId) return <SetUpBusinessPrompt title="My loot" />
 
   return (
     <div className="max-w-2xl space-y-5">
@@ -141,6 +130,11 @@ export default function DashboardPage() {
         <ul className="space-y-3">
           {items.map((item) => (
             <LootRow key={item.id} item={item}>
+              {isLootEditable(item) && (
+                <Link href={`/pro/edit/${item.id}`} className={secondaryButton}>
+                  Edit
+                </Link>
+              )}
               {item.status === 'draft' ? (
                 <button
                   type="button"
@@ -213,7 +207,7 @@ function LootRow({ item, children }) {
           {stock && ` · ${stock}`}
         </p>
       </div>
-      {children}
+      <div className="flex shrink-0 flex-col gap-2 sm:flex-row">{children}</div>
     </li>
   )
 }

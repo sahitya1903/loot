@@ -1,5 +1,6 @@
-// Form pieces for the business pages (setup, create loot), in the business accent.
+// Shared pieces for the business pages (setup, create, edit, redeem, My loot), in the business accent.
 
+import Link from 'next/link'
 import clsx from 'clsx'
 import { ApiError } from '@loot/shared'
 
@@ -79,5 +80,20 @@ export function FormFailure({ message }) {
     <p role="alert" className="rounded-xl bg-red-500/10 p-3 text-sm text-red-300">
       {message}
     </p>
+  )
+}
+
+/** What a business page shows an account that hasn't set up its business yet. */
+export function SetUpBusinessPrompt({ title }) {
+  return (
+    <div className="max-w-xl space-y-4">
+      <h1 className="text-2xl font-bold text-white">{title}</h1>
+      <p className="text-sm text-white/65">
+        Set up your business and its first location to post loot to people nearby.
+      </p>
+      <Link href="/pro/setup" className={primaryButton}>
+        Set up your business
+      </Link>
+    </div>
   )
 }

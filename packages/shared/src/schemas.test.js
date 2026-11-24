@@ -7,7 +7,10 @@ import {
   PushTokenBody,
   RedeemBody,
   UpdateLootBody,
+  checkLootForm,
+  emptyLootForm,
   expiryFromPreset,
+  lootFormFrom,
   toE164,
   tonight,
 } from './schemas.js'
@@ -192,6 +195,76 @@ describe('form helpers', () => {
       expect(result.success, label).toBe(true)
     }
     expect(() => expiryFromPreset('forever')).toThrow()
+  })
+})
+
+describe('checkLootForm', () => {
+  // The API's expiry rules use the real clock, so these do too.
+  const now = new Date()
+  const filled = () => ({
+    ...emptyLootForm(branchId),
+    title: 'Two-for-one cold brew',
+    category: 'food_drink',
+    offerText: 'Buy 1 Get 1',
+    totalQuantity: '20',
+    expiry: '1 hour',
+  })
+  const existing = {
+    branchId,
+    title: 'Two-for-one cold brew',
+    description: '',
+    category: 'food_drink',
+    offerText: 'Buy 1 Get 1',
+    originalPrice: 300,
+    offerPrice: null,
+    totalQuantity: 20,
+    terms: null,
+    expiryAt: new Date(Date.now() + 60_000).toISOString(),
+    media: [
+      { url: 'https://img.example/a.jpg', mediaType: 'image', thumbnailUrl: null },
+      { url: 'https://img.example/b.mp4', mediaType: 'video', thumbnailUrl: 'https://img.example/b.jpg' },
+    ],
+  }
+
+  it('builds a create body from a new form', () => {
+    const { body, errors } = checkLootForm(filled(), { now })
+    expect(errors).toEqual({})
+    expect(body).toMatchObject({ totalQuantity: 20, media: [], branchId })
+    expect(body.expiryAt).toBe(new Date(now.getTime() + HOUR).toISOString())
+  })
+
+  it('reports errors by field', () => {
+    const { errors } = checkLootForm({ ...filled(), category: null, offerText: '', offerPrice: 'abc' })
+    expect(Object.keys(errors).sort()).toEqual(['category', 'offerPrice'])
+  })
+
+  it('sends only the changes when editing, with null to clear', () => {
+    const form = {
+      ...lootFormFrom(existing),
+      title: ' Two-for-one cold brew ',
+      originalPrice: '',
+      terms: 'Dine-in only',
+    }
+    const { body, errors } = checkLootForm(form, { loot: existing, now })
+    expect(errors).toEqual({})
+    expect(body).toEqual({ originalPrice: null, terms: 'Dine-in only' })
+    expect(UpdateLootBody.safeParse(body).success).toBe(true)
+  })
+
+  it('keeps an about-to-end expiry unless a new one is picked', () => {
+    expect(checkLootForm(lootFormFrom(existing), { loot: existing }).errors).toEqual({})
+    const { body } = checkLootForm({ ...lootFormFrom(existing), expiry: '1 day' }, { loot: existing, now })
+    expect(body.expiryAt).toBe(new Date(now.getTime() + 24 * HOUR).toISOString())
+  })
+
+  it('replaces only the first photo and keeps the rest', () => {
+    const form = { ...lootFormFrom(existing), imageUrl: 'https://img.example/c.jpg' }
+    const { body } = checkLootForm(form, { loot: existing })
+    expect(body.media).toEqual([
+      { url: 'https://img.example/c.jpg', mediaType: 'image' },
+      { url: 'https://img.example/b.mp4', mediaType: 'video', thumbnailUrl: 'https://img.example/b.jpg' },
+    ])
+    expect(UpdateLootBody.safeParse(body).success).toBe(true)
   })
 })
 

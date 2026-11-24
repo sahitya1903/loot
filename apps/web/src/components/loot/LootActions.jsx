@@ -1,12 +1,17 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
 import { useClaimLoot, useSaveLoot, useShareLoot } from '@/hooks/use-loot'
 import { Bookmark, Send, Sparkles } from 'lucide-react'
 import clsx from 'clsx'
 
-/** @param {{ lootId: string, viewer?: import('@loot/shared').LootViewerState, disabled?: boolean, onClaimed?: () => void }} props */
-export function LootActions({ lootId, viewer, disabled = false, onClaimed }) {
+/**
+ * @param {{ lootId: string, viewer?: import('@loot/shared').LootViewerState, disabled?: boolean,
+ *   editable?: boolean, onClaimed?: () => void }} props `editable` turns the owner's
+ *   "Your loot" into an edit link.
+ */
+export function LootActions({ lootId, viewer, disabled = false, editable = false, onClaimed }) {
   const [saved, setSaved] = useState(viewer?.saved ?? false)
   const [claimed, setClaimed] = useState(viewer?.claimed ?? false)
 
@@ -48,7 +53,14 @@ export function LootActions({ lootId, viewer, disabled = false, onClaimed }) {
 
   return (
     <div className="flex items-center gap-2">
-      {viewer?.owned ? (
+      {viewer?.owned && editable ? (
+        <Link
+          href={`/pro/edit/${lootId}`}
+          className="inline-flex flex-1 items-center justify-center rounded-full bg-[var(--accent-2,_#c4ff3b)] px-4 py-2.5 text-sm font-semibold text-black"
+        >
+          Edit your loot
+        </Link>
+      ) : viewer?.owned ? (
         <span className="inline-flex flex-1 items-center justify-center rounded-full border border-white/15 px-4 py-2.5 text-sm font-semibold text-white/60">
           Your loot
         </span>

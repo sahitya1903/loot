@@ -1,6 +1,7 @@
 import {
   archiveLoot,
   getBusinessLoot,
+  isLootEditable,
   publishLoot,
   queryKeys,
 } from '@loot/shared';
@@ -89,21 +90,31 @@ export default function MyLoot() {
       list={list}
       header={header}
       footerFor={(item) =>
-        item.status === 'draft' ? (
-          <Button
-            title="Publish now"
-            variant="pro"
-            style={styles.action}
-            loading={publish.isPending && publish.variables === item.id}
-            onPress={() => publish.mutate(item.id)}
-          />
-        ) : ['active', 'trending', 'expiring'].includes(item.status) ? (
-          <Button
-            title="Archive"
-            variant="secondary"
-            style={styles.action}
-            onPress={() => confirmArchive(item)}
-          />
+        isLootEditable(item) ? (
+          <View style={styles.actions}>
+            <Button
+              title="Edit"
+              variant="secondary"
+              style={styles.action}
+              onPress={() => router.push(`/business/edit-loot/${item.id}`)}
+            />
+            {item.status === 'draft' ? (
+              <Button
+                title="Publish now"
+                variant="pro"
+                style={styles.action}
+                loading={publish.isPending && publish.variables === item.id}
+                onPress={() => publish.mutate(item.id)}
+              />
+            ) : (
+              <Button
+                title="Archive"
+                variant="secondary"
+                style={styles.action}
+                onPress={() => confirmArchive(item)}
+              />
+            )}
+          </View>
         ) : null
       }
       empty={{
@@ -122,6 +133,7 @@ export default function MyLoot() {
 const styles = StyleSheet.create({
   header: { gap: space.md, marginBottom: space.lg },
   filters: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  action: { marginTop: space.sm },
+  actions: { flexDirection: 'row', gap: space.sm, marginTop: space.sm },
+  action: { flex: 1 },
   error: { color: colors.danger },
 });

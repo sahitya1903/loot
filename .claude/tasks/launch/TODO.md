@@ -26,7 +26,7 @@
 - [x] 15. Web redeem by typing a code
 
 ## Phase 3b — Business features, mobile + web together
-- [ ] 16. Edit loot — mobile screen + web page (PATCH /v1/loot/:id exists)
+- [x] 16. Edit loot — mobile screen + web page (PATCH /v1/loot/:id exists)
 - [ ] 17. Manage branches + edit business profile — mobile + web (endpoints exist)
 - [ ] 18. QR scanner — mobile (expo-camera); web webcam scanner optional
 - [ ] 19. Image upload via R2 — API presigned URLs + mobile picker + web file input
