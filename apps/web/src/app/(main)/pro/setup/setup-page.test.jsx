@@ -32,7 +32,7 @@ describe('BusinessSetupPage', () => {
     render(<BusinessSetupPage />)
     await fillBusiness()
     await userEvent.click(screen.getByRole('button', { name: 'Create business' }))
-    expect(screen.getByText('Choose where your business is')).toBeInTheDocument()
+    expect(screen.getByText('Choose where this branch is')).toBeInTheDocument()
     expect(onboardBusiness).not.toHaveBeenCalled()
   })
 

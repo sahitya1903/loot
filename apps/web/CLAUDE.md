@@ -55,7 +55,9 @@ src/app/
 │   ├── pro/create/          # Create loot; publish now or save a draft
 │   ├── pro/edit/[id]/       # Edit a draft or live loot (sends only the changes)
 │   ├── pro/redeem/          # Redeem a customer's code by typing it
-│   └── pro/[[...section]]/  # Analytics, Branches until built: setup link, or "coming soon"
+│   ├── pro/business/        # Edit the business profile (name, category, about, logo, banner)
+│   ├── pro/branches/        # Add and remove branches (not edited in place: live loot keeps its location)
+│   └── pro/[[...section]]/  # Analytics until built: setup link, or "coming soon"
 └── api/health/              # Health check
 ```
 
@@ -87,14 +89,14 @@ picked on `/location` (`PRESET_AREAS` from `@loot/shared`), which wins and is ke
 the radius. Pages show `NeedsLocation` (`components/feed/LocationBar.jsx`) when `needsArea` is true.
 
 The business pages share their inputs, chips, buttons and set-up prompt from `components/pro/form.jsx`;
-create and edit share `components/pro/LootForm.jsx`, which checks and builds the body with `checkLootForm`
+setup and Branches share `components/pro/BranchFields.jsx`; create and edit share `components/pro/LootForm.jsx`, which checks and builds the body with `checkLootForm`
 from `@loot/shared` (the app's `LootForm` uses the same function).
 
 ## Account types
 
 - `personal` — nav: Feed / Nearby / Saved / Claims / Profile
-- `professional` — nav: Feed / My loot / Create / Redeem / Profile (Analytics and Branches join as
-  their pages are built), with a distinct accent and a "Business" badge
+- `professional` — nav: Feed / My loot / Create / Redeem / Profile (Business profile and Branches are
+  linked from Profile and Settings), with a distinct accent and a "Business" badge
 
 The API enforces account type (`403 account_type_required`); UI hiding is only cosmetic.
 

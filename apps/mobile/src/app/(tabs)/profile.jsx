@@ -145,6 +145,16 @@ export default function Profile() {
               value={`${b.name} · ${b.address}`}
             />
           ))}
+          <Button
+            title="Edit business profile"
+            variant="secondary"
+            onPress={() => router.push('/business/edit')}
+          />
+          <Button
+            title="Branches"
+            variant="secondary"
+            onPress={() => router.push('/business/branches')}
+          />
         </View>
       ) : null}
 

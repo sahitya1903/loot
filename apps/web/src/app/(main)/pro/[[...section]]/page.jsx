@@ -1,6 +1,6 @@
 'use client'
 
-// Every /pro/* route that isn't built on the web yet (analytics, branches).
+// Every /pro/* route that isn't built on the web yet (analytics).
 // Without a business it sends people to /pro/setup; a business owner is told it's coming.
 // A real route under pro/ (e.g. pro/dashboard/page.jsx) takes precedence over this one.
 
@@ -11,7 +11,6 @@ import { useAuthStore } from '@/stores/auth'
 
 const TITLES = {
   analytics: 'Analytics',
-  branches: 'Branches',
 }
 
 const ANDROID_APP_URL = process.env.NEXT_PUBLIC_ANDROID_APP_URL
@@ -36,8 +35,7 @@ export default function ProPage() {
       {profile?.businessId ? (
         <>
           <p className="text-sm text-white/65">
-            Coming soon. Your loot, new drops and code redemptions are in My loot, Create and
-            Redeem.
+            Coming soon. Your loot and everything else for your business is under My loot.
           </p>
           <div className="flex flex-wrap gap-2">
             <Link href="/pro/dashboard" className={primaryButton}>

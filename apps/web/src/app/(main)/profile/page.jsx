@@ -94,6 +94,7 @@ export default function ProfilePage() {
         {isPro ? (
           <>
             <ProfileLink href="/pro/dashboard" label="My loot" />
+            <ProfileLink href="/pro/business" label="Business profile" />
             <ProfileLink href="/pro/branches" label="Branches" />
           </>
         ) : (

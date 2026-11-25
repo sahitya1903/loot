@@ -132,6 +132,20 @@ describe('my business and branches', () => {
       .expect(200)
     expect(updated.body.business.about).toBe('Specialty coffee')
 
+    const withLogo = await request(server.app)
+      .patch('/v1/businesses/me')
+      .set(...biz.auth)
+      .send({ logo: 'https://img.example/logo.png' })
+      .expect(200)
+    expect(withLogo.body.business.logo).toBe('https://img.example/logo.png')
+    const noLogo = await request(server.app)
+      .patch('/v1/businesses/me')
+      .set(...biz.auth)
+      .send({ logo: null })
+      .expect(200)
+    expect(noLogo.body.business.logo).toBeNull()
+    expect(noLogo.body.business.about).toBe('Specialty coffee')
+
     // Ownership can't be reassigned through the body.
     await request(server.app)
       .patch('/v1/businesses/me')

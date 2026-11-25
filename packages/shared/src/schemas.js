@@ -109,13 +109,14 @@ export const OnboardBusinessBody = z.object({
   branch: BranchBody,
 })
 
+/** Every field optional; `null` removes the logo or banner. */
 export const UpdateBusinessBody = z
   .object({
     businessName: z.string().trim().min(2).max(80).optional(),
     category: z.enum(BUSINESS_CATEGORIES).optional(),
     about: optionalText(500),
-    logo: webUrl.optional(),
-    banner: webUrl.optional(),
+    logo: webUrl.nullable().optional(),
+    banner: webUrl.nullable().optional(),
   })
   .strict()
 
@@ -257,6 +258,9 @@ export function lootFormFrom(loot) {
 }
 
 const toNumber = (text) => (text.trim() === '' ? undefined : Number(text))
+/** A zod result's issues as { 'field.path': 'message' }; empty when it passed. */
+const errorsOf = (result) =>
+  result.success ? {} : Object.fromEntries(result.error.issues.map((i) => [i.path.join('.'), i.message]))
 const sameValue = (a, b) => (typeof a === 'string' && typeof b === 'string' ? a.trim() === b.trim() : a === b)
 const toMedia = (m) => ({ url: m.url, mediaType: m.mediaType, thumbnailUrl: m.thumbnailUrl ?? undefined })
 
@@ -284,8 +288,7 @@ export function checkLootForm(form, { loot, now = new Date() } = {}) {
     media: imageUrl ? [{ url: imageUrl, mediaType: 'image' }] : [],
     terms: form.terms.trim() || undefined,
   }
-  const parsed = CreateLootBody.safeParse(full)
-  const errors = parsed.success ? {} : Object.fromEntries(parsed.error.issues.map((i) => [i.path.join('.'), i.message]))
+  const errors = errorsOf(CreateLootBody.safeParse(full))
   if (!loot) return { body: full, errors }
 
   // A kept expiry is the API's business only if it's changed, even when it's about to run out.
@@ -302,6 +305,63 @@ export function checkLootForm(form, { loot, now = new Date() } = {}) {
   if (changed('imageUrl')) body.media = [...full.media, ...(loot.media ?? []).slice(1).map(toMedia)]
   if (form.expiry) body.expiryAt = full.expiryAt
   return { body, errors }
+}
+
+// ---------------------------------------------------------------- business forms
+
+/**
+ * The edit-business form as typed. Empty logo/banner links mean "none".
+ * @param {import('./models.js').Business} business
+ */
+export function businessFormFrom(business) {
+  return {
+    businessName: business.businessName,
+    category: business.category,
+    about: business.about ?? '',
+    logo: business.logo ?? '',
+    banner: business.banner ?? '',
+  }
+}
+
+/**
+ * Checks the edit-business form; `body` holds only what changed (UpdateBusinessBody), with null
+ * for a removed logo or banner.
+ * @param {ReturnType<typeof businessFormFrom>} form
+ * @param {import('./models.js').Business} business
+ * @returns {{ body: object, errors: Record<string, string> }}
+ */
+export function checkBusinessForm(form, business) {
+  const before = businessFormFrom(business)
+  const body = {}
+  for (const key of ['businessName', 'category', 'about']) {
+    if (!sameValue(form[key], before[key])) body[key] = form[key]
+  }
+  for (const key of ['logo', 'banner']) {
+    if (!sameValue(form[key], before[key])) body[key] = form[key].trim() || null
+  }
+  return { body, errors: errorsOf(UpdateBusinessBody.safeParse(body)) }
+}
+
+/** An empty branch form; `spot` is where it's pinned, `{ latitude, longitude, label?, source? }`. */
+export function emptyBranchForm(spot = null) {
+  return { name: '', address: '', hours: '', phone: '', spot }
+}
+
+/**
+ * Checks a branch form; `body` is the BranchBody input. A missing pin shows as `errors.latitude`.
+ * @param {ReturnType<typeof emptyBranchForm>} form
+ * @returns {{ body: object, errors: Record<string, string> }}
+ */
+export function checkBranchForm(form) {
+  const body = {
+    name: form.name,
+    address: form.address,
+    latitude: form.spot?.latitude,
+    longitude: form.spot?.longitude,
+    hours: form.hours.trim() || undefined,
+    phone: form.phone.trim() || undefined,
+  }
+  return { body, errors: errorsOf(BranchBody.safeParse(body)) }
 }
 
 // ---------------------------------------------------------------- feeds & lists

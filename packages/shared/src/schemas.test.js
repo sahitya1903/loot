@@ -7,7 +7,11 @@ import {
   PushTokenBody,
   RedeemBody,
   UpdateLootBody,
+  businessFormFrom,
+  checkBranchForm,
+  checkBusinessForm,
   checkLootForm,
+  emptyBranchForm,
   emptyLootForm,
   expiryFromPreset,
   lootFormFrom,
@@ -265,6 +269,44 @@ describe('checkLootForm', () => {
       { url: 'https://img.example/b.mp4', mediaType: 'video', thumbnailUrl: 'https://img.example/b.jpg' },
     ])
     expect(UpdateLootBody.safeParse(body).success).toBe(true)
+  })
+})
+
+describe('business forms', () => {
+  const business = {
+    businessName: 'Third Wave Cafe',
+    category: 'cafe',
+    about: '',
+    logo: 'https://img.example/logo.png',
+    banner: null,
+  }
+
+  it('sends only the business changes, with null for a removed logo', () => {
+    const form = { ...businessFormFrom(business), about: 'Specialty coffee', logo: ' ' }
+    expect(checkBusinessForm(form, business)).toEqual({
+      body: { about: 'Specialty coffee', logo: null },
+      errors: {},
+    })
+  })
+
+  it('rejects a logo that is not a web link', () => {
+    const form = { ...businessFormFrom(business), banner: 'not a link' }
+    expect(Object.keys(checkBusinessForm(form, business).errors)).toEqual(['banner'])
+  })
+
+  it('needs a pinned branch, and keeps hours and phone optional', () => {
+    const form = { ...emptyBranchForm(), name: 'Koramangala', address: '80ft Road' }
+    expect(Object.keys(checkBranchForm(form).errors).sort()).toEqual(['latitude', 'longitude'])
+    const pinned = checkBranchForm({ ...form, spot: { latitude: 12.93, longitude: 77.62 } })
+    expect(pinned.errors).toEqual({})
+    expect(pinned.body).toEqual({
+      name: 'Koramangala',
+      address: '80ft Road',
+      latitude: 12.93,
+      longitude: 77.62,
+      hours: undefined,
+      phone: undefined,
+    })
   })
 })
 

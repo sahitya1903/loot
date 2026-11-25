@@ -44,7 +44,8 @@ export function createBusinessesRouter(guards) {
   })
 
   router.patch('/me', guards.business, validateBody(UpdateBusinessBody), async (req, res) => {
-    req.business.set(req.body)
+    // null removes the logo or banner (an undefined path is unset).
+    for (const [key, value] of Object.entries(req.body)) req.business.set(key, value ?? undefined)
     await req.business.save()
     res.json({ business: toPublicBusiness(req.business, await liveLootCount(req.business._id)) })
   })
