@@ -425,6 +425,19 @@ export const redemptionCode = z
 
 export const RedeemBody = z.object({ code: redemptionCode })
 
+/**
+ * The redemption code in a scanned QR code (`loot:redeem:LOOT-7Q3XAB`, as a claim's qrPayload),
+ * or null when it isn't a Loot code.
+ * @param {string} text
+ * @returns {string | null} e.g. "LOOT-7Q3XAB"
+ */
+export function codeFromQrPayload(text) {
+  const match = /^loot:redeem:(.+)$/i.exec(text.trim())
+  if (!match) return null
+  const parsed = redemptionCode.safeParse(match[1])
+  return parsed.success ? parsed.data : null
+}
+
 // ---------------------------------------------------------------- alerts & push
 
 /** An Expo push token, e.g. "ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]". */

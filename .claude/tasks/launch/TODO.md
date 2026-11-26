@@ -28,7 +28,7 @@
 ## Phase 3b — Business features, mobile + web together
 - [x] 16. Edit loot — mobile screen + web page (PATCH /v1/loot/:id exists)
 - [x] 17. Manage branches + edit business profile — mobile + web (endpoints exist)
-- [ ] 18. QR scanner — mobile (expo-camera); web webcam scanner optional
+- [x] 18. QR scanner — mobile (expo-camera); web webcam scanner optional
 - [ ] 19. Image upload via R2 — API presigned URLs + mobile picker + web file input
 - [ ] 20. Profile picture — API + mobile + web
 

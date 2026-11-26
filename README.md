@@ -151,8 +151,9 @@ With the API running and `npm run seed` done:
 2. Open *Buy 1 Get 1 cold brew* → *Claim this loot*. A QR code and a `LOOT-XXXXXX` code appear;
    claiming again returns the same code. It's also under the *Claims* tab.
 3. Leave that screen open. On a second device (or with the API), sign in as **Brew Lab Cafe** →
-   *Redeem* tab → type the code (case and the `LOOT-` prefix don't matter). The hunter's screen flips
-   to *Redeemed* live; redeeming the same code again is refused.
+   *Redeem* tab → *Scan QR code* and point it at the hunter's QR, or type the code (case and the
+   `LOOT-` prefix don't matter). The hunter's screen flips to *Redeemed* live; redeeming the same code
+   again is refused.
 4. **Business:** *My loot* → *+ New loot* → fill in an offer, pick *Ends in 1 hour* → *Publish now*.
    It goes live in hunters' feeds straight away (an open Nearby feed shows a "new loot nearby" pill).
 5. **Following and Trending:** the hunter follows Brew Lab Cafe and Thread & Loom, so the feed's
@@ -170,11 +171,10 @@ pretends the production integration exists.
 | WhatsApp Cloud API sends the OTP | Without `WHATSAPP_*` credentials the API logs each OTP (`DEV OTP` line) instead; production refuses to start without them |
 | Cloudflare R2 / Stream media upload | Loot media are https image links typed into the form; the seed uses placeholder photos |
 | Push notifications | Expo's push service works locally too, but Android needs a build with `google-services.json` (not Expo Go, see [DEPLOY.md](DEPLOY.md) step 6). Without it the app skips push and the Alerts screen still lists everything |
-| Scanning the QR code at the counter | The business types the code shown under the QR |
 
 ## Known limitations
 
-- **Media:** no uploads or video yet (P1). The QR code encodes `loot:redeem:<code>`; there's no scanner in the business app yet.
+- **Media:** no uploads or video yet (P1). The QR code encodes `loot:redeem:<code>`; the app scans it, the website takes the typed code.
 - **Feeds:** Trending pages are best-effort: scores move every 5 minutes, so a later page can
   occasionally repeat or skip an item. There's no business profile screen in the Android app yet, so
   following happens from a loot page.

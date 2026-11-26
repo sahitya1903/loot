@@ -26,6 +26,13 @@
       "expo-secure-store",
       "expo-image",
       [
+        "expo-camera",
+        {
+          "cameraPermission": "Loot uses the camera to scan customers' redemption QR codes.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
         "expo-location",
         {
           "locationWhenInUsePermission": "Loot uses your location to show loot near you."

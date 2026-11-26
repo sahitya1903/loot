@@ -11,6 +11,7 @@ import {
   checkBranchForm,
   checkBusinessForm,
   checkLootForm,
+  codeFromQrPayload,
   emptyBranchForm,
   emptyLootForm,
   expiryFromPreset,
@@ -115,6 +116,16 @@ describe('RedeemBody', () => {
     expect(RedeemBody.parse({ code: ' loot-7q3 xab ' }).code).toBe('LOOT-7Q3XAB')
     expect(RedeemBody.parse({ code: '7Q3XAB' }).code).toBe('LOOT-7Q3XAB')
     expect(RedeemBody.safeParse({ code: 'LOOT-12' }).success).toBe(false)
+  })
+})
+
+describe('codeFromQrPayload', () => {
+  it('reads the code from a claim QR and rejects anything else', () => {
+    expect(codeFromQrPayload('loot:redeem:LOOT-7Q3XAB')).toBe('LOOT-7Q3XAB')
+    expect(codeFromQrPayload(' loot:redeem:loot-7q3xab ')).toBe('LOOT-7Q3XAB')
+    expect(codeFromQrPayload('LOOT-7Q3XAB')).toBeNull()
+    expect(codeFromQrPayload('https://example.com')).toBeNull()
+    expect(codeFromQrPayload('loot:redeem:nope')).toBeNull()
   })
 })
 
