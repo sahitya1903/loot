@@ -1,8 +1,14 @@
 // Shared pieces for the business pages (setup, create, edit, redeem, My loot), in the business accent.
 
+'use client'
+
+import { useState } from 'react'
 import Link from 'next/link'
+import { ImageUp, Loader2 } from 'lucide-react'
 import clsx from 'clsx'
 import { ApiError } from '@loot/shared'
+import { MAX_UPLOAD_BYTES, UPLOAD_CONTENT_TYPES } from '@loot/shared/schemas'
+import { uploadPhoto } from '@loot/shared/api'
 
 export const inputClass =
   'w-full rounded-xl bg-white/5 px-4 py-3 text-white ring-1 ring-white/10 outline-none placeholder:text-white/30 focus:ring-[var(--accent-2,_#c4ff3b)]'
@@ -94,6 +100,67 @@ export function SetUpBusinessPrompt({ title }) {
       <Link href="/pro/setup" className={primaryButton}>
         Set up your business
       </Link>
+    </div>
+  )
+}
+
+/**
+ * "Upload a photo": picks a file, uploads it and hands back its https URL.
+ * @param {{ purpose: 'loot' | 'logo' | 'banner', label: string,
+ *   onUploaded: (url: string) => void }} props
+ */
+export function PhotoUpload({ purpose, label, onUploaded }) {
+  const [busy, setBusy] = useState(false)
+  const [problem, setProblem] = useState(null)
+
+  const upload = async (file) => {
+    setProblem(null)
+    if (!UPLOAD_CONTENT_TYPES.includes(file.type)) {
+      setProblem('Pick a JPEG, PNG or WebP photo.')
+      return
+    }
+    if (file.size > MAX_UPLOAD_BYTES) {
+      setProblem('That photo is over 5 MB. Pick a smaller one.')
+      return
+    }
+    setBusy(true)
+    try {
+      onUploaded(await uploadPhoto({ purpose, body: file }))
+    } catch (err) {
+      setProblem(err instanceof Error ? err.message : 'The photo didn’t upload. Try again.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="space-y-1.5">
+      <label
+        className={clsx(
+          secondaryButton,
+          'cursor-pointer',
+          busy && 'pointer-events-none opacity-60'
+        )}
+      >
+        {busy ? (
+          <Loader2 size={16} className="animate-spin" aria-hidden />
+        ) : (
+          <ImageUp size={16} aria-hidden />
+        )}
+        {label}
+        <input
+          type="file"
+          accept={UPLOAD_CONTENT_TYPES.join(',')}
+          className="sr-only"
+          disabled={busy}
+          onChange={(e) => {
+            const file = e.target.files?.[0]
+            e.target.value = ''
+            if (file) upload(file)
+          }}
+        />
+      </label>
+      {problem && <p className="text-sm text-red-400">{problem}</p>}
     </div>
   )
 }

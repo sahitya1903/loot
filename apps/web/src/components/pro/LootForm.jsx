@@ -13,13 +13,14 @@ import {
   ChipGroup,
   Field,
   FormFailure,
+  PhotoUpload,
   fieldErrors,
   inputClass,
   primaryButton,
   secondaryButton,
 } from '@/components/pro/form'
 
-const isImageLink = (text) => /^https:\/\/\S+$/.test(text.trim())
+const isImageLink = (text) => /^https?:\/\/\S+$/.test(text.trim())
 
 /**
  * @param {{
@@ -191,11 +192,16 @@ export function LootForm({ heading, intro, branches, loot, actions, onSubmit }) 
         <p className="text-sm text-white/55">At {branches[0]?.name}</p>
       )}
 
+      <PhotoUpload
+        purpose="loot"
+        label={form.imageUrl.trim() ? 'Change photo' : 'Upload a photo'}
+        onUploaded={set('imageUrl')}
+      />
       <Field
         id="imageUrl"
-        label="Photo link"
+        label="Or paste a photo link"
         error={errors['media.0.url']}
-        hint="Paste an https image link. Direct photo upload is coming."
+        hint="An https image link."
       >
         <input
           id="imageUrl"

@@ -47,7 +47,7 @@ describe('BusinessProfilePage', () => {
   it('saves only the changes and removes a cleared logo', async () => {
     renderPage()
     await userEvent.type(await screen.findByLabelText('About'), 'Small-batch coffee')
-    await userEvent.clear(screen.getByLabelText('Logo link'))
+    await userEvent.clear(screen.getByLabelText('Or paste a logo link'))
     await userEvent.click(screen.getByRole('button', { name: 'Save profile' }))
     expect(updateBusiness).toHaveBeenCalledWith({ about: 'Small-batch coffee', logo: null })
     expect(useAuthStore.getState().business.about).toBe('Small-batch coffee')
@@ -56,7 +56,7 @@ describe('BusinessProfilePage', () => {
 
   it('flags a banner that is not a link', async () => {
     renderPage()
-    await userEvent.type(await screen.findByLabelText('Banner link'), 'my banner')
+    await userEvent.type(await screen.findByLabelText('Or paste a banner link'), 'my banner')
     await userEvent.click(screen.getByRole('button', { name: 'Save profile' }))
     expect(screen.getByText('Check the highlighted fields.')).toBeInTheDocument()
     expect(updateBusiness).not.toHaveBeenCalled()

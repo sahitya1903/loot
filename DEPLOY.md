@@ -8,6 +8,8 @@ Android app (EAS build) ─┐
                          ├──► API  api.<your-domain>  (Docker, always on) ──► MongoDB Atlas
 Website (Vercel) ────────┘        HTTP + Socket.io + background jobs     ──► Redis
   <your-domain>                                                          ──► WhatsApp Cloud API (OTP)
+     │                                                                   ──► Cloudflare R2 (signs photo uploads)
+     └── apps and website upload photos straight to R2; media.<your-domain> serves them
 ```
 
 Replace `<your-domain>` everywhere with your real domain, e.g. `getloot.in`.
@@ -17,7 +19,8 @@ Replace `<your-domain>` everywhere with your real domain, e.g. `getloot.in`.
 ## 0. Before you start
 
 **Accounts:** MongoDB Atlas, a Redis provider, an API host (Railway, Render, Fly.io or a VPS),
-Vercel, Meta (WhatsApp), Expo (already linked to the app), Google Play Console, and a domain.
+Vercel, Meta (WhatsApp), Cloudflare (photo storage), Expo (already linked to the app), Google Play
+Console, and a domain.
 
 **Generate two secrets** and keep them in a password manager. Run this twice:
 
@@ -102,6 +105,38 @@ verification and template review can take days.
 
 ---
 
+## 3b. Cloudflare R2 (photo uploads)
+
+Optional: without it the API runs with photo upload off, and businesses paste image links instead.
+The API never handles the photos: it signs a 5-minute upload link for one file of a stated type and
+size, the app or website sends the photo straight to R2, and R2 refuses anything else.
+
+1. In the Cloudflare dashboard, **R2 → Create bucket**, e.g. `loot-media`, location hint
+   **Asia-Pacific**. This is `R2_BUCKET`.
+2. **Public access:** bucket → *Settings → Custom domains* → add `media.<your-domain>` (the domain
+   must be on Cloudflare). `https://media.<your-domain>` is `R2_PUBLIC_URL`. Don't use the
+   `r2.dev` address in production: it's rate-limited and meant for testing.
+3. **CORS**, so the website may upload: bucket → *Settings → CORS policy*:
+
+   ```json
+   [
+     {
+       "AllowedOrigins": ["https://<your-domain>", "https://www.<your-domain>"],
+       "AllowedMethods": ["PUT"],
+       "AllowedHeaders": ["content-type"],
+       "MaxAgeSeconds": 3600
+     }
+   ]
+   ```
+
+   The Android app doesn't need this.
+4. **API token:** *R2 → Manage API tokens → Create API token*, permission **Object Read & Write**,
+   limited to this bucket. Copy the **Access Key ID** (`R2_ACCESS_KEY_ID`), the **Secret Access Key**
+   (`R2_SECRET_ACCESS_KEY`, shown once) and the **S3 endpoint**,
+   `https://<account-id>.r2.cloudflarestorage.com` (`R2_ENDPOINT`).
+
+---
+
 ## 4. Deploy the API
 
 The API ships as a Docker image ([apps/api/Dockerfile](apps/api/Dockerfile)). It installs only the
@@ -129,6 +164,7 @@ docker build -f apps/api/Dockerfile -t loot-api .
 | `SENTRY_DSN` | optional; the DSN of a Sentry project for the API. Errors are reported only when set |
 | `REVIEW_PHONE_NUMBER` | optional; the Play reviewer's sign-in number, e.g. `+910000000001` (see *Google Play*) |
 | `REVIEW_OTP_CODE` | optional; its fixed 6-digit code. Set both or neither |
+| `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_PUBLIC_URL` | optional; from step 3b. Set all five or none: without them photo upload is off |
 
 The API checks these on start and exits with a clear message if one is missing or invalid.
 
@@ -315,17 +351,19 @@ key is set up.
 
 - [ ] `https://api.<your-domain>/ready` returns `ready`.
 - [ ] Sign in on the website with your phone (WhatsApp code arrives).
-- [ ] On Android: sign in, *Profile → Set up a business account*, add a branch, publish loot.
+- [ ] On Android: sign in, *Profile → Set up a business account*, add a branch, publish loot with
+      an uploaded photo (if R2 is set up). The photo loads from `media.<your-domain>`.
 - [ ] On a second phone: the loot appears under Nearby; claim it; the business redeems the code;
       the hunter's screen flips to *Redeemed* live.
 - [ ] On the second phone, follow the business and allow notifications. Publish another loot from
       the first: a push arrives, and tapping it opens the loot.
 - [ ] Add an uptime monitor (e.g. UptimeRobot) on `/ready`, and Atlas alerts for disk and connections.
-- [ ] Note where every secret lives: MongoDB, Redis, JWT, OTP, WhatsApp token, Expo account.
+- [ ] Note where every secret lives: MongoDB, Redis, JWT, OTP, WhatsApp token, R2 token, Expo account.
 
 ## Known gaps before a public launch
 
-- **Media upload:** businesses paste image links (Cloudflare R2/Stream is planned).
+- **Media:** photos upload to R2; video (Cloudflare Stream) isn't built, and there's no moderation
+  of uploaded photos yet. Photos uploaded but never saved on loot aren't cleaned up.
 - **Nearby push alerts:** pushes cover follows, saves and claims. "New loot near you" pushes need
   each user's location stored on the server, which isn't built.
 - **Backups:** the Atlas free tier has none. Move to a paid tier before real users rely on it.

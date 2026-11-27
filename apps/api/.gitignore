@@ -1,3 +1,5 @@
 dist/
 coverage/
 .env
+# Development photo uploads (the R2 stand-in)
+.uploads/

@@ -29,7 +29,7 @@ Tapping a push opens the loot. The website lists the same alerts under Notificat
 (`/pro/create`), edit it (`/pro/edit/<id>`), publish or archive it (`/pro/dashboard`), redeem codes
 (`/pro/redeem`), edit the business profile (`/pro/business`) and manage branches (`/pro/branches`).
 
-**Not built yet:** media upload (loot photos are pasted https links), "new loot near you" pushes, map view, video, analytics, payments. The checklist is in
+**Not built yet:** video, photo moderation, "new loot near you" pushes, map view, analytics, payments. The checklist is in
 [.claude/tasks/backend-rewrite/TODO.md](.claude/tasks/backend-rewrite/TODO.md).
 
 ## Repo
@@ -169,12 +169,12 @@ pretends the production integration exists.
 | Production | In development |
 | --- | --- |
 | WhatsApp Cloud API sends the OTP | Without `WHATSAPP_*` credentials the API logs each OTP (`DEV OTP` line) instead; production refuses to start without them |
-| Cloudflare R2 / Stream media upload | Loot media are https image links typed into the form; the seed uses placeholder photos |
+| Cloudflare R2 photo upload | Without `R2_*` settings the API stores uploads in `apps/api/.uploads` and serves them from `/v1/media`, with the same signed-link flow; production turns upload off instead. A pasted https link still works; the seed uses placeholder photos |
 | Push notifications | Expo's push service works locally too, but Android needs a build with `google-services.json` (not Expo Go, see [DEPLOY.md](DEPLOY.md) step 6). Without it the app skips push and the Alerts screen still lists everything |
 
 ## Known limitations
 
-- **Media:** no uploads or video yet (P1). The QR code encodes `loot:redeem:<code>`; the app scans it, the website takes the typed code.
+- **Media:** photos only, no video yet; uploaded photos aren't moderated. The QR code encodes `loot:redeem:<code>`; the app scans it, the website takes the typed code.
 - **Feeds:** Trending pages are best-effort: scores move every 5 minutes, so a later page can
   occasionally repeat or skip an item. There's no business profile screen in the Android app yet, so
   following happens from a loot page.

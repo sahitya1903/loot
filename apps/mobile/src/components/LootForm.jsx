@@ -16,6 +16,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { PhotoButton } from '@/components/PhotoButton';
 import { Banner, Button, Chip, TextField } from '@/components/ui';
 import { errorMessage, fieldErrors } from '@/lib/errors';
 import { colors, font, radius, space } from '@/theme';
@@ -183,18 +184,25 @@ export function LootForm({ branches, loot, actions, onSubmit }) {
           <Text style={font.small}>At {branches[0]?.name}</Text>
         )}
 
+        <Text style={font.label}>Photo</Text>
+        <PhotoButton
+          purpose="loot"
+          aspect={[4, 5]}
+          title={form.imageUrl.trim() ? 'Change photo' : 'Upload a photo'}
+          onUploaded={set('imageUrl')}
+        />
         <TextField
-          label="Photo link"
+          label="Or paste a photo link"
           value={form.imageUrl}
           onChangeText={set('imageUrl')}
           autoCapitalize="none"
           autoCorrect={false}
           keyboardType="url"
           placeholder="https://…"
-          hint="Paste an https image link. Direct photo upload is coming."
+          hint="An https image link."
           error={errors['media.0.url']}
         />
-        {/^https:\/\/\S+$/.test(form.imageUrl.trim()) ? (
+        {/^https?:\/\/\S+$/.test(form.imageUrl.trim()) ? (
           <Image
             source={{ uri: form.imageUrl.trim() }}
             style={styles.preview}

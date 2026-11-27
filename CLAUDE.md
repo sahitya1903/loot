@@ -111,11 +111,14 @@ In use:
   inbox (`GET /v1/me/alerts`) and pushed through Expo's push service (Android delivery via FCM credentials held by EAS)
 - Socket.io — live loot counters, new-loot-nearby announcements and redemption updates; the event contract is in `@loot/shared` (`realtime.js`)
 - WhatsApp Cloud API — phone OTP delivery (the API issues its own JWT sessions)
+- Cloudflare R2 — photo uploads (loot photos, logos, banners): `POST /v1/uploads` signs a PUT URL for one file of a
+  stated type and size; clients upload straight to R2 (`uploadPhoto` in `@loot/shared/api`). Without `R2_*` settings,
+  development stores uploads on disk and serves them from `/v1/media`; production turns upload off
 - Sentry — error reporting in all three apps, on only when a DSN is set (`SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN`,
   `EXPO_PUBLIC_SENTRY_DSN`). The API reports whatever its logger logs at error level with an `err`
 
 Planned (see `.claude/tasks/backend-rewrite/PLAN.md`):
-- Cloudflare Stream + R2 — media upload and delivery (loot media are https links until then)
+- Cloudflare Stream — video upload and delivery
 - AWS Rekognition — content moderation
 - Razorpay — payments (boosts, pro subscriptions)
 - MongoDB Atlas Vector Search — recommendation embeddings

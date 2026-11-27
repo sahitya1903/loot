@@ -19,11 +19,12 @@ import {
   Text,
   View,
 } from 'react-native';
+import { PhotoButton } from '@/components/PhotoButton';
 import { Banner, Button, Chip, StateView, TextField } from '@/components/ui';
 import { errorMessage, fieldErrors } from '@/lib/errors';
 import { colors, font, radius, space } from '@/theme';
 
-const isImageLink = (text) => /^https:\/\/\S+$/.test(text.trim());
+const isImageLink = (text) => /^https?:\/\/\S+$/.test(text.trim());
 
 // The business profile hunters see. The username can't change; only what changed is sent.
 export default function EditBusiness() {
@@ -116,30 +117,44 @@ function BusinessForm({ business }) {
           error={errors.about}
         />
 
+        <Text style={font.label}>Logo</Text>
+        <PhotoButton
+          purpose="logo"
+          aspect={[1, 1]}
+          title={form.logo.trim() ? 'Change logo' : 'Upload a logo'}
+          onUploaded={set('logo')}
+        />
         <TextField
-          label="Logo link"
+          label="Or paste a logo link"
           value={form.logo}
           onChangeText={set('logo')}
           autoCapitalize="none"
           autoCorrect={false}
           keyboardType="url"
           placeholder="https://…"
-          hint="An https image link. Leave empty for none."
+          hint="Leave empty for none."
           error={errors.logo}
         />
         {isImageLink(form.logo) ? (
           <Image source={{ uri: form.logo.trim() }} style={styles.logo} />
         ) : null}
 
+        <Text style={font.label}>Banner</Text>
+        <PhotoButton
+          purpose="banner"
+          aspect={[3, 1]}
+          title={form.banner.trim() ? 'Change banner' : 'Upload a banner'}
+          onUploaded={set('banner')}
+        />
         <TextField
-          label="Banner link"
+          label="Or paste a banner link"
           value={form.banner}
           onChangeText={set('banner')}
           autoCapitalize="none"
           autoCorrect={false}
           keyboardType="url"
           placeholder="https://…"
-          hint="An https image link. Leave empty for none."
+          hint="Leave empty for none."
           error={errors.banner}
         />
         {isImageLink(form.banner) ? (

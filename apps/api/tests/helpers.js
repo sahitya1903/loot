@@ -1,4 +1,7 @@
+import { mkdtemp, rm } from 'node:fs/promises'
 import { createServer } from 'node:http'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
 import RedisMock from 'ioredis-mock'
 import { MongoMemoryServer } from 'mongodb-memory-server'
 import mongoose from 'mongoose'
@@ -7,6 +10,7 @@ import { createApp } from '../src/app.js'
 import { loadEnv } from '../src/config/env.js'
 import { createLogger } from '../src/lib/logger.js'
 import { createTokenService } from '../src/modules/auth/tokens.js'
+import { createMediaStore } from '../src/modules/uploads/uploads.routes.js'
 import { createSocketRealtime } from '../src/realtime/socket.js'
 
 export const TEST_ENV_SOURCE = {
@@ -92,6 +96,7 @@ export function createCapturingPushSender() {
  *   (no Redis adapter); `url` is then the base URL and `realtime.events` stays empty.
  * @param {Record<string, string>} [options.env] env variables to set on top of the test defaults
  */
+/** Photo uploads go to a temporary folder, removed by stop(). */
 export async function startTestServer({ socket = false, env: envOverrides } = {}) {
   const env = envOverrides ? loadEnv({ ...TEST_ENV_SOURCE, ...envOverrides }) : testEnv
   const mongo = await MongoMemoryServer.create()
@@ -107,7 +112,9 @@ export async function startTestServer({ socket = false, env: envOverrides } = {}
   const scheduled = []
   const lifecycle = { scheduleLoot: (loot) => scheduled.push(loot._id.toString()) }
   const alerts = createCapturingAlerts()
-  const app = createApp({ env, logger, redis, otpSender, realtime, lifecycle, alerts, tokens })
+  const uploadsDir = await mkdtemp(path.join(tmpdir(), 'loot-uploads-'))
+  const media = createMediaStore({ env, localDir: uploadsDir })
+  const app = createApp({ env, logger, redis, otpSender, realtime, lifecycle, alerts, tokens, media })
 
   let url
   if (socket) {
@@ -138,6 +145,7 @@ export async function startTestServer({ socket = false, env: envOverrides } = {}
       await realtime.close()
       await mongoose.disconnect()
       await mongo.stop()
+      await rm(uploadsDir, { recursive: true, force: true })
     },
   }
 }

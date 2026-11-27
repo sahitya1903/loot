@@ -41,6 +41,14 @@ const EnvSchema = z
     // Error reporting. Off when unset (local development, tests).
     SENTRY_DSN: optionalString,
 
+    // Photo storage on Cloudflare R2 (S3-compatible). Set all five or none: without them,
+    // development stores uploads on disk and production turns photo upload off.
+    R2_ENDPOINT: optionalString.pipe(z.url().optional()),
+    R2_BUCKET: optionalString,
+    R2_ACCESS_KEY_ID: optionalString,
+    R2_SECRET_ACCESS_KEY: optionalString,
+    R2_PUBLIC_URL: optionalString.pipe(z.url({ protocol: /^https$/ }).optional()),
+
     // App-store reviewers can't receive a WhatsApp code: this one number signs in with a fixed code
     // and no message is sent. Set both or neither.
     REVIEW_PHONE_NUMBER: optionalString.pipe(
@@ -62,6 +70,15 @@ const EnvSchema = z
         code: 'custom',
         path: [env.REVIEW_PHONE_NUMBER ? 'REVIEW_OTP_CODE' : 'REVIEW_PHONE_NUMBER'],
         message: 'Set REVIEW_PHONE_NUMBER and REVIEW_OTP_CODE together',
+      })
+    }
+    const r2 = ['R2_ENDPOINT', 'R2_BUCKET', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_PUBLIC_URL']
+    const r2Missing = r2.filter((key) => !env[key])
+    if (r2Missing.length > 0 && r2Missing.length < r2.length) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [r2Missing[0]],
+        message: `Set all the R2 settings or none (missing ${r2Missing.join(', ')})`,
       })
     }
     if (env.NODE_ENV === 'production' && (!env.WHATSAPP_PHONE_NUMBER_ID || !env.WHATSAPP_ACCESS_TOKEN)) {

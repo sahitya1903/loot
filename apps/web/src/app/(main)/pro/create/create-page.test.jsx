@@ -9,9 +9,10 @@ vi.mock('@loot/shared/api', async (importOriginal) => ({
   ...(await importOriginal()),
   getMyBusiness: vi.fn(),
   createLoot: vi.fn(),
+  uploadPhoto: vi.fn(),
 }))
 
-import { createLoot, getMyBusiness } from '@loot/shared/api'
+import { createLoot, getMyBusiness, uploadPhoto } from '@loot/shared/api'
 import { useAuthStore } from '@/stores/auth'
 import CreateLootPage from './page'
 
@@ -90,5 +91,34 @@ describe('CreateLootPage', () => {
     expect(createLoot).toHaveBeenCalledWith(
       expect.objectContaining({ status: 'draft', branchId: BRANCH_A })
     )
+  })
+
+  it('uploads a photo and publishes with it', async () => {
+    uploadPhoto.mockResolvedValue('https://media.example.com/loot/b1/photo.jpg')
+    renderPage()
+    await fillLoot()
+    const photo = new File(['jpeg bytes'], 'brew.jpg', { type: 'image/jpeg' })
+    await userEvent.upload(screen.getByLabelText('Upload a photo'), photo)
+    expect(uploadPhoto).toHaveBeenCalledWith({ purpose: 'loot', body: photo })
+    expect(await screen.findByLabelText('Or paste a photo link')).toHaveValue(
+      'https://media.example.com/loot/b1/photo.jpg'
+    )
+
+    await userEvent.click(screen.getByRole('button', { name: 'Publish now' }))
+    expect(createLoot).toHaveBeenCalledWith(
+      expect.objectContaining({
+        media: [{ url: 'https://media.example.com/loot/b1/photo.jpg', mediaType: 'image' }],
+      })
+    )
+  })
+
+  it('refuses a file that is not a photo', async () => {
+    renderPage()
+    const pdf = new File(['%PDF'], 'menu.pdf', { type: 'application/pdf' })
+    await userEvent.upload(await screen.findByLabelText('Upload a photo'), pdf, {
+      applyAccept: false,
+    })
+    expect(screen.getByText('Pick a JPEG, PNG or WebP photo.')).toBeInTheDocument()
+    expect(uploadPhoto).not.toHaveBeenCalled()
   })
 })

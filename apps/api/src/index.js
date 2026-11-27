@@ -10,6 +10,7 @@ import { createAlertJobs } from './modules/alerts/alerts.jobs.js'
 import { createExpoPushSender } from './modules/alerts/expoPush.js'
 import { createTokenService } from './modules/auth/tokens.js'
 import { createLifecycleJobs } from './modules/loot/lifecycle.jobs.js'
+import { createMediaStore } from './modules/uploads/uploads.routes.js'
 import { createSocketRealtime } from './realtime/socket.js'
 
 // Load .env when present (local development); hosted environments set real env vars.
@@ -43,7 +44,11 @@ const push = createExpoPushSender({ accessToken: env.EXPO_ACCESS_TOKEN, logger }
 const alerts = createAlertJobs({ redisUrl: env.REDIS_URL, redis, push, logger })
 const lifecycle = createLifecycleJobs({ redisUrl: env.REDIS_URL, realtime, alerts, logger })
 
-const app = createApp({ env, logger, redis, otpSender, realtime, lifecycle, alerts, tokens })
+const media = createMediaStore({ env })
+if (media?.kind === 'local') logger.info(`Photo uploads are stored in ${media.localDir} (no R2 settings)`)
+if (!media) logger.warn('Photo upload is off: set the R2_* settings to turn it on')
+
+const app = createApp({ env, logger, redis, otpSender, realtime, lifecycle, alerts, tokens, media })
 // Express handles plain HTTP; Socket.io takes /socket.io/ on the same port.
 const server = createServer(app)
 realtime.io.attach(server)

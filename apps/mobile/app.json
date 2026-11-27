@@ -26,6 +26,14 @@
       "expo-secure-store",
       "expo-image",
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "Loot uses your photos for the pictures on your loot and business page.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
+      [
         "expo-camera",
         {
           "cameraPermission": "Loot uses the camera to scan customers' redemption QR codes.",

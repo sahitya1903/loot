@@ -16,6 +16,7 @@ import {
   ChipGroup,
   Field,
   FormFailure,
+  PhotoUpload,
   SetUpBusinessPrompt,
   fieldErrors,
   inputClass,
@@ -23,7 +24,7 @@ import {
   secondaryButton,
 } from '@/components/pro/form'
 
-const isImageLink = (text) => /^https:\/\/\S+$/.test(text.trim())
+const isImageLink = (text) => /^https?:\/\/\S+$/.test(text.trim())
 
 export default function BusinessProfilePage() {
   const businessId = useAuthStore((s) => s.profile?.businessId)
@@ -129,15 +130,20 @@ function BusinessForm({ business }) {
       </Field>
 
       {[
-        ['logo', 'Logo link', 'h-20 w-20 rounded-full'],
-        ['banner', 'Banner link', 'h-32 w-full rounded-xl'],
-      ].map(([key, label, previewClass]) => (
+        ['logo', 'logo', 'h-20 w-20 rounded-full'],
+        ['banner', 'banner', 'h-32 w-full rounded-xl'],
+      ].map(([key, noun, previewClass]) => (
         <div key={key} className="space-y-3">
+          <PhotoUpload
+            purpose={key}
+            label={form[key].trim() ? `Change ${noun}` : `Upload a ${noun}`}
+            onUploaded={(url) => setForm((prev) => ({ ...prev, [key]: url }))}
+          />
           <Field
             id={key}
-            label={label}
+            label={`Or paste a ${noun} link`}
             error={errors[key]}
-            hint="An https image link. Leave empty for none."
+            hint="Leave empty for none."
           >
             <input
               id={key}

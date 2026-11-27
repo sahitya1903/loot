@@ -16,6 +16,7 @@ import { createEngagementRouter } from './modules/engagement/engagement.routes.j
 import { createFeedRouter } from './modules/feed/feed.routes.js'
 import { noopLifecycleScheduler } from './modules/loot/lifecycle.js'
 import { createBusinessLootRouter, createLootRouter } from './modules/loot/loot.routes.js'
+import { createMediaStore, createUploadsRouter } from './modules/uploads/uploads.routes.js'
 import { createUsersRouter } from './modules/users/users.routes.js'
 import { noopRealtime } from './realtime/socket.js'
 
@@ -26,6 +27,7 @@ import { noopRealtime } from './realtime/socket.js'
  * @param {{ scheduleLoot: Function }} [deps.lifecycle] BullMQ scheduler for expiry jobs
  * @param {{ lootPublished: Function }} [deps.alerts] BullMQ alert fan-out
  * @param {ReturnType<typeof createTokenService>} [deps.tokens] shared with Socket.io auth
+ * @param {ReturnType<typeof createMediaStore>} [deps.media] photo storage (R2, or disk in development)
  */
 export function createApp({
   env,
@@ -36,6 +38,7 @@ export function createApp({
   lifecycle = noopLifecycleScheduler,
   alerts = noopAlerts,
   tokens = createTokenService(env),
+  media = createMediaStore({ env }),
 }) {
   const auth = createAuthService({ env, logger, otpSender, tokens })
 
@@ -96,6 +99,7 @@ export function createApp({
   v1.use('/businesses', createBusinessesRouter(guards))
   v1.use('/loot', createLootRouter({ guards, redis, lifecycle, realtime, alerts, logger }))
   v1.use('/feed', createFeedRouter({ guards }))
+  v1.use('/', createUploadsRouter({ guards, redis, media }))
   app.use('/v1', v1)
 
   app.use(notFoundHandler)

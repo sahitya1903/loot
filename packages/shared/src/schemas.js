@@ -425,6 +425,20 @@ export const redemptionCode = z
 
 export const RedeemBody = z.object({ code: redemptionCode })
 
+// ---------------------------------------------------------------- uploads
+
+/** Photo types the uploads accept. */
+export const UPLOAD_CONTENT_TYPES = ['image/jpeg', 'image/png', 'image/webp']
+/** Largest photo upload, in bytes. */
+export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024
+
+export const UploadBody = z.object({
+  /** What the photo is for; it decides where it's stored. */
+  purpose: z.enum(['loot', 'logo', 'banner']),
+  contentType: z.enum(UPLOAD_CONTENT_TYPES, { message: 'Use a JPEG, PNG or WebP photo' }),
+  size: z.coerce.number().int().min(1).max(MAX_UPLOAD_BYTES, { message: 'Photos can be up to 5 MB' }),
+})
+
 /**
  * The redemption code in a scanned QR code (`loot:redeem:LOOT-7Q3XAB`, as a claim's qrPayload),
  * or null when it isn't a Loot code.

@@ -1,7 +1,7 @@
 // REST client for apps/api: one function per endpoint under /v1, plus TanStack Query keys.
 // Call configureLootClient() once at startup before using any of these.
 
-import { apiRequest, getLootClient, pathParam, publicRequest, toAuthTokens } from './client.js'
+import { ApiError, apiRequest, getLootClient, pathParam, publicRequest, toAuthTokens } from './client.js'
 
 // ---------------------------------------------------------------- keys
 
@@ -293,6 +293,33 @@ export function addBranch(req) {
 
 export function removeBranch({ branchId }) {
   return apiRequest('DELETE', `/v1/businesses/me/branches/${pathParam(branchId)}`)
+}
+
+// ---------------------------------------------------------------- uploads
+
+/**
+ * Business side: a short-lived link to upload one photo to. Fails with `uploads_unavailable`
+ * (503) when the server has no photo storage.
+ * @param {{ purpose: 'loot' | 'logo' | 'banner', contentType: string, size: number }} req
+ * @returns {Promise<{ upload: { uploadUrl: string, method: 'PUT', headers: Record<string, string>,
+ *   publicUrl: string, expiresAt: string } }>}
+ */
+export function createUpload(req) {
+  return apiRequest('POST', '/v1/uploads', { body: req })
+}
+
+/**
+ * Uploads a photo end to end: gets a link, sends the bytes there, and returns the https URL to
+ * save on the loot or business.
+ * @param {{ purpose: 'loot' | 'logo' | 'banner', body: Blob, contentType?: string, size?: number }} req
+ *   contentType and size default to the Blob's.
+ * @returns {Promise<string>}
+ */
+export async function uploadPhoto({ purpose, body, contentType = body.type, size = body.size }) {
+  const { upload } = await createUpload({ purpose, contentType, size })
+  const res = await fetch(upload.uploadUrl, { method: upload.method, headers: upload.headers, body })
+  if (!res.ok) throw new ApiError(res.status, 'upload_failed', 'The photo didn’t upload. Try again.')
+  return upload.publicUrl
 }
 
 export function followBusiness({ businessId }) {

@@ -32,3 +32,5 @@ export const conflict = (code, message, details) => new HttpError(409, code, mes
 
 /** The resource existed but is no longer available, e.g. an expired loot. */
 export const gone = (code, message, details) => new HttpError(410, code, message, details)
+
+export const serviceUnavailable = (code, message) => new HttpError(503, code, message)
