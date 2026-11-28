@@ -64,6 +64,26 @@ describe('photo uploads', () => {
     await askForUpload(hunter.auth).expect(403)
   })
 
+  it('lets any account set and remove a profile picture', async () => {
+    const hunter = await signIn(server)
+    const { upload } = (await askForUpload(hunter.auth, { purpose: 'avatar' }).expect(201)).body
+    expect(upload.publicUrl).toContain(`/v1/media/avatar/${hunter.user.userId}/`)
+    await request(server.app).put(pathOf(upload.uploadUrl)).set('Content-Type', 'image/png').send(PNG).expect(200)
+
+    const set = await request(server.app)
+      .patch('/v1/me')
+      .set(...hunter.auth)
+      .send({ profilePicture: upload.publicUrl })
+      .expect(200)
+    expect(set.body.user.profilePicture).toBe(upload.publicUrl)
+    const removed = await request(server.app)
+      .patch('/v1/me')
+      .set(...hunter.auth)
+      .send({ profilePicture: null })
+      .expect(200)
+    expect(removed.body.user.profilePicture).toBe('')
+  })
+
   it('checks the type and size before handing out a link', async () => {
     const biz = await signInBusiness(server)
     const gif = await askForUpload(biz.auth, { contentType: 'image/gif' }).expect(400)
@@ -116,7 +136,7 @@ describe('photo storage', () => {
       next()
     }
     app.use(express.json())
-    app.use(createUploadsRouter({ guards: { business: [business] }, redis: server.redis, media: null }))
+    app.use(createUploadsRouter({ guards: { auth: [business] }, redis: server.redis, media: null }))
     app.use(createErrorHandler(createLogger(testEnv)))
     const res = await request(app)
       .post('/uploads')

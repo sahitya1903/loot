@@ -88,8 +88,8 @@ Auth is phone OTP only. `src/lib/auth.js` owns `sendPhoneOtp`, `verifyPhoneOtp`,
 picked on `/location` (`PRESET_AREAS` from `@loot/shared`), which wins and is kept in `localStorage` with
 the radius. Pages show `NeedsLocation` (`components/feed/LocationBar.jsx`) when `needsArea` is true.
 
-The business pages share their inputs, chips, buttons, photo upload (`PhotoUpload`) and set-up prompt from
-`components/pro/form.jsx`;
+The business pages share their inputs, chips, buttons, photo upload (`PhotoUpload`, also used for the profile
+picture on `profile/edit`) and set-up prompt from `components/pro/form.jsx`;
 setup and Branches share `components/pro/BranchFields.jsx`; create and edit share `components/pro/LootForm.jsx`, which checks and builds the body with `checkLootForm`
 from `@loot/shared` (the app's `LootForm` uses the same function).
 

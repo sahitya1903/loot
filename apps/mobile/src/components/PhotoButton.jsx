@@ -13,7 +13,7 @@ import { colors } from '@/theme';
 /**
  * Picks a photo from the library, crops it to `aspect`, uploads it and hands back its https URL.
  * @param {{ purpose: 'loot' | 'logo' | 'banner', aspect: [number, number], title?: string,
- *   onUploaded: (url: string) => void }} props
+ *   onUploaded: (url: string) => void | Promise<void> }} props `onUploaded` may save the URL; its errors show here.
  */
 export function PhotoButton({
   purpose,
@@ -46,7 +46,7 @@ export function PhotoButton({
         setProblem('That photo is over 5 MB. Pick a smaller one.');
         return;
       }
-      onUploaded(
+      await onUploaded(
         await uploadPhoto({ purpose, body, contentType, size: body.size }),
       );
     } catch (err) {

@@ -82,7 +82,10 @@ export function createUsersRouter(requireAuth) {
   })
 
   router.patch('/me', requireAuth, validateBody(UpdateProfileBody), async (req, res) => {
-    res.json({ user: toPublicUser(await updateMe(req, req.body)) })
+    // null removes the profile picture (stored as '').
+    const changes = { ...req.body }
+    if (changes.profilePicture === null) changes.profilePicture = ''
+    res.json({ user: toPublicUser(await updateMe(req, changes)) })
   })
 
   // First onboarding step. Choosing `professional` here only records intent: creating loot

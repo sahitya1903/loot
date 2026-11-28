@@ -30,7 +30,7 @@
 - [x] 17. Manage branches + edit business profile — mobile + web (endpoints exist)
 - [x] 18. QR scanner — mobile (expo-camera); web webcam scanner optional
 - [x] 19. Image upload via R2 — API presigned URLs + mobile picker + web file input
-- [ ] 20. Profile picture — API + mobile + web
+- [x] 20. Profile picture — API + mobile + web
 
 ## Phase 4 — Growth
 - [ ] 21. Share previews — server-rendered web loot pages + preview images; mobile Share button; Android App Links

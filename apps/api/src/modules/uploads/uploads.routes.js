@@ -1,4 +1,4 @@
-// Photo uploads (loot photos, logos, banners). The API never handles the bytes in production:
+// Photo uploads (loot photos, logos, banners, profile pictures). The API never handles the bytes in production:
 // POST /v1/uploads checks the request and returns a short-lived signed PUT URL to Cloudflare R2,
 // the client sends the file there, then saves `publicUrl` on the loot or business like any https link.
 //
@@ -16,10 +16,11 @@ import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 import { UploadBody } from '@loot/shared'
 import { Router } from 'express'
-import { badRequest, notFound, serviceUnavailable } from '../../lib/errors.js'
+import { badRequest, forbidden, notFound, serviceUnavailable } from '../../lib/errors.js'
 import { getAuth } from '../../middleware/auth.js'
 import { rateLimit } from '../../middleware/rateLimit.js'
 import { validateBody } from '../../middleware/validate.js'
+import { Business } from '../businesses/business.model.js'
 
 const UPLOAD_URL_TTL_SECONDS = 5 * 60
 const EXTENSIONS = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }
@@ -87,8 +88,8 @@ function sameSignature(a, b) {
   return left.length === right.length && timingSafeEqual(left, right)
 }
 
-// Keys look like loot/<businessId>/<uuid>.jpg: no dots or slashes a path could climb out with.
-const KEY_PATTERN = /^(loot|logo|banner)\/[a-f\d]{24}\/[a-f\d-]{36}\.(jpg|png|webp)$/
+// Keys look like loot/<businessId>/<uuid>.jpg (avatar/<userId>/…): no dots or slashes a path could climb out with.
+const KEY_PATTERN = /^(loot|logo|banner|avatar)\/[a-f\d]{24}\/[a-f\d-]{36}\.(jpg|png|webp)$/
 
 /**
  * @param {{ guards: object, redis: import('ioredis').Redis, media: ReturnType<typeof createMediaStore> }} deps
@@ -98,14 +99,23 @@ export function createUploadsRouter({ guards, redis, media }) {
 
   router.post(
     '/uploads',
-    guards.business,
+    guards.auth,
     rateLimit(redis, { name: 'uploads', limit: 60, windowSeconds: 3600, key: (req) => getAuth(req).userId }),
     validateBody(UploadBody),
     async (req, res) => {
       if (!media)
         throw serviceUnavailable('uploads_unavailable', "Photo upload isn't set up yet. Paste a link instead.")
       const { purpose, contentType, size } = req.body
-      const key = `${purpose}/${req.business._id}/${randomUUID()}.${EXTENSIONS[contentType]}`
+      const { userId } = getAuth(req)
+      // Profile pictures are filed under the user; everything else belongs to their business.
+      let ownerId = userId
+      if (purpose !== 'avatar') {
+        const business = await Business.findOne({ ownerUserId: userId }).select('_id').lean()
+        if (!business)
+          throw forbidden('account_type_required', 'Only a business can upload loot photos, logos and banners')
+        ownerId = business._id
+      }
+      const key = `${purpose}/${ownerId}/${randomUUID()}.${EXTENSIONS[contentType]}`
       const origin = `${req.protocol}://${req.get('host')}`
       const { uploadUrl, publicUrl } = await media.presign({ key, contentType, size, origin })
       res.status(201).json({

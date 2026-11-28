@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { ChevronLeft, Loader2 } from 'lucide-react'
 import { useAuthStore } from '@/stores/auth'
 import { updateProfile, updateUsername } from '@loot/shared/api'
+import { PhotoUpload } from '@/components/pro/form'
 
 export default function EditProfilePage() {
   const router = useRouter()
@@ -18,6 +19,12 @@ export default function EditProfilePage() {
   const [serviceCity, setServiceCity] = useState(profile?.serviceCity ?? '')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
+
+  // The photo saves as soon as it's uploaded or removed, separately from the form.
+  const savePicture = async (profilePicture) => {
+    const { user } = await updateProfile({ profilePicture })
+    setProfile(user)
+  }
 
   if (!profile) {
     return <div className="h-40 w-full animate-pulse rounded-2xl bg-zinc-800/60" />
@@ -49,6 +56,41 @@ export default function EditProfilePage() {
         </Link>
       </div>
       <h1 className="text-2xl font-bold text-white">Edit profile</h1>
+
+      <section className="flex items-center gap-4">
+        {profile.profilePicture ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={profile.profilePicture}
+            alt=""
+            className="h-20 w-20 rounded-full bg-white/5 object-cover"
+          />
+        ) : (
+          <div className="flex h-20 w-20 items-center justify-center rounded-full bg-white/10 text-2xl font-semibold text-white">
+            {(profile.name || '?').slice(0, 1).toUpperCase()}
+          </div>
+        )}
+        <div className="space-y-2">
+          <PhotoUpload
+            purpose="avatar"
+            label={profile.profilePicture ? 'Change photo' : 'Add a photo'}
+            onUploaded={savePicture}
+          />
+          {profile.profilePicture && (
+            <button
+              type="button"
+              onClick={() =>
+                savePicture(null).catch((err) =>
+                  setError(err instanceof Error ? err.message : 'Failed to remove the photo')
+                )
+              }
+              className="text-sm text-white/55 underline hover:text-white"
+            >
+              Remove photo
+            </button>
+          )}
+        </div>
+      </section>
 
       <form onSubmit={handleSave} className="space-y-4">
         <Field label="Display name" id="name">

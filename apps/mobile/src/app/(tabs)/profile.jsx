@@ -1,5 +1,11 @@
-import { categoryLabel, getMyBusiness, queryKeys } from '@loot/shared';
+import {
+  categoryLabel,
+  getMyBusiness,
+  queryKeys,
+  updateProfile,
+} from '@loot/shared';
 import { useQuery } from '@tanstack/react-query';
+import { Image } from 'expo-image';
 import { Link, router } from 'expo-router';
 import { useState } from 'react';
 import {
@@ -11,6 +17,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { PhotoButton } from '@/components/PhotoButton';
 import { Banner, Button } from '@/components/ui';
 import { isBusiness, useAuth } from '@/lib/auth';
 import { errorMessage } from '@/lib/errors';
@@ -102,6 +109,15 @@ export default function Profile() {
       {error ? <Banner tone="error" text={error} /> : null}
 
       <View style={[styles.card, pro && styles.proCard]}>
+        {user?.profilePicture ? (
+          <Image source={{ uri: user.profilePicture }} style={styles.avatar} />
+        ) : (
+          <View style={[styles.avatar, styles.avatarEmpty]}>
+            <Text style={font.heading}>
+              {(user?.name || '?').slice(0, 1).toUpperCase()}
+            </Text>
+          </View>
+        )}
         <Text style={font.heading}>
           {user?.name || user?.phoneNumber || 'Your account'}
         </Text>
@@ -114,6 +130,32 @@ export default function Profile() {
         ) : null}
         {!pro ? (
           <Row label="Saved" value={String(user?.savesCount ?? 0)} />
+        ) : null}
+        {user ? (
+          <PhotoButton
+            purpose="avatar"
+            aspect={[1, 1]}
+            title={user.profilePicture ? 'Change photo' : 'Add a photo'}
+            onUploaded={async (url) => {
+              await updateProfile({ profilePicture: url });
+              await refreshUser();
+            }}
+          />
+        ) : null}
+        {user?.profilePicture ? (
+          <Button
+            title="Remove photo"
+            variant="secondary"
+            onPress={async () => {
+              setError(null);
+              try {
+                await updateProfile({ profilePicture: null });
+                await refreshUser();
+              } catch (err) {
+                setError(errorMessage(err));
+              }
+            }}
+          />
         ) : null}
       </View>
 
@@ -215,6 +257,13 @@ export default function Profile() {
 }
 
 const styles = StyleSheet.create({
+  avatar: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: colors.surfaceRaised,
+  },
+  avatarEmpty: { alignItems: 'center', justifyContent: 'center' },
   content: { padding: space.lg, gap: space.lg },
   card: {
     backgroundColor: colors.surface,

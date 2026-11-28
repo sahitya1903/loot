@@ -116,7 +116,8 @@ export async function deleteAccount() {
 // Profile — the signed-in user's own account.
 
 /**
- * @param {{ name?: string, username?: string, about?: string, serviceCity?: string, interests?: string[] }} req
+ * @param {{ name?: string, username?: string, about?: string, serviceCity?: string, interests?: string[],
+ *   profilePicture?: string | null }} req profilePicture null removes it
  * @returns {Promise<{ user: import('./models.js').AppUser }>}
  */
 export function updateProfile(req) {
@@ -298,9 +299,9 @@ export function removeBranch({ branchId }) {
 // ---------------------------------------------------------------- uploads
 
 /**
- * Business side: a short-lived link to upload one photo to. Fails with `uploads_unavailable`
- * (503) when the server has no photo storage.
- * @param {{ purpose: 'loot' | 'logo' | 'banner', contentType: string, size: number }} req
+ * A short-lived link to upload one photo to. Profile pictures (`avatar`) are open to every account;
+ * the rest need a business. Fails with `uploads_unavailable` (503) when the server has no storage.
+ * @param {{ purpose: 'loot' | 'logo' | 'banner' | 'avatar', contentType: string, size: number }} req
  * @returns {Promise<{ upload: { uploadUrl: string, method: 'PUT', headers: Record<string, string>,
  *   publicUrl: string, expiresAt: string } }>}
  */
@@ -311,7 +312,7 @@ export function createUpload(req) {
 /**
  * Uploads a photo end to end: gets a link, sends the bytes there, and returns the https URL to
  * save on the loot or business.
- * @param {{ purpose: 'loot' | 'logo' | 'banner', body: Blob, contentType?: string, size?: number }} req
+ * @param {{ purpose: 'loot' | 'logo' | 'banner' | 'avatar', body: Blob, contentType?: string, size?: number }} req
  *   contentType and size default to the Blob's.
  * @returns {Promise<string>}
  */

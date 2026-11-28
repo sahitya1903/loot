@@ -107,7 +107,7 @@ export function SetUpBusinessPrompt({ title }) {
 /**
  * "Upload a photo": picks a file, uploads it and hands back its https URL.
  * @param {{ purpose: 'loot' | 'logo' | 'banner', label: string,
- *   onUploaded: (url: string) => void }} props
+ *   onUploaded: (url: string) => void | Promise<void> }} props `onUploaded` may save the URL; its errors show here.
  */
 export function PhotoUpload({ purpose, label, onUploaded }) {
   const [busy, setBusy] = useState(false)
@@ -125,7 +125,7 @@ export function PhotoUpload({ purpose, label, onUploaded }) {
     }
     setBusy(true)
     try {
-      onUploaded(await uploadPhoto({ purpose, body: file }))
+      await onUploaded(await uploadPhoto({ purpose, body: file }))
     } catch (err) {
       setProblem(err instanceof Error ? err.message : 'The photo didn’t upload. Try again.')
     } finally {

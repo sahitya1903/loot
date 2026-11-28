@@ -82,6 +82,8 @@ export const UpdateProfileBody = z
     about: optionalText(300),
     serviceCity: optionalText(60),
     interests: z.array(z.enum(LOOT_CATEGORIES)).max(LOOT_CATEGORIES.length).optional(),
+    /** An uploaded photo's URL (purpose `avatar`); null removes it. */
+    profilePicture: webUrl.nullable().optional(),
   })
   .strict()
 
@@ -433,8 +435,8 @@ export const UPLOAD_CONTENT_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 
 export const UploadBody = z.object({
-  /** What the photo is for; it decides where it's stored. */
-  purpose: z.enum(['loot', 'logo', 'banner']),
+  /** What the photo is for; it decides where it's stored. Only `avatar` is open to every account. */
+  purpose: z.enum(['loot', 'logo', 'banner', 'avatar']),
   contentType: z.enum(UPLOAD_CONTENT_TYPES, { message: 'Use a JPEG, PNG or WebP photo' }),
   size: z.coerce.number().int().min(1).max(MAX_UPLOAD_BYTES, { message: 'Photos can be up to 5 MB' }),
 })
