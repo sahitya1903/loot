@@ -1,42 +1,51 @@
-'use client'
+// The loot page: public and rendered on the server, so a shared link shows the loot to anyone and
+// link previews (WhatsApp, X, iMessage) read its title, offer and preview image (opengraph-image.jsx).
+// Claim, save and share load the visitor's own state in the browser (LootDetailActions).
+// A missing loot shows the not-found page with noindex; the status stays 200 because the (main)
+// layout has started streaming by the time the page reads the loot.
 
-import { useParams } from 'next/navigation'
 import Link from 'next/link'
-import { useLoot, useLootMedia } from '@/hooks/use-loot'
+import { notFound } from 'next/navigation'
+import { BadgeCheck, MapPin } from 'lucide-react'
+import { LIVE_LOOT_STATUSES, formatPrice, statusLabel } from '@loot/shared/models'
+import { fetchPublicLoot } from '@/lib/public-loot'
 import { LootCountdown } from '@/components/loot/LootCountdown'
 import { LootMedia } from '@/components/loot/LootMedia'
-import { LootActions } from '@/components/loot/LootActions'
+import { LootDetailActions } from '@/components/loot/LootActions'
 import { LootOffer } from '@/components/loot/LootCard'
-import { formatDistance } from '@loot/shared/geo'
-import { isLootEditable } from '@loot/shared/models'
-import { BadgeCheck, MapPin } from 'lucide-react'
 
-export default function LootDetailPage() {
-  const params = useParams()
-  const lootId = params?.id ?? null
-  const { data, isLoading } = useLoot(lootId)
-  const { data: media } = useLootMedia(lootId)
+// Counters, stock and status change by the minute: always read the loot fresh.
+const FRESH = { cache: 'no-store' }
 
-  if (isLoading || !data?.loot) {
-    return (
-      <div className="space-y-4">
-        <div className="aspect-[4/5] w-full animate-pulse rounded-2xl bg-zinc-800/60" />
-        <div className="h-8 w-3/4 animate-pulse rounded bg-zinc-800/60" />
-        <div className="h-4 w-1/2 animate-pulse rounded bg-zinc-800/60" />
-      </div>
-    )
+export async function generateMetadata({ params }) {
+  const { id } = await params
+  const loot = await fetchPublicLoot(id, FRESH)
+  if (!loot) return { title: 'Loot not found' }
+  const title = `${loot.title} · ${loot.business.businessName}`
+  const description = previewText(loot)
+  return {
+    title,
+    description,
+    openGraph: { title, description, url: `/loot/${loot.id}`, type: 'website', siteName: 'Loot' },
+    twitter: { card: 'summary_large_image', title, description },
   }
+}
 
-  const loot = data.loot
-  const primary = media?.urls?.[0]
+export default async function LootPage({ params }) {
+  const { id } = await params
+  const loot = await fetchPublicLoot(id, FRESH)
+  if (!loot) notFound()
+
+  const media = loot.media[0]
+  const live = LIVE_LOOT_STATUSES.includes(loot.status)
 
   return (
-    <article className="space-y-5">
+    <article className="mx-auto max-w-xl space-y-5">
       <div className="relative overflow-hidden rounded-2xl">
         <LootMedia
-          url={primary?.url ?? null}
-          thumbnailUrl={primary?.thumbnailUrl ?? null}
-          mediaType={loot.media[0]?.mediaType ?? 'image'}
+          url={media?.url ?? null}
+          thumbnailUrl={media?.thumbnailUrl ?? null}
+          mediaType={media?.mediaType ?? 'image'}
           alt={loot.title}
         />
         <div className="pointer-events-none absolute inset-x-3 top-3 flex items-start justify-between">
@@ -48,9 +57,15 @@ export default function LootDetailPage() {
         <h1 className="text-2xl leading-tight font-bold text-white">{loot.title}</h1>
         <div className="flex items-center gap-2 text-sm text-white/70">
           <MapPin size={14} aria-hidden />
-          <span>{loot.location?.name}</span>
+          <span>{loot.location.name}</span>
         </div>
       </header>
+
+      {!live && (
+        <p className="rounded-xl bg-white/5 p-3 text-sm text-white/70">
+          This loot is {statusLabel(loot.status).toLowerCase()}.
+        </p>
+      )}
 
       <LootOffer loot={loot} />
 
@@ -58,12 +73,23 @@ export default function LootDetailPage() {
         href={`/business/${loot.businessId}`}
         className="flex items-center gap-3 rounded-xl bg-white/5 p-3 transition hover:bg-white/10"
       >
-        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-sm font-semibold">
-          {loot.businessId.slice(0, 2).toUpperCase()}
-        </span>
+        {loot.business.logo ? (
+          // eslint-disable-next-line @next/next/no-img-element -- logos come from any upload host
+          <img src={loot.business.logo} alt="" className="h-10 w-10 rounded-full object-cover" />
+        ) : (
+          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-sm font-semibold">
+            {loot.business.businessName.slice(0, 1).toUpperCase()}
+          </span>
+        )}
         <div className="flex flex-1 items-center gap-1 text-sm text-white">
-          <span>View business</span>
-          <BadgeCheck size={14} className="text-[var(--accent,_#ff4d6d)]" aria-hidden />
+          <span>{loot.business.businessName}</span>
+          {loot.business.verified && (
+            <BadgeCheck
+              size={14}
+              className="text-[var(--accent,_#ff4d6d)]"
+              aria-label="Verified business"
+            />
+          )}
         </div>
       </Link>
 
@@ -85,19 +111,20 @@ export default function LootDetailPage() {
       </div>
 
       <div className="sticky right-0 bottom-20 left-0 z-20">
-        <LootActions
-          lootId={loot.id}
-          viewer={loot.viewer}
-          disabled={['expired', 'archived'].includes(loot.status)}
-          editable={isLootEditable(loot)}
-        />
+        <LootDetailActions loot={loot} />
       </div>
-
-      {loot.distanceKm != null && (
-        <p className="text-center text-xs text-white/40">{formatDistance(loot.distanceKm)}</p>
-      )}
     </article>
   )
+}
+
+/** "50% off · ₹199 · Indiranagar — first line of the description", for link previews. */
+function previewText(loot) {
+  const live = LIVE_LOOT_STATUSES.includes(loot.status)
+  const offer = [loot.offerText, formatPrice(loot.offerPrice, loot.currency), loot.location.name]
+    .filter(Boolean)
+    .join(' · ')
+  const text = live ? `${offer} — ${loot.description}` : `Ended. ${offer}`
+  return text.length > 200 ? `${text.slice(0, 197)}…` : text
 }
 
 function Stat({ label, value }) {

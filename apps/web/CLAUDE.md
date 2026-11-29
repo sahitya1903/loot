@@ -43,11 +43,13 @@ src/app/
 ├── onboarding/              # Personal vs Professional choice
 ├── delete-account/          # Public account deletion (store requirement); Settings links here
 ├── (legal)/privacy/  (legal)/terms/   # Public policy pages; layout.jsx shows NEXT_PUBLIC_SUPPORT_EMAIL
-├── (main)/                  # Signed-in routes — layout.jsx is the auth guard + nav
+├── .well-known/assetlinks.json/   # Android App Links for the app (ANDROID_CERT_SHA256; 404 when unset)
+├── (main)/                  # Signed-in routes — layout.jsx is the auth guard + nav (loot/[id] is public)
 │   ├── feed/                # Nearby | Following | Trending | Fresh tabs
 │   ├── nearby/  search/  saved/  claims/  notifications/
 │   ├── location/            # Use my location, or pick an area + radius (when location is off)
-│   ├── loot/[id]/           # Loot detail (claim, save, share)
+│   ├── loot/[id]/           # Loot detail: public, server-rendered, with link preview tags and
+│   │                        #   opengraph-image.jsx (the 1200×630 preview card); claim, save, share
 │   ├── business/[id]/       # Business profile
 │   ├── profile/ (+ edit/)   settings/
 │   ├── pro/setup/           # Set up a business + first branch (browser location or a preset area)
@@ -78,6 +80,10 @@ Component → hook in src/hooks (useQuery / useMutation)
 - Query keys come from `queryKeys` in `@loot/shared/api` — never hand-write them.
 - Feed hooks live together in `src/hooks/use-feeds.js`; import hooks and components from their own files
   (there are no barrel `index.js` files).
+- The loot page is the one server component that reads the API: `src/lib/public-loot.js` fetches the loot
+  without a session (the page, its metadata and its preview image). `LootDetailActions` then reads the
+  visitor's own state in the browser. Signed out, `(main)/layout.jsx` gives it a public header in place of
+  the nav (`PUBLIC_PAGES`).
 - `NEXT_PUBLIC_ANDROID_APP_URL` (optional) adds a "Get the Android app" button to the business pages.
 - Nothing is real-time yet; the notifications page polls.
 

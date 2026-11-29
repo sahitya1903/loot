@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import {
   categoryLabel,
   claimLoot,
@@ -11,6 +12,7 @@ import {
   isLootEditable,
   queryKeys,
   saveLoot,
+  shareLoot,
   statusLabel,
   stockLabel,
   trackLootView,
@@ -25,6 +27,7 @@ import {
   Pressable,
   RefreshControl,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   View,
@@ -40,6 +43,10 @@ import { useLiveCounters } from '@/lib/realtime';
 import { colors, font, radius, space } from '@/theme';
 
 const LIVE = ['active', 'trending', 'expiring'];
+
+// The website, whose public loot page is what gets shared (link previews read it, and the app
+// opens it through Android App Links). Share hides when EXPO_PUBLIC_WEB_URL is unset.
+const WEB_URL = process.env.EXPO_PUBLIC_WEB_URL;
 
 export default function LootDetails() {
   const { id } = useLocalSearchParams();
@@ -143,7 +150,16 @@ export default function LootDetails() {
 
   return (
     <SafeAreaView edges={['bottom']} style={styles.safe}>
-      <Stack.Screen options={{ title: item.business.businessName }} />
+      <Stack.Screen
+        options={{
+          title: item.business.businessName,
+          // Drafts have no public page to share.
+          headerRight:
+            WEB_URL && item.status !== 'draft'
+              ? () => <ShareButton loot={item} />
+              : undefined,
+        }}
+      />
       <ScrollView
         contentContainerStyle={styles.content}
         refreshControl={
@@ -282,6 +298,35 @@ export default function LootDetails() {
   );
 }
 
+/** Header button: shares the loot's web link through the phone's share sheet. */
+function ShareButton({ loot }) {
+  const share = async () => {
+    const url = `${WEB_URL}/loot/${loot.id}`;
+    try {
+      const result = await Share.share({
+        message: `${loot.title} · ${loot.business.businessName}\n${url}`,
+      });
+      // Android reports every share sheet as shared, even when it's closed without picking an app.
+      if (result.action === Share.sharedAction) {
+        shareLoot({ lootId: loot.id, channel: 'native' }).catch(() => {});
+      }
+    } catch {
+      // No share sheet on this device: nothing to do.
+    }
+  };
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Share"
+      hitSlop={8}
+      onPress={share}
+      style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}
+    >
+      <Ionicons name="share-social-outline" size={22} color={colors.text} />
+    </Pressable>
+  );
+}
+
 /** Follow a business so its new loot shows up in the Following feed. */
 function FollowButton({ businessId }) {
   const queryClient = useQueryClient();
@@ -337,6 +382,8 @@ function Stat({ label, value, danger }) {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
+  headerButton: { marginRight: space.lg, padding: space.xs },
+  pressed: { opacity: 0.6 },
   content: { paddingBottom: space.xxl },
   hero: { aspectRatio: 1, backgroundColor: colors.surfaceRaised },
   heroTop: { position: 'absolute', top: space.lg, left: space.lg },

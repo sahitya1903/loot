@@ -29,6 +29,10 @@ Tapping a push opens the loot. The website lists the same alerts under Notificat
 (`/pro/create`), edit it (`/pro/edit/<id>`), publish or archive it (`/pro/dashboard`), redeem codes
 (`/pro/redeem`), edit the business profile (`/pro/business`) and manage branches (`/pro/branches`).
 
+**Sharing:** loot links go to the website's loot page, which anyone can open without signing in and which
+shows a preview card in WhatsApp and other apps. The Android app shares them from a loot's Share
+button and, once set up (DEPLOY.md §6), opens them itself.
+
 **Not built yet:** video, photo moderation, "new loot near you" pushes, map view, analytics, payments. The checklist is in
 [.claude/tasks/backend-rewrite/TODO.md](.claude/tasks/backend-rewrite/TODO.md).
 

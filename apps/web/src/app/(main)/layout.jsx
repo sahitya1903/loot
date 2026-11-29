@@ -1,6 +1,7 @@
 'use client'
 
 import { Suspense, useEffect } from 'react'
+import Link from 'next/link'
 import { useRouter, usePathname, useSearchParams } from 'next/navigation'
 import { useAuth } from '@/hooks/use-auth'
 import { useScrollReveal } from '@/hooks/use-scroll-reveal'
@@ -22,18 +23,46 @@ function LoadingScreen() {
   )
 }
 
+// Pages anyone can open from a shared link. Signed out (and while the session is being read),
+// they get a small public header instead of the app's navigation; the page itself stays in the same
+// place in the tree, so it isn't redrawn when the navigation appears.
+const PUBLIC_PAGES = /^\/loot\/[^/]+\/?$/
+
+/** Brand + "Sign in" (back to this page), for signed-out visitors on a public page. */
+function PublicHeader({ pathname, showSignIn }) {
+  return (
+    <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-white/10 bg-[var(--bg,_#0c0c0e)] px-4">
+      <Link
+        href="/"
+        className="bg-gradient-to-br from-[var(--accent,_#ff4d6d)] to-[var(--accent-2,_#c4ff3b)] bg-clip-text text-xl font-black tracking-tight text-transparent"
+      >
+        Loot
+      </Link>
+      {showSignIn && (
+        <Link
+          href={`/login?redirect=${encodeURIComponent(pathname)}`}
+          className="rounded-full bg-[var(--accent,_#ff4d6d)] px-4 py-1.5 text-sm font-semibold text-black hover:brightness-110"
+        >
+          Sign in
+        </Link>
+      )}
+    </header>
+  )
+}
+
 function AuthGuard({ children }) {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const { isAuthenticated, isInitialized, needsOnboarding } = useAuth()
+  const isPublic = PUBLIC_PAGES.test(pathname)
 
   // Activate scroll-reveal for all .sr elements in child pages.
   // MutationObserver inside the hook re-scans on navigation.
   useScrollReveal()
 
   useEffect(() => {
-    if (isInitialized && !isAuthenticated) {
+    if (isInitialized && !isAuthenticated && !isPublic) {
       const redirectUrl = encodeURIComponent(
         `${pathname}${searchParams.toString() ? `?${searchParams.toString()}` : ''}`
       )
@@ -45,22 +74,23 @@ function AuthGuard({ children }) {
       )
       router.push(`/onboarding?redirect=${redirectUrl}`)
     }
-  }, [isInitialized, isAuthenticated, needsOnboarding, router, pathname, searchParams])
+  }, [isInitialized, isAuthenticated, isPublic, needsOnboarding, router, pathname, searchParams])
 
-  if (!isInitialized || !isAuthenticated) {
+  if (!isPublic && (!isInitialized || !isAuthenticated)) {
     return <LoadingScreen />
   }
+  const nav = isAuthenticated
 
   return (
     <SidebarProvider>
       <div className="app-page flex min-h-[100dvh] items-start">
         {/* Desktop Sidebar — sticky, scrolls with page */}
-        <Sidebar />
+        {nav && <Sidebar />}
 
         {/* Main Content Area */}
         <div className="flex min-w-0 flex-1 flex-col">
           {/* Mobile Header */}
-          <MobileHeader />
+          {nav ? <MobileHeader /> : <PublicHeader pathname={pathname} showSignIn={isInitialized} />}
 
           {/* Page Content — scrolls with the document */}
           <main id="main-content" className="flex-1" role="main">
@@ -69,7 +99,7 @@ function AuthGuard({ children }) {
         </div>
 
         {/* Bottom Navigation (mobile/tablet only) */}
-        <BottomNav />
+        {nav && <BottomNav />}
       </div>
     </SidebarProvider>
   )

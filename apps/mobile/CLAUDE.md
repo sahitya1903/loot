@@ -46,5 +46,8 @@ positioning, forbidden vocabulary, and the account model before working here.
 - Photos (loot, logo, banner, profile picture): `components/PhotoButton.jsx` picks one with `expo-image-picker` (library only; its camera and
   microphone permissions are off in `app.json`) and uploads it with `uploadPhoto` from `@loot/shared`.
 - `EXPO_PUBLIC_API_URL` overrides the API URL (see `.env.example`); `app.config.js` derives cleartext and ABIs from it.
-  `EXPO_PUBLIC_WEB_URL` is the website, used for the privacy policy and terms links (hidden when unset).
+  `EXPO_PUBLIC_WEB_URL` is the website, used for the privacy policy and terms links and for Share on a loot
+  (each hidden when unset). Share sends the website's public loot page, which link previews read. With an
+  https website, `app.config.js` adds an Android App Links intent filter for `/loot/` on its host; Expo Router
+  opens those links on `loot/[id]` (the website serves `/.well-known/assetlinks.json`).
   `EXPO_PUBLIC_SENTRY_DSN` turns on Sentry error reporting (initialised in the root `_layout.jsx`).

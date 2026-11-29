@@ -33,7 +33,7 @@
 - [x] 20. Profile picture — API + mobile + web
 
 ## Phase 4 — Growth
-- [ ] 21. Share previews — server-rendered web loot pages + preview images; mobile Share button; Android App Links
+- [x] 21. Share previews — server-rendered web loot pages + preview images; mobile Share button; Android App Links
 - [ ] 22. Live updates on the website (counters, new loot nearby, redemption flips)
 - [ ] 23. Business analytics — API events + mobile screen + web dashboard page
 - [ ] 24. "New loot near you" alerts — API + mobile push + web push (service worker, VAPID)

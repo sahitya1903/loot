@@ -2,9 +2,45 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { useClaimLoot, useSaveLoot, useShareLoot } from '@/hooks/use-loot'
+import { LIVE_LOOT_STATUSES, isLootEditable } from '@loot/shared/models'
+import { useAuth } from '@/hooks/use-auth'
+import { useClaimLoot, useLoot, useSaveLoot, useShareLoot } from '@/hooks/use-loot'
 import { Bookmark, Send, Sparkles } from 'lucide-react'
 import clsx from 'clsx'
+
+/**
+ * The loot page's actions. The server renders the page without a session, so a signed-in
+ * visitor's own state (saved, claimed, their own loot) is read here in the browser; a signed-out
+ * visitor gets a sign-in link that comes back to this loot.
+ * @param {{ loot: import('@loot/shared').Loot }} props the loot as the server read it
+ */
+export function LootDetailActions({ loot }) {
+  const { isAuthenticated, isInitialized } = useAuth()
+  const mine = useLoot(isAuthenticated ? loot.id : null)
+
+  if (!isInitialized || (isAuthenticated && !mine.data)) return <div className="h-10" aria-hidden />
+  if (!isAuthenticated) {
+    const live = LIVE_LOOT_STATUSES.includes(loot.status)
+    return (
+      <Link
+        href={`/login?redirect=${encodeURIComponent(`/loot/${loot.id}`)}`}
+        className="flex items-center justify-center gap-1.5 rounded-full bg-[var(--accent,_#ff4d6d)] px-4 py-2.5 text-sm font-semibold text-black hover:brightness-110"
+      >
+        <Sparkles size={16} aria-hidden />
+        {live ? 'Sign in to claim' : 'Sign in to find more loot'}
+      </Link>
+    )
+  }
+  const current = mine.data.loot
+  return (
+    <LootActions
+      lootId={current.id}
+      viewer={current.viewer}
+      disabled={!LIVE_LOOT_STATUSES.includes(current.status)}
+      editable={isLootEditable(current)}
+    />
+  )
+}
 
 /**
  * @param {{ lootId: string, viewer?: import('@loot/shared').LootViewerState, disabled?: boolean,

@@ -17,6 +17,29 @@ function googleServicesFile() {
   return fs.existsSync(local) ? './google-services.json' : undefined;
 }
 
+// Android App Links: https links to /loot/… on the website open the app instead of the browser,
+// and Expo Router sends them to app/loot/[id]. Android checks the website's
+// /.well-known/assetlinks.json (ANDROID_CERT_SHA256 in apps/web) before it does. Only for an https
+// website (EXPO_PUBLIC_WEB_URL); without one, loot links open in the browser.
+function appLinkFilters() {
+  const webUrl = process.env.EXPO_PUBLIC_WEB_URL ?? '';
+  if (!webUrl.startsWith('https://')) return [];
+  return [
+    {
+      action: 'VIEW',
+      autoVerify: true,
+      data: [
+        {
+          scheme: 'https',
+          host: new URL(webUrl).hostname,
+          pathPrefix: '/loot/',
+        },
+      ],
+      category: ['BROWSABLE', 'DEFAULT'],
+    },
+  ];
+}
+
 module.exports = ({ config }) => {
   const apiUrl = process.env.EXPO_PUBLIC_API_URL ?? '';
   const devApi = apiUrl === '' || apiUrl.startsWith('http://');
@@ -27,6 +50,7 @@ module.exports = ({ config }) => {
     android: {
       ...config.android,
       ...(servicesFile ? { googleServicesFile: servicesFile } : {}),
+      intentFilters: appLinkFilters(),
     },
     plugins: [
       ...config.plugins,

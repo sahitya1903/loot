@@ -239,10 +239,11 @@ sign up through the Android app or the website (`/pro/setup`).
    | Variable | Value |
    |---|---|
    | `NEXT_PUBLIC_API_URL` | `https://api.<your-domain>` (no trailing slash) |
-   | `NEXT_PUBLIC_APP_URL` | `https://<your-domain>` |
+   | `NEXT_PUBLIC_APP_URL` | `https://<your-domain>` (link previews use it for the preview image's full URL) |
    | `NEXT_PUBLIC_ANDROID_APP_URL` | optional: the Play Store or APK link (adds a download button on business pages) |
    | `NEXT_PUBLIC_SUPPORT_EMAIL` | the contact address shown on `/privacy`, `/terms` and the landing footer |
    | `NEXT_PUBLIC_SENTRY_DSN` | optional; the DSN of a Sentry project for the website |
+   | `ANDROID_CERT_SHA256` | optional until the app is built: its signing key fingerprint, for loot links that open the app (§6, *Open loot links in the app*) |
 
    `NEXT_PUBLIC_` values are baked in at build time: **redeploy after changing one**.
 4. Deploy, then add the domains `<your-domain>` and `www.<your-domain>` under *Settings → Domains*.
@@ -281,7 +282,8 @@ The app is already linked to its Expo project (`extra.eas.projectId` in
    npx eas-cli@latest env:set --name EXPO_PUBLIC_WEB_URL --value https://<your-domain> --environment preview --visibility plaintext
    ```
 
-   `EXPO_PUBLIC_WEB_URL` is the website: the app links to its privacy policy and terms.
+   `EXPO_PUBLIC_WEB_URL` is the website: the app links to its privacy policy and terms, shares
+   loot as links to its loot pages, and opens those links itself (Android App Links, below).
    For error reporting, also set `EXPO_PUBLIC_SENTRY_DSN` the same way (the DSN of a Sentry project
    for the app). Release stack traces stay minified until source map upload is set up (the
    `@sentry/react-native` Expo plugin with `SENTRY_AUTH_TOKEN`).
@@ -306,6 +308,23 @@ The app is already linked to its Expo project (`extra.eas.projectId` in
       *Google Service Account* → *Push Notifications (FCM V1)*. Or use expo.dev → the project →
       *Credentials*.
    4. Build again (below). Push tokens come only from builds made after this step.
+4. **Open loot links in the app** (Android App Links). A build with an `https://` `EXPO_PUBLIC_WEB_URL`
+   asks Android to open `https://<that host>/loot/…` links in the app. Android only does so once the
+   website vouches for the app's signing key:
+   1. After the first EAS build, run `npx eas-cli@latest credentials -p android`, pick the build
+      profile and copy the **SHA256 Fingerprint**. Apps installed from Google Play are re-signed by
+      Google: add the fingerprint from Play Console → *Test and release → App integrity → App
+      signing* as well.
+   2. Set `ANDROID_CERT_SHA256` on Vercel to the fingerprint (several: comma-separated) and redeploy
+      the website.
+   3. Check that `https://<your-domain>/.well-known/assetlinks.json` returns JSON with
+      `app.loot.mobile`, without a redirect. The host must be the one in `EXPO_PUBLIC_WEB_URL`
+      (`<your-domain>` and `www.<your-domain>` count as different hosts).
+   4. Install the build, then check with `adb shell pm get-app-links app.loot.mobile`: the host
+      should say `verified`. Android checks when the app is installed, so reinstall after changing
+      the file.
+
+   Without this, shared links still work; they open the loot page in the browser.
 
 ### Closed beta: an APK you share by link
 
@@ -355,6 +374,9 @@ key is set up.
       an uploaded photo (if R2 is set up). The photo loads from `media.<your-domain>`.
 - [ ] On a second phone: the loot appears under Nearby; claim it; the business redeems the code;
       the hunter's screen flips to *Redeemed* live.
+- [ ] Share that loot from the app to WhatsApp: the message shows a preview card with the photo
+      and offer. Tapping the link on a phone with the app opens the loot in the app; on a computer
+      it opens the loot page, which works without signing in.
 - [ ] On the second phone, follow the business and allow notifications. Publish another loot from
       the first: a push arrives, and tapping it opens the loot.
 - [ ] Add an uptime monitor (e.g. UptimeRobot) on `/ready`, and Atlas alerts for disk and connections.
