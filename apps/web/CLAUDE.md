@@ -85,7 +85,13 @@ Component → hook in src/hooks (useQuery / useMutation)
   visitor's own state in the browser. Signed out, `(main)/layout.jsx` gives it a public header in place of
   the nav (`PUBLIC_PAGES`).
 - `NEXT_PUBLIC_ANDROID_APP_URL` (optional) adds a "Get the Android app" button to the business pages.
-- Nothing is real-time yet; the notifications page polls.
+- Live updates: `hooks/use-realtime.jsx` wraps `createRealtimeClient` from `@loot/shared` (the app's
+  `lib/realtime.jsx` does the same). `(main)/layout.jsx` opens one connection (anonymous on the public loot
+  page; it reconnects when the account changes). `FeedList` watches its cards (`useWatchLoot`), cards and
+  `LootOffer` read pushed status and stock (`useCountersFor`), `LootStats` keeps the loot page's counts live
+  (`useLiveCounters`, polling while disconnected), `NewNearbyBanner` offers "new loot nearby" on Feed and
+  Nearby, and a redemption refreshes Claims. Without the provider the hooks do nothing. The notifications
+  page still polls.
 
 Auth is phone OTP only. `src/lib/auth.js` owns `sendPhoneOtp`, `verifyPhoneOtp`,
 `restoreSession()` (run once by `Providers`) and `signOut()`. Zustand `stores/auth.js` holds

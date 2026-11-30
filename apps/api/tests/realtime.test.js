@@ -1,5 +1,5 @@
-import { MAX_WATCHED_LOOT, REALTIME_EVENTS } from '@loot/shared'
-import { io as connect } from 'socket.io-client'
+import { MAX_WATCHED_LOOT, REALTIME_EVENTS, createRealtimeClient } from '@loot/shared'
+import { io, io as connect } from 'socket.io-client'
 import request from 'supertest'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { ORIGIN, createLoot, north, signIn, signInBusiness, startTestServer } from './helpers.js'
@@ -197,5 +197,74 @@ describe('signed-in sockets', () => {
 
   it('refuses an invalid token instead of silently connecting anonymously', async () => {
     await expect(open('not-a-real-token')).rejects.toThrow('invalid_token')
+  })
+})
+
+// The client both apps use (createRealtimeClient in @loot/shared), against the real server.
+describe('the shared realtime client', () => {
+  /** Resolves when `check(client)` is truthy, re-checking on every change. */
+  function until(client, check, ms = 2000) {
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error(`Timed out after ${ms}ms`)), ms)
+      const test = () => {
+        const value = check(client)
+        if (!value) return
+        clearTimeout(timer)
+        stop()
+        resolve(value)
+      }
+      const stop = client.subscribe(test)
+      test()
+    })
+  }
+
+  it('gets counters, new loot nearby and its own redemptions', async () => {
+    const biz = await signInBusiness(server)
+    const loot = await createLoot(server, biz)
+    const hunter = await signIn(server)
+    let redeemed
+    const redemptionArrived = new Promise((resolve) => (redeemed = resolve))
+    const client = createRealtimeClient({
+      io: (url, options) => {
+        const socket = io(url, { ...options, reconnection: false, forceNew: true })
+        sockets.push(socket)
+        return socket
+      },
+      url: server.url,
+      getToken: async () => hunter.token,
+      onRedemption: (redemption) => redeemed(redemption),
+    })
+    // Watched before connecting: sent once the connection opens.
+    client.watch([loot.id])
+    client.watchArea({ ...ORIGIN, radiusKm: 10 })
+    client.connect()
+    await until(client, (c) => c.getState().connected)
+
+    await request(server.app)
+      .put(`/v1/loot/${loot.id}/save`)
+      .set(...hunter.auth)
+      .expect(200)
+    expect(await until(client, (c) => c.counters(loot.id))).toMatchObject({ saveCount: 1 })
+
+    const other = await signInBusiness(server, { at: north(3) })
+    const fresh = await createLoot(server, other)
+    const [announced] = await until(client, (c) => c.getState().nearbyNew.length && c.getState().nearbyNew)
+    expect(announced.id).toBe(fresh.id)
+
+    const { redemption } = (
+      await request(server.app)
+        .post(`/v1/loot/${loot.id}/claim`)
+        .set(...hunter.auth)
+        .expect(201)
+    ).body
+    await request(server.app)
+      .post('/v1/businesses/me/redemptions')
+      .set(...biz.auth)
+      .send({ code: redemption.code })
+      .expect(200)
+    expect(await redemptionArrived).toMatchObject({ code: redemption.code, status: 'used' })
+
+    client.disconnect()
+    expect(client.getState().connected).toBe(false)
   })
 })

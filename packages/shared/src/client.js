@@ -121,7 +121,11 @@ function refreshTokens() {
   return refreshInFlight
 }
 
-async function validAccessToken() {
+/**
+ * The access token, refreshed first when it's about to expire; null when signed out. For
+ * connections that authenticate outside apiRequest, such as the Socket.io handshake.
+ */
+export async function validAccessToken() {
   const tokens = await getLootClient().tokenStore.get()
   if (!tokens) return null
   if (tokens.accessTokenExpiresAt - EXPIRY_SKEW_MS > Date.now()) return tokens.accessToken

@@ -33,8 +33,9 @@ positioning, forbidden vocabulary, and the account model before working here.
   The root `_layout.jsx` gates signed-in screens with `Stack.Protected` and holds the splash until the
   session and location are loaded.
 - `src/lib/` — `api.js` (client config, SecureStore tokens, API URL), `auth.jsx` (session), `location.jsx`
-  (GPS or a chosen area, persisted), `realtime.jsx` (Socket.io: watched loot, live counters with REST
-  polling fallback, new-loot-nearby, redemption updates), `paging.js` (cursor lists), `errors.js` (API error copy), `push.jsx` (expo-notifications: registers
+  (GPS or a chosen area, persisted), `realtime.jsx` (Socket.io hooks over `createRealtimeClient` from
+  `@loot/shared`, shared with the website: watched loot, live counters with REST polling fallback,
+  new-loot-nearby, redemption updates), `paging.js` (cursor lists), `errors.js` (API error copy), `push.jsx` (expo-notifications: registers
   the push token after sign-in, removes it on sign-out, opens the loot when a push is tapped).
 - Push needs a development or EAS build with `google-services.json` (see `app.config.js` and DEPLOY.md);
   Expo Go can't receive remote pushes on Android. Without it, registration is skipped quietly.

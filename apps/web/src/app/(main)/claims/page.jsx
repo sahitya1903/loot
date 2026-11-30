@@ -8,6 +8,19 @@ import { useAuthStore } from '@/stores/auth'
 import { LootCountdown } from '@/components/loot/LootCountdown'
 import { Ticket } from 'lucide-react'
 
+// A business redeeming a code pushes `redemption:updated`; use-realtime refreshes this list, so
+// "Show at the counter" flips to "Redeemed" while the page is open.
+const STATUS = {
+  issued: { label: 'Show at the counter', className: 'text-white/55' },
+  used: { label: 'Redeemed', className: 'font-semibold text-emerald-400' },
+  expired: { label: 'Code expired', className: 'text-white/40' },
+}
+
+function RedemptionStatus({ status }) {
+  const { label, className } = STATUS[status] ?? STATUS.issued
+  return <span className={`text-[11px] ${className}`}>{label}</span>
+}
+
 export default function ClaimsPage() {
   const profile = useAuthStore((s) => s.profile)
   const q = useQuery({
@@ -48,8 +61,11 @@ export default function ClaimsPage() {
                   <div className="truncate text-sm font-semibold text-white">{it.title}</div>
                   <div className="truncate text-xs text-white/55">{it.businessName}</div>
                   {it.redemption?.code && (
-                    <div className="mt-1 inline-block rounded bg-white/10 px-2 py-0.5 font-mono text-[11px] tracking-wider text-white">
-                      {it.redemption.code}
+                    <div className="mt-1 flex items-center gap-2">
+                      <span className="rounded bg-white/10 px-2 py-0.5 font-mono text-[11px] tracking-wider text-white">
+                        {it.redemption.code}
+                      </span>
+                      <RedemptionStatus status={it.redemption.status} />
                     </div>
                   )}
                 </div>

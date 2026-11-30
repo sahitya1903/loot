@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from 'react'
 import { FeedTabs } from '@/components/feed/FeedTabs'
-import { FeedList } from '@/components/feed/FeedList'
+import { FeedList, NewNearbyBanner } from '@/components/feed/FeedList'
 import { LocationBar, NeedsLocation } from '@/components/feed/LocationBar'
 import { useGeo } from '@/hooks/use-geo'
 import { useFollowingFeed, useFreshFeed, useNearbyFeed, useTrendingFeed } from '@/hooks/use-feeds'
@@ -63,6 +63,9 @@ export default function FeedPage() {
     <div className="space-y-4">
       <FeedTabs active={tab} onChange={setTab} />
       {tab !== 'following' && <LocationBar label={label} radiusKm={radiusKm} />}
+      {(tab === 'nearby' || tab === 'fresh') && (
+        <NewNearbyBanner coords={coords} radiusKm={radiusKm} />
+      )}
       <FeedList
         items={items}
         source={source}

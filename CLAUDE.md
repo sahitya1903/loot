@@ -109,7 +109,8 @@ In use:
   trending job that decays `trendingScore` and moves loot between `active` and `trending`
 - BullMQ `loot-alerts` queue — alert fan-out: follow drops, ending-soon and redemption reminders, written to an
   inbox (`GET /v1/me/alerts`) and pushed through Expo's push service (Android delivery via FCM credentials held by EAS)
-- Socket.io — live loot counters, new-loot-nearby announcements and redemption updates; the event contract is in `@loot/shared` (`realtime.js`)
+- Socket.io — live loot counters, new-loot-nearby announcements and redemption updates; the event contract and the client
+  both apps wrap (`createRealtimeClient`, given socket.io-client's `io`) are in `@loot/shared` (`realtime.js`)
 - WhatsApp Cloud API — phone OTP delivery (the API issues its own JWT sessions)
 - Cloudflare R2 — photo uploads (loot photos, logos, banners; profile pictures for any account): `POST /v1/uploads` signs a PUT URL for one file of a
   stated type and size; clients upload straight to R2 (`uploadPhoto` in `@loot/shared/api`). Without `R2_*` settings,

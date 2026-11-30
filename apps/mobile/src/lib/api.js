@@ -59,8 +59,3 @@ configureLootClient({
   tokenStore,
   onSessionExpired: () => listeners.forEach((listener) => listener()),
 });
-
-/** The current access token, for the Socket.io handshake. */
-export async function currentAccessToken() {
-  return (await tokenStore.get())?.accessToken ?? null;
-}

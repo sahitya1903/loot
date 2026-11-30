@@ -1,6 +1,6 @@
 'use client'
 
-import { FeedList } from '@/components/feed/FeedList'
+import { FeedList, NewNearbyBanner } from '@/components/feed/FeedList'
 import { LocationBar, NeedsLocation } from '@/components/feed/LocationBar'
 import { useGeo } from '@/hooks/use-geo'
 import { useNearbyFeed } from '@/hooks/use-feeds'
@@ -27,6 +27,7 @@ export default function NearbyPage() {
       </header>
 
       <LocationBar label={label} />
+      <NewNearbyBanner coords={coords} radiusKm={radiusKm} />
 
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:px-0">
         <Chip active={!category} onClick={() => setCategory(undefined)}>

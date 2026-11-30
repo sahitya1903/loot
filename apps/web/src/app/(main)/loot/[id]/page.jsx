@@ -12,7 +12,7 @@ import { fetchPublicLoot } from '@/lib/public-loot'
 import { LootCountdown } from '@/components/loot/LootCountdown'
 import { LootMedia } from '@/components/loot/LootMedia'
 import { LootDetailActions } from '@/components/loot/LootActions'
-import { LootOffer } from '@/components/loot/LootCard'
+import { LootOffer, LootStats } from '@/components/loot/LootCard'
 
 // Counters, stock and status change by the minute: always read the loot fresh.
 const FRESH = { cache: 'no-store' }
@@ -104,11 +104,7 @@ export default async function LootPage({ params }) {
         </details>
       )}
 
-      <div className="grid grid-cols-3 gap-2 text-center text-xs text-white/60">
-        <Stat label="Views" value={formatNumber(loot.viewCount)} />
-        <Stat label="Saves" value={formatNumber(loot.saveCount)} />
-        <Stat label="Claims" value={formatNumber(loot.claimCount)} />
-      </div>
+      <LootStats loot={loot} />
 
       <div className="sticky right-0 bottom-20 left-0 z-20">
         <LootDetailActions loot={loot} />
@@ -125,19 +121,4 @@ function previewText(loot) {
     .join(' · ')
   const text = live ? `${offer} — ${loot.description}` : `Ended. ${offer}`
   return text.length > 200 ? `${text.slice(0, 197)}…` : text
-}
-
-function Stat({ label, value }) {
-  return (
-    <div className="rounded-xl bg-white/5 p-3">
-      <div className="text-base font-semibold text-white">{value}</div>
-      <div className="mt-0.5 text-[10px] tracking-wide text-white/45 uppercase">{label}</div>
-    </div>
-  )
-}
-
-function formatNumber(n) {
-  if (n < 1000) return String(n)
-  if (n < 1_000_000) return `${(n / 1000).toFixed(1)}k`
-  return `${(n / 1_000_000).toFixed(1)}M`
 }

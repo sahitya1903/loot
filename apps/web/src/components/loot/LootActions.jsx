@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { LIVE_LOOT_STATUSES, isLootEditable } from '@loot/shared/models'
 import { useAuth } from '@/hooks/use-auth'
 import { useClaimLoot, useLoot, useSaveLoot, useShareLoot } from '@/hooks/use-loot'
+import { useCountersFor } from '@/hooks/use-realtime'
 import { Bookmark, Send, Sparkles } from 'lucide-react'
 import clsx from 'clsx'
 
@@ -17,6 +18,8 @@ import clsx from 'clsx'
 export function LootDetailActions({ loot }) {
   const { isAuthenticated, isInitialized } = useAuth()
   const mine = useLoot(isAuthenticated ? loot.id : null)
+  // The page watches this loot (LootStats): claiming turns off as soon as it ends or sells out.
+  const live = useCountersFor(loot.id)
 
   if (!isInitialized || (isAuthenticated && !mine.data)) return <div className="h-10" aria-hidden />
   if (!isAuthenticated) {
@@ -36,7 +39,10 @@ export function LootDetailActions({ loot }) {
     <LootActions
       lootId={current.id}
       viewer={current.viewer}
-      disabled={!LIVE_LOOT_STATUSES.includes(current.status)}
+      disabled={
+        !LIVE_LOOT_STATUSES.includes(live?.status ?? current.status) ||
+        live?.remainingQuantity === 0
+      }
       editable={isLootEditable(current)}
     />
   )

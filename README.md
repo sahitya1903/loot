@@ -29,6 +29,10 @@ Tapping a push opens the loot. The website lists the same alerts under Notificat
 (`/pro/create`), edit it (`/pro/edit/<id>`), publish or archive it (`/pro/dashboard`), redeem codes
 (`/pro/redeem`), edit the business profile (`/pro/business`) and manage branches (`/pro/branches`).
 
+**Live on both:** the app and the website update stock, claim and save counts and loot status as they
+change, offer "new loot nearby" on the feed, and flip a claimed code to *Redeemed* when the business
+redeems it. Both use one client from `@loot/shared` (`createRealtimeClient`).
+
 **Sharing:** loot links go to the website's loot page, which anyone can open without signing in and which
 shows a preview card in WhatsApp and other apps. The Android app shares them from a loot's Share
 button and, once set up (DEPLOY.md §6), opens them itself.
@@ -186,7 +190,7 @@ pretends the production integration exists.
   count once a day); a job every 5 minutes halves points every 3 hours and moves loot between `active`
   and `trending`. Views don't count.
 - **Live "new loot nearby"** covers geohash cells about 20 km around the viewer; beyond that, loot appears on refresh.
-- **Sockets** keep the identity they connected with after the 15-minute access token expires; they pick up the refreshed token on the next reconnect.
+- **Sockets** keep the identity they connected with after the 15-minute access token expires; on the next reconnect the client refreshes the token first.
 - **Account switching:** a business owner can switch their account type back to personal and claim their own loot.
 - **Local release APKs** (`expo run:android --variant release`) are signed with the debug key and, when
   pointed at an http API, allow cleartext traffic. Builds to share come from EAS (see [DEPLOY.md](DEPLOY.md)).

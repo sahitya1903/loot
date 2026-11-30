@@ -7,10 +7,11 @@ import { LootMeta } from './LootMeta'
 import { LootMedia } from './LootMedia'
 import { LootActions } from './LootActions'
 import { useLootMedia, useTrackLootView } from '@/hooks/use-loot'
+import { useCountersFor, useLiveCounters } from '@/hooks/use-realtime'
 import clsx from 'clsx'
 import { Flame, MapPin } from 'lucide-react'
 import { formatDistance } from '@loot/shared/geo'
-import { formatPrice, stockLabel } from '@loot/shared/models'
+import { LIVE_LOOT_STATUSES, formatPrice, stockLabel } from '@loot/shared/models'
 
 export function LootCard({ item, source }) {
   const cardRef = useRef(null)
@@ -41,7 +42,9 @@ export function LootCard({ item, source }) {
     return () => obs.disconnect()
   }, [item.id, source, trackView])
 
-  const isTrending = item.status === 'trending' || item.trendingScore > 1.5
+  // Pushed while FeedList watches this card: the status can move on (trending, sold out, ended).
+  const status = useCountersFor(item.id)?.status ?? item.status
+  const isTrending = status === 'trending' || item.trendingScore > 1.5
 
   return (
     <article
@@ -88,7 +91,11 @@ export function LootCard({ item, source }) {
 
         <LootMeta item={item} />
 
-        <LootActions lootId={item.id} viewer={item.viewer} disabled={item.status === 'expired'} />
+        <LootActions
+          lootId={item.id}
+          viewer={item.viewer}
+          disabled={!LIVE_LOOT_STATUSES.includes(status)}
+        />
       </div>
     </article>
   )
@@ -116,12 +123,13 @@ export function LootCardSkeleton({ className }) {
 
 /** Offer text, price (original struck through) and stock left. Renders nothing when there's none. */
 export function LootOffer({ loot }) {
+  const remaining = useCountersFor(loot.id)?.remainingQuantity ?? loot.remainingQuantity
   const price = formatPrice(loot.offerPrice, loot.currency)
   const original =
     loot.originalPrice != null && loot.originalPrice !== loot.offerPrice
       ? formatPrice(loot.originalPrice, loot.currency)
       : null
-  const stock = stockLabel(loot.remainingQuantity)
+  const stock = stockLabel(remaining)
   if (!loot.offerText && !price && !stock) return null
 
   return (
@@ -135,7 +143,7 @@ export function LootOffer({ loot }) {
         <span
           className={clsx(
             'ml-auto text-xs',
-            loot.remainingQuantity <= 5 ? 'text-[var(--urgency-amber,_#f5b300)]' : 'text-white/55'
+            remaining <= 5 ? 'text-[var(--urgency-amber,_#f5b300)]' : 'text-white/55'
           )}
         >
           {stock}
@@ -143,4 +151,35 @@ export function LootOffer({ loot }) {
       )}
     </div>
   )
+}
+
+/**
+ * Views, saves and claims on the loot page. Saves and claims stay live: pushed while connected,
+ * polled while not.
+ * @param {{ loot: import('@loot/shared').Loot }} props
+ */
+export function LootStats({ loot }) {
+  const live = useLiveCounters(loot.id)
+  return (
+    <div className="grid grid-cols-3 gap-2 text-center text-xs text-white/60">
+      <Stat label="Views" value={formatCount(loot.viewCount)} />
+      <Stat label="Saves" value={formatCount(live?.saveCount ?? loot.saveCount)} />
+      <Stat label="Claims" value={formatCount(live?.claimCount ?? loot.claimCount)} />
+    </div>
+  )
+}
+
+function Stat({ label, value }) {
+  return (
+    <div className="rounded-xl bg-white/5 p-3">
+      <div className="text-base font-semibold text-white">{value}</div>
+      <div className="mt-0.5 text-[10px] tracking-wide text-white/45 uppercase">{label}</div>
+    </div>
+  )
+}
+
+function formatCount(n) {
+  if (n < 1000) return String(n)
+  if (n < 1_000_000) return `${(n / 1000).toFixed(1)}k`
+  return `${(n / 1_000_000).toFixed(1)}M`
 }
