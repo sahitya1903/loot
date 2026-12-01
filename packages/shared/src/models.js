@@ -173,6 +173,46 @@ export function isLootEditable(loot, now = Date.now()) {
 }
 
 /** A live loot switches to `expiring` this long before expiryAt. */
+/** Periods the analytics screens offer, in days. */
+export const ANALYTICS_RANGES = [7, 30, 90]
+
+/** Analytics days are calendar days here unless the client sends its own time zone. */
+export const DEFAULT_TIME_ZONE = 'Asia/Kolkata'
+
+/** "12%" (claims per view, redemptions per claim…), or null when there's nothing to divide by. */
+export function ratePercent(part, whole) {
+  if (!whole) return null
+  const rate = (part / whole) * 100
+  return `${rate >= 10 ? Math.round(rate) : Number(rate.toFixed(1))}%`
+}
+
+/** 940, "1.2K", "12K", "3.4M": counts on tiles and axes. */
+export function compactNumber(n) {
+  if (n < 1000) return String(n)
+  const short = (value, unit) => `${value < 10 ? Number(value.toFixed(1)) : Math.round(value)}${unit}`
+  // 999,999 would round to "1000K".
+  return Math.round(n / 1000) < 1000 ? short(n / 1000, 'K') : short(n / 1_000_000, 'M')
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+/** "2026-12-03" (an analytics day) → "3 Dec". */
+export function dayLabel(date) {
+  const [, month, day] = date.split('-').map(Number)
+  return `${day} ${MONTHS[month - 1]}`
+}
+
+/**
+ * Clean y-axis ticks from 0 for counts up to `max`: `count` equal whole-number steps of 1, 2, 2.5
+ * or 5 × 10ⁿ (0, 25, 50, 75, 100). The last tick is the top of the axis.
+ */
+export function axisTicks(max, count = 4) {
+  const rough = Math.max(1, max / count)
+  const power = 10 ** Math.floor(Math.log10(rough))
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * power).find((s) => Number.isInteger(s) && s >= rough)
+  return Array.from({ length: count + 1 }, (_, i) => i * step)
+}
+
 export const ENDING_SOON_MS = 2 * 3600_000
 
 /**
@@ -261,6 +301,29 @@ export const ENDING_SOON_MS = 2 * 3600_000
  * @property {number} saveCount
  * @property {number} trendingScore
  * @property {LootViewerState} [viewer]
+ */
+
+/**
+ * Engagement counts for one period (analytics). `saves` counts saves still standing.
+ * @typedef {object} EngagementCounts
+ * @property {number} views
+ * @property {number} saves
+ * @property {number} claims
+ * @property {number} redemptions
+ * @property {number} shares
+ */
+
+/**
+ * A business's analytics for the last `days` calendar days in `timeZone` (today so far included).
+ * @typedef {object} BusinessAnalytics
+ * @property {number} days
+ * @property {string} timeZone
+ * @property {EngagementCounts} totals the sum of `daily`
+ * @property {Array<EngagementCounts & { date: string }>} daily oldest first; `date` is YYYY-MM-DD
+ * @property {Array<EngagementCounts & { lootId: string, title: string, status: string }>} topLoot
+ *   the most claimed loot in the period (then most viewed), at most 5
+ * @property {EngagementCounts & { liveLoot: number }} lifetime every loot's own counters, from
+ *   before daily tracking started too
  */
 
 /**

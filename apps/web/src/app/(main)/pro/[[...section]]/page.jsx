@@ -1,6 +1,6 @@
 'use client'
 
-// Every /pro/* route that isn't built on the web yet (analytics).
+// Every /pro/* route that isn't built on the web yet (Pro plans).
 // Without a business it sends people to /pro/setup; a business owner is told it's coming.
 // A real route under pro/ (e.g. pro/dashboard/page.jsx) takes precedence over this one.
 
@@ -10,7 +10,7 @@ import { Building2 } from 'lucide-react'
 import { useAuthStore } from '@/stores/auth'
 
 const TITLES = {
-  analytics: 'Analytics',
+  subscription: 'Pro plans',
 }
 
 const ANDROID_APP_URL = process.env.NEXT_PUBLIC_ANDROID_APP_URL

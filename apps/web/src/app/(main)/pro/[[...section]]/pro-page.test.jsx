@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 
-vi.mock('next/navigation', () => ({ useParams: () => ({ section: ['analytics'] }) }))
+vi.mock('next/navigation', () => ({ useParams: () => ({ section: ['subscription'] }) }))
 
 import { useAuthStore } from '@/stores/auth'
 import ProPage from './page'
@@ -14,7 +14,7 @@ describe('ProPage', () => {
   it('sends an account without a business to set one up', () => {
     signInAs({ userId: 'u1', accountType: 'personal', businessId: null })
     render(<ProPage />)
-    expect(screen.getByRole('heading', { name: 'Analytics' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Pro plans' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Set up your business' })).toHaveAttribute(
       'href',
       '/pro/setup'

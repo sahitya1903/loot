@@ -17,6 +17,7 @@ import { parseObjectId } from '../../lib/ids.js'
 import { getAuth } from '../../middleware/auth.js'
 import { rateLimit } from '../../middleware/rateLimit.js'
 import { validateBody, validateQuery } from '../../middleware/validate.js'
+import { recordActivity } from '../analytics/activity.model.js'
 import { Business } from '../businesses/business.model.js'
 import { liveStatusFor } from './lifecycle.js'
 import { loadViewerStates, toFeedItems } from './loot.hydrate.js'
@@ -221,7 +222,12 @@ export function createLootRouter({ guards, redis, lifecycle, realtime, alerts, l
   // Engagement counters. Fire-and-forget from the client; never fail the UI.
   router.post('/:lootId/views', guards.optionalAuth, validateBody(ViewBody), async (req, res) => {
     const lootId = parseObjectId(req.params.lootId, lootNotFound)
-    await Loot.updateOne({ _id: lootId, ...liveLootFilter() }, { $inc: { viewCount: 1 } })
+    const loot = await Loot.findOneAndUpdate(
+      { _id: lootId, ...liveLootFilter() },
+      { $inc: { viewCount: 1 } },
+      { projection: { businessId: 1 } },
+    )
+    if (loot) await recordActivity(loot, 'views')
     res.status(204).end()
   })
 
@@ -242,11 +248,13 @@ export function createLootRouter({ guards, redis, lifecycle, realtime, alerts, l
         SHARE_POINTS_WINDOW_SECONDS,
         'NX',
       )
-      const { matchedCount } = await Loot.updateOne(
+      const loot = await Loot.findOneAndUpdate(
         { _id: lootId, status: { $ne: 'draft' } },
         { $inc: { shareCount: 1, ...(firstShare ? { trendingScore: TRENDING_POINTS.share } : {}) } },
+        { projection: { businessId: 1 } },
       )
-      if (!matchedCount) throw lootNotFound()
+      if (!loot) throw lootNotFound()
+      await recordActivity(loot, 'shares')
       res.status(204).end()
     },
   )

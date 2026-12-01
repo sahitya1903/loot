@@ -96,6 +96,7 @@ export default function ProfilePage() {
             <ProfileLink href="/pro/dashboard" label="My loot" />
             <ProfileLink href="/pro/business" label="Business profile" />
             <ProfileLink href="/pro/branches" label="Branches" />
+            <ProfileLink href="/pro/analytics" label="Analytics" />
           </>
         ) : (
           <ProfileLink href="/pro/setup" label="Set up a business account" accent />

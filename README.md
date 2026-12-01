@@ -10,7 +10,7 @@ nearby find them in an urgency-driven feed. Product rules live in [CLAUDE.md](CL
 | 0 — Foundations | `apps/api` scaffold, phone OTP → JWT auth, shared REST client, web sign-in | ✅ Done |
 | 1 — Core API | Profiles, businesses + branches, loot CRUD, Nearby, Fresh, Following and Trending feeds, save/claim/redemption, lifecycle and trending jobs, real-time, alerts + push | ✅ Mostly done |
 | 2 — Clients | Android MVP on the API; web is wired to the client | ✅ Android MVP done |
-| 3 — Business & money | Razorpay boosts + pro subscriptions, analytics, moderation | Not started |
+| 3 — Business & money | Analytics; Razorpay boosts + pro subscriptions, moderation | Analytics done |
 | 4 — Launch | CI, deploy | CI added; deploy guide in [DEPLOY.md](DEPLOY.md), nothing deployed yet |
 
 **What works today (Android MVP):** sign in with a phone OTP; see live loot near you (GPS or a chosen
@@ -37,7 +37,13 @@ redeems it. Both use one client from `@loot/shared` (`createRealtimeClient`).
 shows a preview card in WhatsApp and other apps. The Android app shares them from a loot's Share
 button and, once set up (DEPLOY.md §6), opens them itself.
 
-**Not built yet:** video, photo moderation, "new loot near you" pushes, map view, analytics, payments. The checklist is in
+**Analytics:** businesses see views, saves, claims, redemptions and shares for the last 7, 30 or 90 days
+(per day in their time zone, with claim and redemption rates and their top loot) on the app's My loot tab
+and at `/pro/analytics`. Saves, claims and redemptions come from their own records; views and shares are
+also counted per loot per hour (`loot_activity`, kept about 13 months), so their history starts with this
+release.
+
+**Not built yet:** video, photo moderation, "new loot near you" pushes, map view, payments. The checklist is in
 [.claude/tasks/backend-rewrite/TODO.md](.claude/tasks/backend-rewrite/TODO.md).
 
 ## Repo

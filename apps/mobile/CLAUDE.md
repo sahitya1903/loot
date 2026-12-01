@@ -41,6 +41,8 @@ positioning, forbidden vocabulary, and the account model before working here.
   Expo Go can't receive remote pushes on Android. Without it, registration is skipped quietly.
 - `src/components/` — shared UI (`ui.jsx`, `LootCard`, `Countdown`, `RedemptionCard`, `LootList`, `LootForm` for
   new and edited loot, `BranchFields` for onboarding and Branches); theme tokens in `src/theme.js`.
+- `app/business/analytics.jsx` (opened from My loot): 7/30/90-day totals and rates, one metric per day as
+  columns (tap one for its number), a "See the numbers" table and the top loot, from `getBusinessAnalytics`.
 - Validate forms with the zod schemas from `@loot/shared` (the API parses with the same ones).
 - The Redeem tab scans claim QR codes with `expo-camera` (`codeFromQrPayload` from `@loot/shared` reads them); the
   camera closes when the tab loses focus. The plugin in `app.json` turns off Android audio recording.

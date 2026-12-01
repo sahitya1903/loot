@@ -5,7 +5,9 @@
 import { z } from 'zod'
 import {
   ACCOUNT_TYPES,
+  ANALYTICS_RANGES,
   BUSINESS_CATEGORIES,
+  DEFAULT_TIME_ZONE,
   FEED_SOURCES,
   LOOT_CATEGORIES,
   LOOT_TYPES,
@@ -369,6 +371,29 @@ export function checkBranchForm(form) {
 // ---------------------------------------------------------------- feeds & lists
 
 const limit = (max, fallback) => z.coerce.number().int().min(1).max(max).default(fallback)
+
+/** True for an IANA time zone this runtime knows, e.g. "Asia/Kolkata". */
+function isTimeZone(value) {
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: value })
+    return true
+  } catch {
+    return false
+  }
+}
+
+export const AnalyticsQuery = z.object({
+  days: z.coerce
+    .number()
+    .int()
+    .refine((days) => ANALYTICS_RANGES.includes(days), `Must be one of ${ANALYTICS_RANGES.join(', ')}`)
+    .default(7),
+  timeZone: z
+    .string()
+    .max(64)
+    .refine(isTimeZone, 'Must be a time zone such as Asia/Kolkata')
+    .default(DEFAULT_TIME_ZONE),
+})
 
 export const PageQuery = z.object({
   cursor: z.string().max(200).optional(),

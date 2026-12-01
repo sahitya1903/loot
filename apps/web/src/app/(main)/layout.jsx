@@ -9,16 +9,22 @@ import { useScrollReveal } from '@/hooks/use-scroll-reveal'
 import { Sidebar, SidebarProvider, MobileHeader } from '@/components/layout/sidebar'
 import { BottomNav } from '@/components/layout/bottom-nav'
 
+// The signed-in pages are dark only (their text is light whatever the site theme), so the shell
+// takes the dark palette even when the landing page and sign-in are in light mode.
+const DARK = 'dark [color-scheme:dark]'
+
 function LoadingScreen() {
   return (
-    <div className="app-page flex min-h-screen items-center justify-center bg-[var(--bg,_#0c0c0e)]">
-      <div className="flex flex-col items-center">
-        <div className="relative flex h-[80px] w-[80px] animate-pulse items-center justify-center">
-          <span className="bg-gradient-to-br from-[var(--accent,_#ff4d6d)] to-[var(--accent-2,_#c4ff3b)] bg-clip-text text-3xl font-black tracking-tight text-transparent">
-            Loot
-          </span>
+    <div className={DARK}>
+      <div className="app-page flex min-h-screen items-center justify-center bg-[var(--bg,_#0c0c0e)]">
+        <div className="flex flex-col items-center">
+          <div className="relative flex h-[80px] w-[80px] animate-pulse items-center justify-center">
+            <span className="bg-gradient-to-br from-[var(--accent,_#ff4d6d)] to-[var(--accent-2,_#c4ff3b)] bg-clip-text text-3xl font-black tracking-tight text-transparent">
+              Loot
+            </span>
+          </div>
+          <p className="mt-4 text-sm text-white/55">Loading…</p>
         </div>
-        <p className="mt-4 text-sm text-white/55">Loading…</p>
       </div>
     </div>
   )
@@ -85,27 +91,29 @@ function AuthGuard({ children }) {
   return (
     <RealtimeProvider enabled={isInitialized} userId={profile?.userId}>
       <SidebarProvider>
-        <div className="app-page flex min-h-[100dvh] items-start">
-          {/* Desktop Sidebar — sticky, scrolls with page */}
-          {nav && <Sidebar />}
+        <div className={DARK}>
+          <div className="app-page flex min-h-[100dvh] items-start">
+            {/* Desktop Sidebar — sticky, scrolls with page */}
+            {nav && <Sidebar />}
 
-          {/* Main Content Area */}
-          <div className="flex min-w-0 flex-1 flex-col">
-            {/* Mobile Header */}
-            {nav ? (
-              <MobileHeader />
-            ) : (
-              <PublicHeader pathname={pathname} showSignIn={isInitialized} />
-            )}
+            {/* Main Content Area */}
+            <div className="flex min-w-0 flex-1 flex-col">
+              {/* Mobile Header */}
+              {nav ? (
+                <MobileHeader />
+              ) : (
+                <PublicHeader pathname={pathname} showSignIn={isInitialized} />
+              )}
 
-            {/* Page Content — scrolls with the document */}
-            <main id="main-content" className="flex-1" role="main">
-              <div className="mx-auto w-full max-w-7xl p-4 pb-28 lg:p-6 lg:pb-10">{children}</div>
-            </main>
+              {/* Page Content — scrolls with the document */}
+              <main id="main-content" className="flex-1" role="main">
+                <div className="mx-auto w-full max-w-7xl p-4 pb-28 lg:p-6 lg:pb-10">{children}</div>
+              </main>
+            </div>
+
+            {/* Bottom Navigation (mobile/tablet only) */}
+            {nav && <BottomNav />}
           </div>
-
-          {/* Bottom Navigation (mobile/tablet only) */}
-          {nav && <BottomNav />}
         </div>
       </SidebarProvider>
     </RealtimeProvider>

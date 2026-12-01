@@ -11,6 +11,7 @@ import { createAlertsRouter } from './modules/alerts/alerts.routes.js'
 import { createAuthRouter } from './modules/auth/auth.routes.js'
 import { createAuthService } from './modules/auth/auth.service.js'
 import { createTokenService } from './modules/auth/tokens.js'
+import { createAnalyticsRouter } from './modules/analytics/analytics.routes.js'
 import { createBusinessesRouter } from './modules/businesses/businesses.routes.js'
 import { createEngagementRouter } from './modules/engagement/engagement.routes.js'
 import { createFeedRouter } from './modules/feed/feed.routes.js'
@@ -96,6 +97,7 @@ export function createApp({
   v1.use('/', createAlertsRouter(guards))
   v1.use('/', createEngagementRouter({ guards, redis, realtime }))
   v1.use('/businesses', createBusinessLootRouter({ guards }))
+  v1.use('/businesses', createAnalyticsRouter({ guards }))
   v1.use('/businesses', createBusinessesRouter(guards))
   v1.use('/loot', createLootRouter({ guards, redis, lifecycle, realtime, alerts, logger }))
   v1.use('/feed', createFeedRouter({ guards }))

@@ -149,7 +149,7 @@ describe('live updates on the website', () => {
       })
     )
     expect(screen.getByText('8')).toBeInTheDocument()
-    expect(screen.getByText('1.5k')).toBeInTheDocument()
+    expect(screen.getByText('1.5K')).toBeInTheDocument()
   })
 
   it('flips a claim to Redeemed when the business redeems it', async () => {

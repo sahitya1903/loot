@@ -23,6 +23,9 @@ const claimSchema = new Schema(
 claimSchema.index({ userId: 1, lootId: 1 }, { unique: true })
 // "Claims" tab, newest first.
 claimSchema.index({ userId: 1, _id: -1 })
+// Business analytics: claims and redemptions per day.
+claimSchema.index({ businessId: 1, createdAt: 1 })
+claimSchema.index({ businessId: 1, usedAt: 1 }, { partialFilterExpression: { status: 'used' } })
 
 export const Claim = model('Claim', claimSchema)
 

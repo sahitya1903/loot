@@ -78,6 +78,10 @@ function RootNavigator() {
             name="business/branches"
             options={{ title: 'Branches' }}
           />
+          <Stack.Screen
+            name="business/analytics"
+            options={{ title: 'Analytics' }}
+          />
         </Stack.Protected>
         <Stack.Protected guard={!signedIn}>
           <Stack.Screen name="sign-in" options={{ headerShown: false }} />

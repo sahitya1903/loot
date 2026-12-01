@@ -40,7 +40,6 @@ export const queryKeys = {
   loot: {
     detail: (id) => ['loot', id],
     media: (id) => ['loot', id, 'media'],
-    analytics: (id) => ['loot', id, 'analytics'],
     redemption: (id) => ['loot', id, 'redemption'],
     counters: (id) => ['loot', id, 'counters'],
   },
@@ -48,7 +47,7 @@ export const queryKeys = {
     mine: () => ['business', 'me'],
     detail: (id) => ['business', id],
     loots: (id, status) => ['business', id, 'loots', status ?? 'all_active'],
-    analytics: (id) => ['business', id, 'analytics'],
+    analytics: (days, timeZone) => ['business', 'me', 'analytics', days, timeZone],
   },
   user: {
     me: () => ['user', 'me'],
@@ -281,6 +280,15 @@ export function onboardBusiness(req) {
  */
 export function getMyBusiness() {
   return apiRequest('GET', '/v1/businesses/me')
+}
+
+/**
+ * The signed-in business's engagement over the last `days` calendar days in `timeZone`.
+ * @param {{ days?: number, timeZone?: string }} [query] days: one of ANALYTICS_RANGES (default 7)
+ * @returns {Promise<{ analytics: import('./models.js').BusinessAnalytics }>}
+ */
+export function getBusinessAnalytics({ days, timeZone } = {}) {
+  return apiRequest('GET', '/v1/businesses/me/analytics', { query: { days, timeZone } })
 }
 
 export function updateBusiness(req) {

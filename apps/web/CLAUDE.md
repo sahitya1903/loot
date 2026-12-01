@@ -59,7 +59,8 @@ src/app/
 │   ├── pro/redeem/          # Redeem a customer's code by typing it
 │   ├── pro/business/        # Edit the business profile (name, category, about, logo, banner)
 │   ├── pro/branches/        # Add and remove branches (not edited in place: live loot keeps its location)
-│   └── pro/[[...section]]/  # Analytics until built: setup link, or "coming soon"
+│   ├── pro/analytics/       # Analytics: 7/30/90-day totals and rates, one metric per day, top loot
+│   └── pro/[[...section]]/  # Pro plans until built: setup link, or "coming soon"
 └── api/health/              # Health check
 ```
 
@@ -103,7 +104,10 @@ the radius. Pages show `NeedsLocation` (`components/feed/LocationBar.jsx`) when 
 The business pages share their inputs, chips, buttons, photo upload (`PhotoUpload`, also used for the profile
 picture on `profile/edit`) and set-up prompt from `components/pro/form.jsx`;
 setup and Branches share `components/pro/BranchFields.jsx`; create and edit share `components/pro/LootForm.jsx`, which checks and builds the body with `checkLootForm`
-from `@loot/shared` (the app's `LootForm` uses the same function).
+from `@loot/shared` (the app's `LootForm` uses the same function). Analytics charts are hand-built (no chart
+library): one series in coral `#ff4d6d` (a little deeper than `var(--accent)`, which is too light for a data mark
+on the card surface), clean ticks from `axisTicks`, a tooltip on hover and focus, and a
+"See the numbers" table.
 
 ## Account types
 
@@ -120,3 +124,7 @@ The API enforces account type (`403 account_type_required`); UI hiding is only c
 - Every loot card shows urgency: countdown chip, "ending soon" pulse, claim count.
   Tiers come from `@loot/shared/ranking` (`urgencyTier`, `countdown`).
 - Dark-first, high contrast, vertical scroll. No calendar/agenda/table aesthetics.
+- The signed-in pages are dark only: `(main)/layout.jsx` wraps them in a `dark` class, so they stay dark when
+  the site theme is light. The theme toggle is only on the landing page and sign-in. The accent is the coral
+  `--accent` in the Loot tokens at the top of `globals.css`. The legacy palette below them is for unmigrated
+  components and must not redefine a Loot token.

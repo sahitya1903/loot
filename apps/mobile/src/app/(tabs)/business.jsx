@@ -63,11 +63,20 @@ export default function MyLoot() {
 
   const header = (
     <View style={styles.header}>
-      <Button
-        title="+ New loot"
-        variant="pro"
-        onPress={() => router.push('/business/new-loot')}
-      />
+      <View style={styles.actions}>
+        <Button
+          title="+ New loot"
+          variant="pro"
+          onPress={() => router.push('/business/new-loot')}
+          style={styles.action}
+        />
+        <Button
+          title="Analytics"
+          variant="secondary"
+          onPress={() => router.push('/business/analytics')}
+          style={styles.action}
+        />
+      </View>
       <View style={styles.filters}>
         {FILTERS.map((f) => (
           <Chip

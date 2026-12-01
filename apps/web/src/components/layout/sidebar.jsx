@@ -24,7 +24,6 @@ import { cn } from '@/lib/utils'
 import { useAuth } from '@/hooks/use-auth'
 import { signOut } from '@/lib/auth'
 import { Avatar } from '@/components/ui/avatar'
-import { ThemeToggle } from '@/components/ui/theme-toggle'
 
 // Sidebar context for collapse state
 const SidebarContext = createContext(undefined)
@@ -266,8 +265,6 @@ export function Sidebar() {
 
           {/* Actions */}
           <div className={cn('flex gap-2', isCollapsed ? 'flex-col items-center' : 'flex-row')}>
-            <ThemeToggle />
-
             {!isCollapsed && (
               <>
                 <Link
@@ -348,8 +345,6 @@ export function MobileHeader() {
         </div>
         <span className="font-playfair text-[18px] font-bold text-[var(--ink)]">Loot</span>
       </Link>
-
-      <ThemeToggle />
     </header>
   )
 }

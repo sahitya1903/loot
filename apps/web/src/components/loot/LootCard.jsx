@@ -11,7 +11,7 @@ import { useCountersFor, useLiveCounters } from '@/hooks/use-realtime'
 import clsx from 'clsx'
 import { Flame, MapPin } from 'lucide-react'
 import { formatDistance } from '@loot/shared/geo'
-import { LIVE_LOOT_STATUSES, formatPrice, stockLabel } from '@loot/shared/models'
+import { LIVE_LOOT_STATUSES, compactNumber, formatPrice, stockLabel } from '@loot/shared/models'
 
 export function LootCard({ item, source }) {
   const cardRef = useRef(null)
@@ -162,9 +162,9 @@ export function LootStats({ loot }) {
   const live = useLiveCounters(loot.id)
   return (
     <div className="grid grid-cols-3 gap-2 text-center text-xs text-white/60">
-      <Stat label="Views" value={formatCount(loot.viewCount)} />
-      <Stat label="Saves" value={formatCount(live?.saveCount ?? loot.saveCount)} />
-      <Stat label="Claims" value={formatCount(live?.claimCount ?? loot.claimCount)} />
+      <Stat label="Views" value={compactNumber(loot.viewCount)} />
+      <Stat label="Saves" value={compactNumber(live?.saveCount ?? loot.saveCount)} />
+      <Stat label="Claims" value={compactNumber(live?.claimCount ?? loot.claimCount)} />
     </div>
   )
 }
@@ -176,10 +176,4 @@ function Stat({ label, value }) {
       <div className="mt-0.5 text-[10px] tracking-wide text-white/45 uppercase">{label}</div>
     </div>
   )
-}
-
-function formatCount(n) {
-  if (n < 1000) return String(n)
-  if (n < 1_000_000) return `${(n / 1000).toFixed(1)}k`
-  return `${(n / 1_000_000).toFixed(1)}M`
 }

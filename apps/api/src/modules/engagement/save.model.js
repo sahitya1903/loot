@@ -11,5 +11,7 @@ const saveSchema = new Schema(
 saveSchema.index({ userId: 1, lootId: 1 }, { unique: true })
 // "Saved" tab, newest first.
 saveSchema.index({ userId: 1, _id: -1 })
+// Business analytics: saves of a business's loot per day.
+saveSchema.index({ lootId: 1, createdAt: 1 })
 
 export const Save = model('Save', saveSchema)
