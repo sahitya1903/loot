@@ -23,7 +23,5 @@ its API, mobile and web parts; a step is done only when all its parts are done.
   plus a typed address, with latitude/longitude editable (map pin picker later with the map view).
 - **Web QR redeem** is optional: typing the code stays the main path on a laptop; a webcam
   scanner (BarcodeDetector or a small library) can come later.
-- **Web push** is not Expo: it needs a service worker, VAPID keys and a second sender beside
-  `expoPush.js` in the alerts fan-out. Scheduled with the "new loot near you" work.
 - **Web area picker**: mobile falls back to preset areas when location is denied; the web has
   no fallback yet. Move `PRESET_AREAS` into `@loot/shared` and use it in both.

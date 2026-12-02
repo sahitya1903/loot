@@ -29,7 +29,8 @@ positioning, forbidden vocabulary, and the account model before working here.
   Feed/Saved/Claims/Profile, business accounts Feed/My loot/Redeem/Profile (`href: null` hides the rest).
   The Feed tab (`index.jsx`) switches between Nearby, Trending and Following (Following is hidden for
   business accounts, which can't follow). Hunters follow a business from the loot screen.
-  `alerts.jsx` is the alerts inbox, opened from the bell (`components/AlertsBell.jsx`) in the Feed header.
+  `alerts.jsx` is the alerts inbox, opened from the bell (`components/AlertsBell.jsx`) in the Feed header; for
+  personal accounts it starts with the *New loot near you* setting (the feed's location, 1/2/5 km).
   The root `_layout.jsx` gates signed-in screens with `Stack.Protected` and holds the splash until the
   session and location are loaded.
 - `src/lib/` — `api.js` (client config, SecureStore tokens, API URL), `auth.jsx` (session), `location.jsx`

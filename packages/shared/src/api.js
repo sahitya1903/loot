@@ -374,15 +374,30 @@ export function markAllAlertsRead() {
 }
 
 /**
- * Sends this device's Expo push token. Call after every sign-in; registering again is harmless,
+ * Sends this device's push token: the app's Expo token, or a browser's push subscription (its
+ * endpoint as `token`, plus its `keys`). Call after every sign-in; registering again is harmless,
  * and a token that belonged to another account moves to this one.
- * @param {{ token: string, platform: 'android' | 'ios' }} req
+ * @param {{ token: string, platform: 'android' | 'ios' | 'web', keys?: { p256dh: string, auth: string } }} req
  */
-export function registerPushToken({ token, platform }) {
-  return apiRequest('POST', '/v1/me/push-tokens', { body: { token, platform } })
+export function registerPushToken({ token, platform, keys }) {
+  return apiRequest('POST', '/v1/me/push-tokens', { body: keys ? { token, platform, keys } : { token, platform } })
 }
 
 /** Stops pushes to this device. Call before signing out. */
 export function unregisterPushToken({ token }) {
   return apiRequest('DELETE', '/v1/me/push-tokens', { body: { token } })
+}
+
+/**
+ * Turns on "new loot near you" alerts for an area, or moves it (personal accounts).
+ * @param {{ latitude: number, longitude: number, radiusKm: number }} area radiusKm from NEARBY_ALERT_RADII_KM
+ * @returns {Promise<{ user: import('./models.js').AppUser }>}
+ */
+export function setNearbyAlerts({ latitude, longitude, radiusKm }) {
+  return apiRequest('PUT', '/v1/me/nearby-alerts', { body: { latitude, longitude, radiusKm } })
+}
+
+/** @returns {Promise<{ user: import('./models.js').AppUser }>} */
+export function turnOffNearbyAlerts() {
+  return apiRequest('DELETE', '/v1/me/nearby-alerts')
 }

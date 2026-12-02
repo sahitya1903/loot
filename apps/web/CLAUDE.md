@@ -93,6 +93,13 @@ Component → hook in src/hooks (useQuery / useMutation)
   (`useLiveCounters`, polling while disconnected), `NewNearbyBanner` offers "new loot nearby" on Feed and
   Nearby, and a redemption refreshes Claims. Without the provider the hooks do nothing. The notifications
   page still polls.
+- Notifications: the page lists the alerts inbox and, for personal accounts, two settings: _New loot near you_
+  (`setNearbyAlerts` with the feed's location from `use-geo`; moved only when the user asks) and
+  _Notifications in this browser_. Browser push is `src/lib/web-push.js` plus the service worker
+  `public/sw.js` (served uncached by `next.config.js`): it subscribes with `NEXT_PUBLIC_VAPID_PUBLIC_KEY` and
+  registers the subscription as a push token (`platform: 'web'`). `(main)/layout.jsx` sends it again after
+  each sign-in when notifications are already allowed; `signOut` removes it first. Without the key the
+  setting is hidden.
 
 Auth is phone OTP only. `src/lib/auth.js` owns `sendPhoneOtp`, `verifyPhoneOtp`,
 `restoreSession()` (run once by `Providers`) and `signOut()`. Zustand `stores/auth.js` holds

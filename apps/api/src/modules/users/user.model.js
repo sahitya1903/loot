@@ -1,4 +1,5 @@
 import { Schema, model } from 'mongoose'
+import { fromPoint, pointSchema } from '../../lib/geo.js'
 
 export const ACCOUNT_TYPES = ['personal', 'professional']
 
@@ -20,9 +21,17 @@ const userSchema = new Schema(
 
     serviceCity: { type: String },
     interests: { type: [String], default: [] },
+
+    // "New loot near you": the area the user chose (PUT /v1/me/nearby-alerts). Unset means off.
+    nearbyAlerts: {
+      type: new Schema({ location: { type: pointSchema, required: true }, radiusKm: Number }, { _id: false }),
+    },
   },
   { collection: 'users', timestamps: true },
 )
+// Who is near a new loot. 2dsphere indexes skip documents without the field, so it only holds
+// users who turned the alerts on.
+userSchema.index({ 'nearbyAlerts.location': '2dsphere' })
 
 export const User = model('User', userSchema)
 
@@ -42,6 +51,9 @@ export function toPublicUser(user) {
     claimsCount: user.claimsCount,
     serviceCity: user.serviceCity ?? null,
     interests: user.interests,
+    nearbyAlerts: user.nearbyAlerts?.location
+      ? { ...fromPoint(user.nearbyAlerts.location), radiusKm: user.nearbyAlerts.radiusKm }
+      : null,
     createdAt: user.createdAt.toISOString(),
     updatedAt: user.updatedAt.toISOString(),
   }

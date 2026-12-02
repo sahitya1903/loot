@@ -1,10 +1,201 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { listLootAlerts, markAlertRead, markAllAlertsRead, queryKeys } from '@loot/shared/api'
+import { NEARBY_ALERT_RADII_KM, haversineKm } from '@loot/shared'
+import {
+  listLootAlerts,
+  markAlertRead,
+  markAllAlertsRead,
+  queryKeys,
+  setNearbyAlerts,
+  turnOffNearbyAlerts,
+} from '@loot/shared/api'
+import { Chip } from '@/components/pro/form'
+import { useGeo } from '@/hooks/use-geo'
+import {
+  currentSubscription,
+  turnOffWebPush,
+  turnOnWebPush,
+  webPushPermission,
+} from '@/lib/web-push'
 import { useAuthStore } from '@/stores/auth'
 import { Bell } from 'lucide-react'
+
+const ROW = 'space-y-3 p-4'
+const BUTTON =
+  'rounded-full px-4 py-1.5 text-sm font-semibold disabled:opacity-50 bg-white/10 text-white hover:bg-white/15'
+const PRIMARY =
+  'rounded-full px-4 py-1.5 text-sm font-semibold disabled:opacity-50 bg-[var(--accent,_#ff4d6d)] text-black hover:brightness-110'
+
+/** "New loot near you": the area is the feed's location when turned on; moved only when asked. */
+function NearbyAlertsSetting({ profile }) {
+  const setProfile = useAuthStore((s) => s.setProfile)
+  const { coords, label } = useGeo()
+  const area = profile.nearbyAlerts
+  const [radiusKm, setRadiusKm] = useState(area?.radiusKm ?? 2)
+  const save = useMutation({
+    mutationFn: (request) => request(),
+    onSuccess: ({ user }) => setProfile(user),
+  })
+  const saveArea = (at, km) => save.mutate(() => setNearbyAlerts({ ...at, radiusKm: km }))
+  const here = coords ? { latitude: coords.lat, longitude: coords.lng } : null
+  const hereLabel = label === 'Current location' ? 'my current location' : label
+  const moved =
+    area && here && haversineKm(area.latitude, area.longitude, here.latitude, here.longitude) > 0.3
+
+  const chooseRadius = (km) => {
+    setRadiusKm(km)
+    if (area) saveArea(area, km)
+  }
+
+  return (
+    <div className={ROW}>
+      <div>
+        <h2 className="text-sm font-semibold text-white">New loot near you</h2>
+        <p className="mt-0.5 text-sm text-white/60">
+          {area
+            ? `On: a ping when a business drops loot within ${area.radiusKm} km of the area you set.`
+            : `A ping when a business drops loot within ${radiusKm} km of ${hereLabel ?? 'your location'}.`}
+        </p>
+      </div>
+      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Distance">
+        {NEARBY_ALERT_RADII_KM.map((km) => (
+          <Chip
+            key={km}
+            label={`${km} km`}
+            selected={(area?.radiusKm ?? radiusKm) === km}
+            disabled={save.isPending}
+            onClick={() => chooseRadius(km)}
+          />
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {area ? (
+          <>
+            {moved && (
+              <button
+                type="button"
+                className={BUTTON}
+                disabled={save.isPending}
+                onClick={() => saveArea(here, area.radiusKm)}
+              >
+                Move to {hereLabel}
+              </button>
+            )}
+            <button
+              type="button"
+              className={BUTTON}
+              disabled={save.isPending}
+              onClick={() => save.mutate(turnOffNearbyAlerts)}
+            >
+              Turn off
+            </button>
+          </>
+        ) : here ? (
+          <button
+            type="button"
+            className={PRIMARY}
+            disabled={save.isPending}
+            onClick={() => saveArea(here, radiusKm)}
+          >
+            Turn on
+          </button>
+        ) : (
+          <Link href="/location" className={BUTTON}>
+            Set your location first
+          </Link>
+        )}
+      </div>
+      {save.isError && (
+        <p role="alert" className="text-sm text-red-300">
+          Couldn&apos;t save that. Try again.
+        </p>
+      )}
+    </div>
+  )
+}
+
+/** Push notifications in this browser. Hidden where the browser (or the site's settings) can't. */
+function BrowserPushSetting() {
+  // unsupported | denied | off | on; null while reading the browser's state
+  const [status, setStatus] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    let live = true
+    const read = (subscription) => {
+      if (!live) return
+      const permission = webPushPermission()
+      setStatus(
+        permission === 'unsupported' || permission === 'denied'
+          ? permission
+          : subscription && permission === 'granted'
+            ? 'on'
+            : 'off'
+      )
+    }
+    currentSubscription().then(read, () => read(null))
+    return () => {
+      live = false
+    }
+  }, [])
+
+  if (status === null || status === 'unsupported') return null
+
+  const change = async (turnOn) => {
+    setBusy(true)
+    setFailed(false)
+    try {
+      if (turnOn)
+        setStatus(
+          (await turnOnWebPush()) ? 'on' : webPushPermission() === 'denied' ? 'denied' : 'off'
+        )
+      else {
+        await turnOffWebPush()
+        setStatus('off')
+      }
+    } catch {
+      // e.g. a private window, where browsers turn push off
+      setFailed(true)
+      setStatus(webPushPermission() === 'denied' ? 'denied' : 'off')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className={ROW}>
+      <div>
+        <h2 className="text-sm font-semibold text-white">Notifications in this browser</h2>
+        <p className="mt-0.5 text-sm text-white/60">
+          {status === 'on'
+            ? 'On: alerts pop up here even when Loot is closed.'
+            : status === 'denied'
+              ? 'Blocked. Allow notifications for this site in your browser settings, then reload.'
+              : 'Get your alerts here even when Loot is closed.'}
+        </p>
+      </div>
+      {status !== 'denied' && (
+        <button
+          type="button"
+          className={status === 'on' ? BUTTON : PRIMARY}
+          disabled={busy}
+          onClick={() => change(status !== 'on')}
+        >
+          {status === 'on' ? 'Turn off' : 'Turn on'}
+        </button>
+      )}
+      {failed && (
+        <p role="alert" className="text-sm text-red-300">
+          This browser couldn&apos;t turn on notifications. Private windows can&apos;t get them.
+        </p>
+      )}
+    </div>
+  )
+}
 
 export default function NotificationsPage() {
   const profile = useAuthStore((s) => s.profile)
@@ -13,7 +204,7 @@ export default function NotificationsPage() {
     queryKey: queryKeys.alerts(),
     enabled: !!profile,
     queryFn: () => listLootAlerts({ limit: 50 }),
-    // Poll while the page is open; the phone app gets pushes.
+    // Poll while the page is open; pushes go to the phone app and to browsers that turned them on.
     refetchInterval: (query) => (query.state.error ? false : 30_000),
   })
   const alerts = data?.items ?? null
@@ -41,6 +232,16 @@ export default function NotificationsPage() {
         ) : null}
       </header>
 
+      {profile?.accountType === 'personal' && (
+        <section
+          aria-label="Alert settings"
+          className="divide-y divide-white/5 rounded-2xl bg-[var(--surface,_#161618)] ring-1 ring-white/5"
+        >
+          <NearbyAlertsSetting profile={profile} />
+          <BrowserPushSetting />
+        </section>
+      )}
+
       {error ? (
         <div className="flex min-h-[40vh] flex-col items-center justify-center px-6 text-center text-white/55">
           <Bell className="mb-2 h-8 w-8" aria-hidden />
@@ -64,8 +265,8 @@ export default function NotificationsPage() {
           <Bell className="mb-2 h-8 w-8" aria-hidden />
           <p className="text-sm font-semibold text-white">All quiet</p>
           <p className="mt-1 max-w-sm text-sm">
-            We&apos;ll ping you when businesses you follow drop loot, or loot you saved is about to
-            end.
+            We&apos;ll ping you when businesses you follow drop loot, new loot lands near you, or
+            loot you saved is about to end.
           </p>
           <Link
             href="/feed"

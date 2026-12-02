@@ -1,24 +1,30 @@
-import { PageQuery, PushTokenBody, RemovePushTokenBody } from '@loot/shared'
+import { NearbyAlertsBody, PageQuery, PushTokenBody, RemovePushTokenBody } from '@loot/shared'
 import { Router } from 'express'
 import { decodeCursor, paginate } from '../../lib/cursor.js'
-import { badRequest, notFound } from '../../lib/errors.js'
+import { badRequest, notFound, unauthorized } from '../../lib/errors.js'
 import { parseObjectId } from '../../lib/ids.js'
+import { toPoint } from '../../lib/geo.js'
 import { getAuth } from '../../middleware/auth.js'
 import { validateBody, validateQuery } from '../../middleware/validate.js'
 import { LootAlert, toLootAlert } from './alert.model.js'
+import { User, toPublicUser } from '../users/user.model.js'
 import { PushToken } from './pushToken.model.js'
 
 const alertNotFound = () => notFound('alert_not_found', 'Alert not found')
 
-/** @param {{ auth: Function[] }} guards */
+/** About 100 m: enough for a 1 km radius, without keeping the exact spot. */
+const roundCoordinate = (value) => Math.round(value * 1000) / 1000
+
+/** @param {{ auth: Function[], personal: Function[] }} guards */
 export function createAlertsRouter(guards) {
   const router = Router()
 
   // ---------------------------------------------------------------- push devices
 
   router.post('/me/push-tokens', guards.auth, validateBody(PushTokenBody), async (req, res) => {
-    const { token, platform } = req.body
-    await PushToken.updateOne({ token }, { userId: getAuth(req).userId, platform }, { upsert: true })
+    const { token, platform, keys } = req.body
+    const update = keys ? { userId: getAuth(req).userId, platform, keys } : { userId: getAuth(req).userId, platform }
+    await PushToken.updateOne({ token }, update, { upsert: true })
     res.status(204).end()
   })
 
@@ -26,6 +32,31 @@ export function createAlertsRouter(guards) {
   router.delete('/me/push-tokens', guards.auth, validateBody(RemovePushTokenBody), async (req, res) => {
     await PushToken.deleteOne({ token: req.body.token, userId: getAuth(req).userId })
     res.status(204).end()
+  })
+
+  // ---------------------------------------------------------------- new loot near you
+
+  // Personal accounts only: businesses don't claim loot. Sending it again moves the area.
+  router.put('/me/nearby-alerts', guards.personal, validateBody(NearbyAlertsBody), async (req, res) => {
+    const { latitude, longitude, radiusKm } = req.body
+    const location = toPoint(roundCoordinate(latitude), roundCoordinate(longitude))
+    const user = await User.findByIdAndUpdate(
+      getAuth(req).userId,
+      { nearbyAlerts: { location, radiusKm } },
+      { returnDocument: 'after' },
+    )
+    if (!user) throw unauthorized('user_not_found', 'Account no longer exists')
+    res.json({ user: toPublicUser(user) })
+  })
+
+  router.delete('/me/nearby-alerts', guards.auth, async (req, res) => {
+    const user = await User.findByIdAndUpdate(
+      getAuth(req).userId,
+      { $unset: { nearbyAlerts: 1 } },
+      { returnDocument: 'after' },
+    )
+    if (!user) throw unauthorized('user_not_found', 'Account no longer exists')
+    res.json({ user: toPublicUser(user) })
   })
 
   // ---------------------------------------------------------------- inbox

@@ -87,6 +87,8 @@ export function AuthProvider({ children }) {
         signedOut();
       },
       refreshUser,
+      /** After a request that returned the updated account. */
+      setUser: (user) => setState({ status: 'signedIn', user }),
     }),
     [state, signedOut, refreshUser],
   );

@@ -38,6 +38,19 @@ const EnvSchema = z
     // Only needed if "enhanced push security" is turned on for the Expo project.
     EXPO_ACCESS_TOKEN: optionalString,
 
+    // Web Push (browser notifications). Set all three or none; without them browsers get no push
+    // (the inbox still fills). Make a key pair with `npx web-push generate-vapid-keys`; the website
+    // needs the same public key as NEXT_PUBLIC_VAPID_PUBLIC_KEY. The subject is a contact the push
+    // services can reach: mailto:… or an https URL.
+    VAPID_PUBLIC_KEY: optionalString,
+    VAPID_PRIVATE_KEY: optionalString,
+    VAPID_SUBJECT: optionalString.pipe(
+      z
+        .string()
+        .regex(/^(mailto:|https:\/\/)/, 'must start with mailto: or https://')
+        .optional(),
+    ),
+
     // Error reporting. Off when unset (local development, tests).
     SENTRY_DSN: optionalString,
 
@@ -70,6 +83,15 @@ const EnvSchema = z
         code: 'custom',
         path: [env.REVIEW_PHONE_NUMBER ? 'REVIEW_OTP_CODE' : 'REVIEW_PHONE_NUMBER'],
         message: 'Set REVIEW_PHONE_NUMBER and REVIEW_OTP_CODE together',
+      })
+    }
+    const vapid = ['VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY', 'VAPID_SUBJECT']
+    const vapidMissing = vapid.filter((key) => !env[key])
+    if (vapidMissing.length > 0 && vapidMissing.length < vapid.length) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [vapidMissing[0]],
+        message: `Set all the VAPID settings or none (missing ${vapidMissing.join(', ')})`,
       })
     }
     const r2 = ['R2_ENDPOINT', 'R2_BUCKET', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_PUBLIC_URL']

@@ -11,7 +11,7 @@ import {
   FEED_SOURCES,
   LOOT_CATEGORIES,
   LOOT_TYPES,
-  PUSH_PLATFORMS,
+  NEARBY_ALERT_RADII_KM,
   REDEMPTION_TYPES,
   SHARE_CHANNELS,
 } from './models.js'
@@ -487,6 +487,50 @@ export const expoPushToken = z
   .trim()
   .regex(/^Expo(nent)?PushToken\[[\w-]{1,200}\]$/, 'Must be an Expo push token')
 
-export const PushTokenBody = z.object({ token: expoPushToken, platform: z.enum(PUSH_PLATFORMS) })
+// Browsers' push services: Chrome and other Chromium browsers (FCM), Firefox, Edge (WNS) and Safari.
+const WEB_PUSH_HOSTS = [
+  'fcm.googleapis.com',
+  'updates.push.services.mozilla.com',
+  '.notify.windows.com',
+  '.push.apple.com',
+]
 
-export const RemovePushTokenBody = z.object({ token: expoPushToken })
+/**
+ * Whether a URL is a browser push subscription's endpoint. The API sends requests to it, so only
+ * https URLs on the browsers' push services are accepted: any other URL could aim those requests
+ * at a server of the sender's choosing.
+ */
+export function isWebPushEndpoint(value) {
+  // https, a bare host (no user, no port), then a path. Not `new URL`: this package keeps to ES
+  // globals, and React Native's URL is incomplete.
+  const match = typeof value === 'string' ? /^https:\/\/([a-z0-9.-]+)\/\S*$/i.exec(value) : null
+  if (!match) return false
+  const hostname = match[1].toLowerCase()
+  return WEB_PUSH_HOSTS.some((host) => (host.startsWith('.') ? hostname.endsWith(host) : hostname === host))
+}
+
+const webPushEndpoint = z.string().trim().max(1000).refine(isWebPushEndpoint, 'Must be a browser push endpoint')
+const base64Url = z
+  .string()
+  .max(200)
+  .regex(/^[\w-]+=*$/, 'Must be base64url')
+
+/** The app sends its Expo token; a browser sends its subscription's endpoint and keys. */
+export const PushTokenBody = z.discriminatedUnion('platform', [
+  z.object({ platform: z.enum(['android', 'ios']), token: expoPushToken }),
+  z.object({
+    platform: z.literal('web'),
+    token: webPushEndpoint,
+    keys: z.object({ p256dh: base64Url, auth: base64Url }),
+  }),
+])
+
+export const RemovePushTokenBody = z.object({ token: z.union([expoPushToken, webPushEndpoint]) })
+
+export const NearbyAlertsBody = z.object({
+  latitude,
+  longitude,
+  radiusKm: z
+    .number()
+    .refine((km) => NEARBY_ALERT_RADII_KM.includes(km), `Must be one of ${NEARBY_ALERT_RADII_KM.join(', ')} km`),
+})

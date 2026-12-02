@@ -8,6 +8,7 @@ import { createLogger } from './lib/logger.js'
 import { createLoggingOtpSender, createWhatsAppOtpSender } from './modules/auth/otpSender.js'
 import { createAlertJobs } from './modules/alerts/alerts.jobs.js'
 import { createExpoPushSender } from './modules/alerts/expoPush.js'
+import { createWebPushSender } from './modules/alerts/webPush.js'
 import { createTokenService } from './modules/auth/tokens.js'
 import { createLifecycleJobs } from './modules/loot/lifecycle.jobs.js'
 import { createMediaStore } from './modules/uploads/uploads.routes.js'
@@ -41,7 +42,14 @@ const otpSender =
 const tokens = createTokenService(env)
 const realtime = createSocketRealtime({ env, tokens, logger, redis })
 const push = createExpoPushSender({ accessToken: env.EXPO_ACCESS_TOKEN, logger })
-const alerts = createAlertJobs({ redisUrl: env.REDIS_URL, redis, push, logger })
+const webPush = env.VAPID_PUBLIC_KEY
+  ? createWebPushSender({
+      vapid: { subject: env.VAPID_SUBJECT, publicKey: env.VAPID_PUBLIC_KEY, privateKey: env.VAPID_PRIVATE_KEY },
+      logger,
+    })
+  : undefined
+if (!webPush) logger.info('Browser push is off: set the VAPID_* settings to turn it on')
+const alerts = createAlertJobs({ redisUrl: env.REDIS_URL, redis, push, webPush, logger })
 const lifecycle = createLifecycleJobs({ redisUrl: env.REDIS_URL, realtime, alerts, logger })
 
 const media = createMediaStore({ env })

@@ -36,7 +36,7 @@
 - [x] 21. Share previews — server-rendered web loot pages + preview images; mobile Share button; Android App Links
 - [x] 22. Live updates on the website (counters, new loot nearby, redemption flips)
 - [x] 23. Business analytics — API events + mobile screen + web dashboard page
-- [ ] 24. "New loot near you" alerts — API + mobile push + web push (service worker, VAPID)
+- [x] 24. "New loot near you" alerts — API + mobile push + web push (service worker, VAPID)
 
 ## Phase 5 — Money and scale
 - [ ] 25. Razorpay boosts + Pro plans — API webhooks + mobile + web checkout

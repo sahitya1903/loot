@@ -3,8 +3,10 @@ import {
   CreateLootBody,
   EXPIRY_PRESETS,
   FollowingFeedQuery,
+  NearbyAlertsBody,
   NearbyFeedQuery,
   PushTokenBody,
+  RemovePushTokenBody,
   RedeemBody,
   UpdateLootBody,
   businessFormFrom,
@@ -15,6 +17,7 @@ import {
   emptyBranchForm,
   emptyLootForm,
   expiryFromPreset,
+  isWebPushEndpoint,
   lootFormFrom,
   toE164,
   tonight,
@@ -141,6 +144,48 @@ describe('PushTokenBody', () => {
   it('rejects raw FCM tokens and unknown platforms', () => {
     expect(PushTokenBody.safeParse({ token: 'fcm-device-token', platform: 'android' }).success).toBe(false)
     expect(PushTokenBody.safeParse({ token: 'ExponentPushToken[abc]', platform: 'web' }).success).toBe(false)
+    expect(PushTokenBody.safeParse({ token: 'ExponentPushToken[abc]', platform: 'desktop' }).success).toBe(false)
+  })
+
+  const keys = {
+    p256dh: 'BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM',
+    auth: 'tBHItJI5svbpez7KI4CCXg',
+  }
+  const endpoint = 'https://fcm.googleapis.com/fcm/send/dpH5lCsTSSM:APA91bHq'
+
+  it('accepts a browser subscription with its keys', () => {
+    expect(PushTokenBody.parse({ platform: 'web', token: endpoint, keys })).toEqual({
+      platform: 'web',
+      token: endpoint,
+      keys,
+    })
+    expect(PushTokenBody.safeParse({ platform: 'web', token: endpoint }).success).toBe(false)
+    expect(RemovePushTokenBody.safeParse({ token: endpoint }).success).toBe(true)
+  })
+
+  it('accepts only https endpoints on the browsers push services', () => {
+    expect(isWebPushEndpoint('https://updates.push.services.mozilla.com/wpush/v2/gAAAA')).toBe(true)
+    expect(isWebPushEndpoint('https://wns2-pn1p.notify.windows.com/w/?token=BQYAAA')).toBe(true)
+    expect(isWebPushEndpoint('https://web.push.apple.com/QGuQyavXutnMH')).toBe(true)
+    expect(isWebPushEndpoint('http://fcm.googleapis.com/fcm/send/x')).toBe(false)
+    expect(isWebPushEndpoint('https://fcm.googleapis.com.evil.example/fcm/send/x')).toBe(false)
+    expect(isWebPushEndpoint('https://notify.windows.com.evil.example/x')).toBe(false)
+    expect(isWebPushEndpoint('https://fcm.googleapis.com:8443/fcm/send/x')).toBe(false)
+    expect(isWebPushEndpoint('https://10.0.0.1/push')).toBe(false)
+    expect(isWebPushEndpoint('not a url')).toBe(false)
+    expect(PushTokenBody.safeParse({ platform: 'web', token: 'http://localhost:4000/v1/me', keys }).success).toBe(false)
+  })
+})
+
+describe('NearbyAlertsBody', () => {
+  it('takes a point and one of the radius choices', () => {
+    expect(NearbyAlertsBody.parse({ latitude: 12.97, longitude: 77.64, radiusKm: 2 })).toEqual({
+      latitude: 12.97,
+      longitude: 77.64,
+      radiusKm: 2,
+    })
+    expect(NearbyAlertsBody.safeParse({ latitude: 12.97, longitude: 77.64, radiusKm: 3 }).success).toBe(false)
+    expect(NearbyAlertsBody.safeParse({ latitude: 95, longitude: 77.64, radiusKm: 1 }).success).toBe(false)
   })
 })
 

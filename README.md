@@ -24,6 +24,11 @@ from any loot page (business accounts see Nearby and Trending).
 **Alerts:** hunters get a push and an entry under the bell on the Feed when a business they follow
 drops loot, when loot they saved is about to end, and when a code they claimed is about to expire.
 Tapping a push opens the loot. The website lists the same alerts under Notifications.
+**New loot near you** is opt-in: on the Alerts screen (app) or Notifications (website) a hunter turns
+it on for the feed's location within 1, 2 or 5 km. When loot goes live there, they get an alert, and at
+most one push every two hours. Followers of that business get the drop alert instead. The website can
+also send the alerts as browser notifications (Web Push, through a service worker) once the hunter
+turns them on there.
 
 **Businesses on the website:** the same basics as the app: set up (`/pro/setup`), create loot
 (`/pro/create`), edit it (`/pro/edit/<id>`), publish or archive it (`/pro/dashboard`), redeem codes
@@ -43,7 +48,7 @@ and at `/pro/analytics`. Saves, claims and redemptions come from their own recor
 also counted per loot per hour (`loot_activity`, kept about 13 months), so their history starts with this
 release.
 
-**Not built yet:** video, photo moderation, "new loot near you" pushes, map view, payments. The checklist is in
+**Not built yet:** video, photo moderation, map view, payments. The checklist is in
 [.claude/tasks/backend-rewrite/TODO.md](.claude/tasks/backend-rewrite/TODO.md).
 
 ## Repo
@@ -185,6 +190,7 @@ pretends the production integration exists.
 | WhatsApp Cloud API sends the OTP | Without `WHATSAPP_*` credentials the API logs each OTP (`DEV OTP` line) instead; production refuses to start without them |
 | Cloudflare R2 photo upload | Without `R2_*` settings the API stores uploads in `apps/api/.uploads` and serves them from `/v1/media`, with the same signed-link flow; production turns upload off instead. A pasted https link still works; the seed uses placeholder photos |
 | Push notifications | Expo's push service works locally too, but Android needs a build with `google-services.json` (not Expo Go, see [DEPLOY.md](DEPLOY.md) step 6). Without it the app skips push and the Alerts screen still lists everything |
+| Browser notifications | Work on `http://localhost` with a VAPID key pair (`VAPID_*` in `apps/api/.env`, the public key as `NEXT_PUBLIC_VAPID_PUBLIC_KEY` in the website's env; see [DEPLOY.md](DEPLOY.md) step 3c). Without the keys the website hides the setting. Private windows can't get them |
 
 ## Known limitations
 

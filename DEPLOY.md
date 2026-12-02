@@ -135,6 +135,20 @@ size, the app or website sends the photo straight to R2, and R2 refuses anything
    (`R2_SECRET_ACCESS_KEY`, shown once) and the **S3 endpoint**,
    `https://<account-id>.r2.cloudflarestorage.com` (`R2_ENDPOINT`).
 
+## 3c. Web Push (browser notifications)
+
+The website can show alerts as browser notifications. The API signs each one with a VAPID key pair;
+there is no account to create. Skip this step to leave browser notifications off (the app's pushes
+and the website's Notifications page work without it).
+
+1. Make the key pair once, anywhere: `npx web-push generate-vapid-keys`.
+2. API (step 4): `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, and `VAPID_SUBJECT`, a contact the push
+   services can reach (`mailto:<support address>` or `https://<your-domain>`).
+3. Website (step 5): `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, the **same** public key.
+
+Keep the private key with the other secrets. Changing the pair later stops every browser
+subscription until its owner turns notifications on again.
+
 ---
 
 ## 4. Deploy the API
@@ -161,6 +175,7 @@ docker build -f apps/api/Dockerfile -t loot-api .
 | `PORT` | leave unset where the host sets it; the image defaults to `4000` |
 | `LOG_LEVEL` | optional, default `info` |
 | `EXPO_ACCESS_TOKEN` | optional; only if you turn on *enhanced push security* for the Expo project |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | optional; from step 3c. Set all three or none: without them browsers get no notifications |
 | `SENTRY_DSN` | optional; the DSN of a Sentry project for the API. Errors are reported only when set |
 | `REVIEW_PHONE_NUMBER` | optional; the Play reviewer's sign-in number, e.g. `+910000000001` (see *Google Play*) |
 | `REVIEW_OTP_CODE` | optional; its fixed 6-digit code. Set both or neither |
@@ -243,6 +258,7 @@ sign up through the Android app or the website (`/pro/setup`).
    | `NEXT_PUBLIC_ANDROID_APP_URL` | optional: the Play Store or APK link (adds a download button on business pages) |
    | `NEXT_PUBLIC_SUPPORT_EMAIL` | the contact address shown on `/privacy`, `/terms` and the landing footer |
    | `NEXT_PUBLIC_SENTRY_DSN` | optional; the DSN of a Sentry project for the website |
+   | `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | optional; the API's `VAPID_PUBLIC_KEY` (step 3c), for browser notifications |
    | `ANDROID_CERT_SHA256` | optional until the app is built: its signing key fingerprint, for loot links that open the app (§6, *Open loot links in the app*) |
 
    `NEXT_PUBLIC_` values are baked in at build time: **redeploy after changing one**.
@@ -379,13 +395,14 @@ key is set up.
       it opens the loot page, which works without signing in.
 - [ ] On the second phone, follow the business and allow notifications. Publish another loot from
       the first: a push arrives, and tapping it opens the loot.
+- [ ] On a third account that doesn't follow the business, turn on *New loot near you* (Alerts) at the
+      business's area, and on the website turn on *Notifications in this browser*. Publish loot: the
+      phone and the browser both get "New loot … away", and clicking the browser's opens the loot page.
 - [ ] Add an uptime monitor (e.g. UptimeRobot) on `/ready`, and Atlas alerts for disk and connections.
-- [ ] Note where every secret lives: MongoDB, Redis, JWT, OTP, WhatsApp token, R2 token, Expo account.
+- [ ] Note where every secret lives: MongoDB, Redis, JWT, OTP, WhatsApp token, R2 token, VAPID private key, Expo account.
 
 ## Known gaps before a public launch
 
 - **Media:** photos upload to R2; video (Cloudflare Stream) isn't built, and there's no moderation
   of uploaded photos yet. Photos uploaded but never saved on loot aren't cleaned up.
-- **Nearby push alerts:** pushes cover follows, saves and claims. "New loot near you" pushes need
-  each user's location stored on the server, which isn't built.
 - **Backups:** the Atlas free tier has none. Move to a paid tier before real users rely on it.

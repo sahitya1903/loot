@@ -11,6 +11,7 @@ import {
   verifyOtp,
 } from '@loot/shared'
 import { useAuthStore } from '@/stores/auth'
+import { forgetWebPush } from '@/lib/web-push'
 
 // Survives reloads during onboarding so a new user isn't dropped into the app
 // half-way through choosing an account type.
@@ -87,6 +88,8 @@ export async function deleteMyAccount() {
 
 export async function signOut() {
   writeNewUserFlag(false)
+  // While the session still works: this browser stops getting the account's pushes.
+  await forgetWebPush()
   await logout()
   useAuthStore.getState().reset()
 }

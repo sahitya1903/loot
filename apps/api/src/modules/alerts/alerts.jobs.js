@@ -1,12 +1,12 @@
 // BullMQ runner for alert fan-out, so publishing a loot never waits on a big follower list.
-//   drop-<lootId>      followers of the business (fanOutLootDrop)
+//   drop-<lootId>      followers of the business (fanOutLootDrop), then users nearby (fanOutNearbyDrop)
 //   ending-<lootId>    savers and code holders (fanOutEndingSoon)
 //   receipts           delayed RECEIPT_DELAY_MS after a send; prunes tokens Expo couldn't deliver to
 
 import { Queue, Worker } from 'bullmq'
 import { Redis } from 'ioredis'
 import { PushToken } from './pushToken.model.js'
-import { fanOutEndingSoon, fanOutLootDrop } from './fanout.js'
+import { fanOutEndingSoon, fanOutLootDrop, fanOutNearbyDrop } from './fanout.js'
 
 export const ALERTS_QUEUE = 'loot-alerts'
 /** Expo keeps receipts for a day and usually has them within minutes. */
@@ -21,18 +21,29 @@ export const noopAlerts = {
 /**
  * Processes one job.
  * @param {{ name: string, data: object }} job
- * @param {{ push: object, redis?: import('ioredis').Redis, queueReceipts?: (tickets: object[]) => unknown }} deps
+ * @param {object} deps
+ * @param {object} deps.push Expo sender
+ * @param {object} [deps.webPush] Web Push sender; unset when VAPID keys aren't configured
+ * @param {import('ioredis').Redis} [deps.redis]
+ * @param {(tickets: object[]) => unknown} [deps.queueReceipts]
  */
-export async function runAlertJob(job, { push, redis, queueReceipts = () => {} }) {
+export async function runAlertJob(job, { push, webPush, redis, queueReceipts = () => {} }) {
   if (job.name === 'receipts') {
     const { deadTokens } = await push.checkReceipts(job.data.tickets)
     if (deadTokens.length > 0) await PushToken.deleteMany({ token: { $in: deadTokens } })
     return { deadTokens: deadTokens.length }
   }
-  const fanOut = { drop: fanOutLootDrop, 'ending-soon': fanOutEndingSoon }[job.name]
-  if (!fanOut) throw new Error(`Unknown alert job: ${job.name}`)
-  const { alerts, pushed, tickets } = await fanOut(job.data.lootId, { push, redis })
-  if (tickets.length > 0) await queueReceipts(tickets)
+  const fanOuts = { drop: [fanOutLootDrop, fanOutNearbyDrop], 'ending-soon': [fanOutEndingSoon] }[job.name]
+  if (!fanOuts) throw new Error(`Unknown alert job: ${job.name}`)
+  // A retry reruns every pass; the inbox upsert keeps that from alerting or pushing twice.
+  let alerts = 0
+  let pushed = 0
+  for (const fanOut of fanOuts) {
+    const result = await fanOut(job.data.lootId, { push, webPush, redis })
+    if (result.tickets.length > 0) await queueReceipts(result.tickets)
+    alerts += result.alerts
+    pushed += result.pushed
+  }
   return { alerts, pushed }
 }
 
@@ -40,10 +51,11 @@ export async function runAlertJob(job, { push, redis, queueReceipts = () => {} }
  * @param {object} deps
  * @param {string} deps.redisUrl BullMQ needs its own connection (blocking commands, no retry limit)
  * @param {import('ioredis').Redis} deps.redis shared client, for push cooldowns
- * @param {{ send: Function, checkReceipts: Function }} deps.push
+ * @param {{ send: Function, checkReceipts: Function }} deps.push Expo sender
+ * @param {{ send: Function }} [deps.webPush] Web Push sender
  * @param {import('pino').Logger} deps.logger
  */
-export function createAlertJobs({ redisUrl, redis, push, logger }) {
+export function createAlertJobs({ redisUrl, redis, push, webPush, logger }) {
   const connection = new Redis(redisUrl, { maxRetriesPerRequest: null })
   connection.on('error', (err) => logger.error({ err }, 'BullMQ Redis error'))
   const queue = new Queue(ALERTS_QUEUE, {
@@ -80,7 +92,7 @@ export function createAlertJobs({ redisUrl, redis, push, logger }) {
 
     async start() {
       const queueReceipts = (tickets) => queue.add('receipts', { tickets }, { delay: RECEIPT_DELAY_MS })
-      worker = new Worker(ALERTS_QUEUE, (job) => runAlertJob(job, { push, redis, queueReceipts }), {
+      worker = new Worker(ALERTS_QUEUE, (job) => runAlertJob(job, { push, webPush, redis, queueReceipts }), {
         connection,
         concurrency: 5,
       })

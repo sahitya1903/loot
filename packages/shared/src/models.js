@@ -48,8 +48,11 @@ export const LOOT_ALERT_TYPES = [
   'redemption_reminder',
 ]
 
-/** Devices that can register for push notifications. */
-export const PUSH_PLATFORMS = ['android', 'ios']
+/** Devices that can register for push notifications: the app (through Expo) and browsers (Web Push). */
+export const PUSH_PLATFORMS = ['android', 'ios', 'web']
+
+/** Radius choices for "new loot near you" alerts, in km. Hyperlocal on purpose. */
+export const NEARBY_ALERT_RADII_KM = [1, 2, 5]
 
 /** Boost multipliers are capped so paid reach never dominates ranking. */
 export const MAX_BOOST_MULTIPLIER = 1.3
@@ -124,8 +127,17 @@ export function stockLabel(remaining) {
  * @property {number} claimsCount
  * @property {string | null} serviceCity
  * @property {string[]} interests
+ * @property {NearbyAlerts | null} nearbyAlerts set when "new loot near you" alerts are on
  * @property {string} createdAt
  * @property {string} updatedAt
+ */
+
+/**
+ * The area a user gets "new loot near you" alerts for. The API keeps the point to about 100 m.
+ * @typedef {object} NearbyAlerts
+ * @property {number} latitude
+ * @property {number} longitude
+ * @property {number} radiusKm one of NEARBY_ALERT_RADII_KM
  */
 
 /**

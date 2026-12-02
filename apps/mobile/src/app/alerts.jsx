@@ -1,13 +1,18 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
+  NEARBY_ALERT_RADII_KM,
+  haversineKm,
   listLootAlerts,
   markAlertRead,
   markAllAlertsRead,
   queryKeys,
+  setNearbyAlerts,
+  turnOffNearbyAlerts,
 } from '@loot/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { router, Stack } from 'expo-router';
+import { useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -18,12 +23,15 @@ import {
   View,
 } from 'react-native';
 import { useUnreadAlerts } from '@/components/AlertsBell';
-import { StateView } from '@/components/ui';
+import { Button, Chip, StateView } from '@/components/ui';
+import { useAuth } from '@/lib/auth';
 import { errorMessage } from '@/lib/errors';
+import { useFeedLocation } from '@/lib/location';
 import { usePagedList } from '@/lib/paging';
 import { colors, font, radius, space } from '@/theme';
 
 const ICONS = {
+  new_loot_nearby: 'location',
   followed_business_drop: 'storefront',
   loot_ending_soon: 'timer',
   redemption_reminder: 'ticket',
@@ -36,6 +44,97 @@ function ago(iso) {
   if (minutes < 60) return `${minutes}m`;
   if (minutes < 24 * 60) return `${Math.floor(minutes / 60)}h`;
   return `${Math.floor(minutes / (24 * 60))}d`;
+}
+
+/**
+ * "New loot near you" (personal accounts): turned on for the feed's location, moved only when
+ * asked. Pushes arrive like the other alerts.
+ */
+function NearbyAlertsCard() {
+  const { user, setUser } = useAuth();
+  const { location } = useFeedLocation();
+  const area = user?.nearbyAlerts ?? null;
+  const [radiusKm, setRadiusKm] = useState(area?.radiusKm ?? 2);
+  const save = useMutation({
+    mutationFn: (request) => request(),
+    onSuccess: ({ user: updated }) => setUser(updated),
+  });
+  if (user?.accountType !== 'personal') return null;
+
+  const saveArea = (at, km) =>
+    save.mutate(() =>
+      setNearbyAlerts({
+        latitude: at.latitude,
+        longitude: at.longitude,
+        radiusKm: km,
+      }),
+    );
+  const hereLabel =
+    location?.source === 'gps' ? 'my current location' : location?.label;
+  const moved =
+    area &&
+    location &&
+    haversineKm(
+      area.latitude,
+      area.longitude,
+      location.latitude,
+      location.longitude,
+    ) > 0.3;
+  const chooseRadius = (km) => {
+    setRadiusKm(km);
+    if (area) saveArea(area, km);
+  };
+
+  return (
+    <View style={styles.card}>
+      <Text style={styles.cardTitle}>New loot near you</Text>
+      <Text style={font.small}>
+        {area
+          ? `On: a ping when a business drops loot within ${area.radiusKm} km of the area you set.`
+          : `A ping when a business drops loot within ${radiusKm} km of ${hereLabel ?? 'your location'}.`}
+      </Text>
+      <View style={styles.chips}>
+        {NEARBY_ALERT_RADII_KM.map((km) => (
+          <Chip
+            key={km}
+            label={`${km} km`}
+            selected={(area?.radiusKm ?? radiusKm) === km}
+            onPress={() => !save.isPending && chooseRadius(km)}
+          />
+        ))}
+      </View>
+      {area ? (
+        <View style={styles.actions}>
+          {moved ? (
+            <Button
+              title={`Move to ${hereLabel}`}
+              variant="secondary"
+              disabled={save.isPending}
+              onPress={() => saveArea(location, area.radiusKm)}
+              style={styles.action}
+            />
+          ) : null}
+          <Button
+            title="Turn off"
+            variant="secondary"
+            disabled={save.isPending}
+            onPress={() => save.mutate(turnOffNearbyAlerts)}
+            style={styles.action}
+          />
+        </View>
+      ) : (
+        <Button
+          title="Turn on"
+          loading={save.isPending}
+          disabled={!location}
+          onPress={() => saveArea(location, radiusKm)}
+        />
+      )}
+      {save.isError ? (
+        <Text style={styles.error}>{errorMessage(save.error)}</Text>
+      ) : null}
+    </View>
+  );
 }
 
 function AlertRow({ alert, onPress }) {
@@ -115,7 +214,7 @@ export default function Alerts() {
       <StateView
         empty
         title="All quiet"
-        message="Follow businesses and save loot. We'll ping you when they drop something new or a deal is about to end."
+        message="Follow businesses and save loot. We'll ping you when they drop something new, new loot lands near you, or a deal is about to end."
       />
     );
 
@@ -143,6 +242,7 @@ export default function Alerts() {
         renderItem={({ item }) => (
           <AlertRow alert={item} onPress={() => open(item)} />
         )}
+        ListHeaderComponent={<NearbyAlertsCard />}
         ListEmptyComponent={emptyView}
         ListFooterComponent={
           list.isFetchingNextPage ? (
@@ -195,4 +295,16 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accent,
   },
   readAll: { color: colors.accent, fontWeight: '700', fontSize: 15 },
+  card: {
+    gap: space.sm,
+    padding: space.md,
+    marginBottom: space.lg,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+  },
+  cardTitle: { fontSize: 15, fontWeight: '700', color: colors.text },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  actions: { flexDirection: 'row', gap: space.sm },
+  action: { flex: 1 },
+  error: { fontSize: 13, color: colors.danger },
 });

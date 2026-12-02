@@ -6,6 +6,7 @@ import { useRouter, usePathname, useSearchParams } from 'next/navigation'
 import { useAuth } from '@/hooks/use-auth'
 import { RealtimeProvider } from '@/hooks/use-realtime'
 import { useScrollReveal } from '@/hooks/use-scroll-reveal'
+import { syncWebPush } from '@/lib/web-push'
 import { Sidebar, SidebarProvider, MobileHeader } from '@/components/layout/sidebar'
 import { BottomNav } from '@/components/layout/bottom-nav'
 
@@ -67,6 +68,12 @@ function AuthGuard({ children }) {
   // Activate scroll-reveal for all .sr elements in child pages.
   // MutationObserver inside the hook re-scans on navigation.
   useScrollReveal()
+
+  // A browser that already allows notifications gets this account's pushes.
+  const userId = profile?.userId
+  useEffect(() => {
+    if (userId) syncWebPush().catch(() => {})
+  }, [userId])
 
   useEffect(() => {
     if (isInitialized && !isAuthenticated && !isPublic) {
