@@ -1,6 +1,8 @@
 import { AnalyticsQuery, LIVE_LOOT_STATUSES } from '@loot/shared'
 import { Router } from 'express'
+import { forbidden } from '../../lib/errors.js'
 import { validateQuery } from '../../middleware/validate.js'
+import { planFor } from '../businesses/business.model.js'
 import { Claim } from '../engagement/claim.model.js'
 import { Save } from '../engagement/save.model.js'
 import { Loot } from '../loot/loot.model.js'
@@ -80,6 +82,10 @@ export function createAnalyticsRouter({ guards }) {
     const { days, timeZone } = req.parsedQuery
     const businessId = req.business._id
     const now = new Date()
+    const { limits } = planFor(req.business, now)
+    if (days > limits.analyticsDays) {
+      throw forbidden('pro_required', `Free businesses see the last ${limits.analyticsDays} days. Pro shows 30 and 90.`)
+    }
     const dates = lastDates(days, timeZone, now)
     // A day more than the range, so the first date is complete in any time zone; the dates
     // outside the range are dropped below.

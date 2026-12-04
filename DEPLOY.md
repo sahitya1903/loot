@@ -9,6 +9,7 @@ Android app (EAS build) ─┐
 Website (Vercel) ────────┘        HTTP + Socket.io + background jobs     ──► Redis
   <your-domain>                                                          ──► WhatsApp Cloud API (OTP)
      │                                                                   ──► Cloudflare R2 (signs photo uploads)
+     │                                                                   ──► Razorpay (orders; order.paid webhook)
      └── apps and website upload photos straight to R2; media.<your-domain> serves them
 ```
 
@@ -19,7 +20,7 @@ Replace `<your-domain>` everywhere with your real domain, e.g. `getloot.in`.
 ## 0. Before you start
 
 **Accounts:** MongoDB Atlas, a Redis provider, an API host (Railway, Render, Fly.io or a VPS),
-Vercel, Meta (WhatsApp), Cloudflare (photo storage), Expo (already linked to the app), Google Play
+Vercel, Meta (WhatsApp), Cloudflare (photo storage), Razorpay (payments, the company's account), Expo (already linked to the app), Google Play
 Console, and a domain.
 
 **Generate two secrets** and keep them in a password manager. Run this twice:
@@ -151,6 +152,35 @@ subscription until its owner turns notifications on again.
 
 ---
 
+## 3d. Razorpay (boosts and Pro plans)
+
+Businesses pay for boosts and Pro on the website only, through Razorpay Checkout. The Android app shows
+the plan and spends boost credits but sells nothing, because Google Play requires its own billing for
+digital goods sold in an app. Skip this step to leave payments off: the website's buy buttons are
+disabled and everything else works.
+
+The Razorpay account must belong to the company (KYC, bank account and settlements are in its name).
+Prices are in `BOOST_PACKS` and `PRO_PLANS` in `packages/shared/src/models.js`; they are placeholders
+until the company sets them.
+
+1. Razorpay Dashboard → switch to **Test mode** → *Account & Settings* → *API keys* → *Generate key*.
+   Note the Key ID (`rzp_test_…`) and Key Secret (shown once).
+2. *Account & Settings* → *Webhooks* → *Add new webhook*:
+   - URL: `https://api.<your-domain>/v1/payments/razorpay/webhook`
+   - Secret: a new random value (the step 0 command makes one)
+   - Active events: **`order.paid`** only
+3. API (step 4): `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`.
+4. Test a purchase with Razorpay's test cards or UPI IDs (step 7). The website confirms a payment as soon
+   as Checkout returns; the webhook covers a browser closed before that. Razorpay can't send webhooks to
+   `localhost`, so locally only the first path runs.
+5. For real money, finish activation in the dashboard, switch to **Live mode** and repeat steps 1–3 with
+   live keys and a live webhook (test and live webhooks are separate).
+
+The API applies a payment once, whichever path arrives first. If the loot ended between paying and
+the confirmation, the boost isn't applied and the API logs a warning to refund it from the dashboard.
+
+---
+
 ## 4. Deploy the API
 
 The API ships as a Docker image ([apps/api/Dockerfile](apps/api/Dockerfile)). It installs only the
@@ -176,6 +206,7 @@ docker build -f apps/api/Dockerfile -t loot-api .
 | `LOG_LEVEL` | optional, default `info` |
 | `EXPO_ACCESS_TOKEN` | optional; only if you turn on *enhanced push security* for the Expo project |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | optional; from step 3c. Set all three or none: without them browsers get no notifications |
+| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | optional; from step 3d. Set all three or none: without them payments are off |
 | `SENTRY_DSN` | optional; the DSN of a Sentry project for the API. Errors are reported only when set |
 | `REVIEW_PHONE_NUMBER` | optional; the Play reviewer's sign-in number, e.g. `+910000000001` (see *Google Play*) |
 | `REVIEW_OTP_CODE` | optional; its fixed 6-digit code. Set both or neither |
@@ -398,8 +429,12 @@ key is set up.
 - [ ] On a third account that doesn't follow the business, turn on *New loot near you* (Alerts) at the
       business's area, and on the website turn on *Notifications in this browser*. Publish loot: the
       phone and the browser both get "New loot … away", and clicking the browser's opens the loot page.
+- [ ] With Razorpay test keys: on the website, a free business opens *Profile → Plans and boosts* → *Get
+      Pro* and pays with a test card. The page shows Pro, and the Razorpay dashboard shows the webhook
+      delivered with a 200. *My loot → Boost* on live loot spends a credit; the loot shows *Promoted* in
+      hunters' feeds.
 - [ ] Add an uptime monitor (e.g. UptimeRobot) on `/ready`, and Atlas alerts for disk and connections.
-- [ ] Note where every secret lives: MongoDB, Redis, JWT, OTP, WhatsApp token, R2 token, VAPID private key, Expo account.
+- [ ] Note where every secret lives: MongoDB, Redis, JWT, OTP, WhatsApp token, R2 token, VAPID private key, Razorpay key secret and webhook secret, Expo account.
 
 ## Known gaps before a public launch
 

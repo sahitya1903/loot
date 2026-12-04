@@ -39,7 +39,7 @@ Built for the Android MVP (see `.claude/tasks/android-mvp/` in git history). Rem
 - [x] Mobile: Android MVP on the new API
 
 ## Phase 3 — Business & money
-- [ ] Razorpay boosts + pro subscriptions + webhooks
+- [x] Razorpay boosts + Pro plans (prepaid, website checkout) + webhooks
 - [ ] Analytics (time-series events)
 - [ ] Reports + moderation queue
 

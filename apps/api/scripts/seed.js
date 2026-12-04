@@ -226,6 +226,8 @@ async function main() {
   const now = Date.now()
   let lootCount = 0
   for (const spec of BUSINESSES) {
+    // The first business is Pro for a month (with this month's boost credits), so both plans can be tried.
+    const pro = spec === BUSINESSES[0]
     const owner = await upsertUser(spec.phone, { name: `${spec.businessName} (owner)`, accountType: 'professional' })
     const business = await Business.findOneAndUpdate(
       { username: spec.username },
@@ -239,6 +241,8 @@ async function main() {
           branches: [toBranchFields(spec.branch)],
           followersCount: HUNTER_FOLLOWS.includes(spec.username) ? 1 : 0,
           totalClaimsCount: 0,
+          proUntil: pro ? new Date(now + 30 * 24 * 60 * MIN) : null,
+          boostCredits: pro ? { balance: 2, resetsAt: new Date(now + 30 * 24 * 60 * MIN) } : { balance: 0 },
         },
       },
       { upsert: true, returnDocument: 'after' },
@@ -279,7 +283,9 @@ async function main() {
   console.log(`Seeded ${BUSINESSES.length} businesses and ${lootCount} live loot near ${geoHash(12.9719, 77.6412, 5)}.`)
   console.log('\nSign in with (OTP appears in the API log):')
   console.log(`  hunter    ${HUNTER_PHONE}`)
-  for (const b of BUSINESSES) console.log(`  business  ${b.phone}  @${b.username}`)
+  for (const b of BUSINESSES) {
+    console.log(`  business  ${b.phone}  @${b.username}${b === BUSINESSES[0] ? '  (Pro)' : ''}`)
+  }
   console.log('\nFeed location: Indiranagar, Bengaluru (12.9719, 77.6412).')
   await mongoose.disconnect()
 }

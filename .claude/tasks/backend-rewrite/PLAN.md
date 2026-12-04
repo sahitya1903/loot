@@ -19,7 +19,7 @@ API. Since then: the API is plain JavaScript (the whole repo dropped TypeScript)
 | Media | Cloudflare Stream (video, HLS) + R2/Images (images), direct upload from clients |
 | Moderation | AWS Rekognition |
 | Push | `expo-notifications` in the app; the API sends through Expo's push service (FCM/APNs behind it) |
-| Payments | Razorpay (orders, subscriptions, verified webhooks) |
+| Payments | Razorpay (orders, prepaid Pro plans, verified webhooks; website checkout only) |
 | Hosting | Railway/Render to start → AWS ap-south-1 later |
 | Tests | Vitest + Supertest + mongodb-memory-server + ioredis-mock |
 | Monitoring | Sentry, PostHog |

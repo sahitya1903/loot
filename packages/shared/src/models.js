@@ -57,6 +57,68 @@ export const NEARBY_ALERT_RADII_KM = [1, 2, 5]
 /** Boost multipliers are capped so paid reach never dominates ranking. */
 export const MAX_BOOST_MULTIPLIER = 1.3
 
+// ---------------------------------------------------------------- plans & boosts
+// Businesses pay on the website (Razorpay). Prices are PLACEHOLDERS until the company sets them;
+// amounts are in paise (₹1 = 100 paise), as Razorpay takes them.
+
+/** One-off boosts for one live loot: ranked ×MAX_BOOST_MULTIPLIER for this long. */
+export const BOOST_PACKS = [
+  { productId: 'boost_6h', label: '6 hours', hours: 6, pricePaise: 4_900 },
+  { productId: 'boost_24h', label: '24 hours', hours: 24, pricePaise: 14_900 },
+  { productId: 'boost_3d', label: '3 days', hours: 72, pricePaise: 34_900 },
+]
+
+/** Prepaid Pro: no auto-renew. Buying again adds the time to what's left. */
+export const PRO_PLANS = [
+  { productId: 'pro_month', label: 'Pro for a month', months: 1, pricePaise: 49_900 },
+  { productId: 'pro_year', label: 'Pro for a year', months: 12, pricePaise: 499_900 },
+]
+
+export const PRODUCT_IDS = [...BOOST_PACKS, ...PRO_PLANS].map((p) => p.productId)
+
+/**
+ * Whether a boost pack can be bought for a loot: it must still have at least ¾ of the pack's length
+ * left. A boost never outlasts its loot, so it may end up to a quarter early.
+ */
+export function boostFits(pack, expiryAt, now = Date.now()) {
+  return new Date(expiryAt).getTime() - now >= pack.hours * 3_600_000 * 0.75
+}
+
+/** A boost credit (Pro includes some each month) boosts one loot for this long, or until it ends. */
+export const BOOST_CREDIT_HOURS = 24
+
+/** What each plan allows; null means no limit. */
+export const PLAN_LIMITS = {
+  free: { branches: 1, liveLoot: 3, analyticsDays: 7, boostCreditsPerMonth: 0 },
+  pro: { branches: 10, liveLoot: null, analyticsDays: 90, boostCreditsPerMonth: 2 },
+}
+
+/**
+ * A product by id, with its kind.
+ * @returns {({ kind: 'boost' | 'pro', productId: string, label: string, pricePaise: number, hours?: number, months?: number }) | null}
+ */
+export function findProduct(productId) {
+  const boost = BOOST_PACKS.find((p) => p.productId === productId)
+  if (boost) return { kind: 'boost', ...boost }
+  const plan = PRO_PLANS.find((p) => p.productId === productId)
+  return plan ? { kind: 'pro', ...plan } : null
+}
+
+/** 'pro' while `proUntil` is in the future, else 'free'. */
+export function planTier(proUntil, now = Date.now()) {
+  return proUntil && new Date(proUntil).getTime() > now ? 'pro' : 'free'
+}
+
+/** Paise → "₹149", "₹4,999", "₹1,49,999.50" (Indian digit grouping). */
+export function formatRupees(paise) {
+  const rupees = Math.floor(paise / 100)
+  const rest = paise % 100
+  const digits = String(rupees)
+  const grouped =
+    digits.length > 3 ? `${digits.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ',')},${digits.slice(-3)}` : digits
+  return `₹${grouped}${rest ? `.${String(rest).padStart(2, '0')}` : ''}`
+}
+
 // ---------------------------------------------------------------- display labels
 
 const CATEGORY_LABELS = {
@@ -284,8 +346,45 @@ export const ENDING_SOON_MS = 2 * 3600_000
  * @property {number} redeemedCount
  * @property {number} shareCount
  * @property {number} trendingScore
- * @property {{ active: boolean, multiplier: number, startedAt: string, endsAt: string }} [boost]
+ * @property {{ active: boolean, multiplier: number, startedAt: string, endsAt: string } | null} boost set while
+ *   a paid boost or boost credit is running (cards show it as "Promoted")
  * @property {LootViewerState} [viewer]
+ */
+
+/**
+ * The signed-in business's plan, from GET /v1/businesses/me/billing.
+ * @typedef {object} Billing
+ * @property {'free' | 'pro'} tier
+ * @property {string | null} proUntil Pro is prepaid: it ends then unless bought again
+ * @property {{ branches: number, liveLoot: number | null, analyticsDays: number, boostCreditsPerMonth: number }} limits
+ * @property {number} boostCredits unused credits this month (they don't roll over)
+ * @property {string | null} creditsResetAt when the next month's credits arrive (while Pro)
+ * @property {number} liveLoot live loot right now
+ * @property {number} branches
+ * @property {{ enabled: boolean, keyId: string | null }} checkout whether payments are set up on the API
+ * @property {Payment[]} payments the most recent, newest first
+ */
+
+/**
+ * @typedef {object} Payment
+ * @property {string} paymentId
+ * @property {string} productId
+ * @property {string} label
+ * @property {number} amountPaise
+ * @property {'created' | 'paid'} status created: checkout opened but not (yet) paid
+ * @property {string | null} lootId for boosts
+ * @property {string} createdAt
+ * @property {string | null} paidAt
+ */
+
+/**
+ * What Razorpay Checkout needs to open, from POST /v1/businesses/me/checkout.
+ * @typedef {object} CheckoutOrder
+ * @property {string} keyId
+ * @property {string} orderId
+ * @property {number} amountPaise
+ * @property {string} currency
+ * @property {string} description
  */
 
 /**

@@ -6,9 +6,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 vi.mock('@loot/shared/api', async (importOriginal) => ({
   ...(await importOriginal()),
   getBusinessAnalytics: vi.fn(),
+  getBilling: vi.fn(),
 }))
 
-import { getBusinessAnalytics } from '@loot/shared/api'
+import { getBilling, getBusinessAnalytics } from '@loot/shared/api'
 import { useAuthStore } from '@/stores/auth'
 import AnalyticsPage from './page'
 
@@ -59,12 +60,27 @@ function renderPage() {
   )
 }
 
+const plan = (tier) => ({
+  billing: { tier, limits: { analyticsDays: tier === 'pro' ? 90 : 7 } },
+})
+
 beforeEach(() => {
   vi.clearAllMocks()
   useAuthStore.setState({ profile: { userId: 'u1', businessId: 'b1' } })
+  getBilling.mockResolvedValue(plan('pro'))
 })
 
 describe('AnalyticsPage', () => {
+  it('sends free businesses to Pro plans for the longer ranges', async () => {
+    getBilling.mockResolvedValue(plan('free'))
+    getBusinessAnalytics.mockResolvedValue(analytics())
+    renderPage()
+    const locked = await screen.findByRole('link', { name: /Last 30 days/ })
+    expect(locked).toHaveAttribute('href', '/pro/plans')
+    expect(screen.getByRole('link', { name: /Last 90 days/ })).toHaveAttribute('href', '/pro/plans')
+    expect(screen.getByRole('button', { name: 'Last 7 days' })).toBeInTheDocument()
+  })
+
   it('shows totals with rates, claims per day and the top loot', async () => {
     getBusinessAnalytics.mockResolvedValue(analytics())
     renderPage()

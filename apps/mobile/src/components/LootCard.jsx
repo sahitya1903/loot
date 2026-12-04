@@ -62,6 +62,7 @@ export function LootCard({ item, footer }) {
           <Text style={styles.business} numberOfLines={1}>
             {item.businessName}
             {item.businessVerified ? ' ✓' : ''} · {item.branchName}
+            {item.boost ? ' · Promoted' : ''}
           </Text>
           <View style={styles.metaRow}>
             {price ? <Text style={styles.price}>{price}</Text> : null}

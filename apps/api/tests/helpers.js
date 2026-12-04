@@ -7,6 +7,7 @@ import { MongoMemoryServer } from 'mongodb-memory-server'
 import mongoose from 'mongoose'
 import request from 'supertest'
 import { createApp } from '../src/app.js'
+import { Business } from '../src/modules/businesses/business.model.js'
 import { loadEnv } from '../src/config/env.js'
 import { createLogger } from '../src/lib/logger.js'
 import { createTokenService } from '../src/modules/auth/tokens.js'
@@ -95,9 +96,10 @@ export function createCapturingPushSender() {
  * @param {boolean} [options.socket] serve over a real HTTP port with Socket.io attached
  *   (no Redis adapter); `url` is then the base URL and `realtime.events` stays empty.
  * @param {Record<string, string>} [options.env] env variables to set on top of the test defaults
+ * @param {object} [options.razorpay] a Razorpay client (payments are off without one)
  */
 /** Photo uploads go to a temporary folder, removed by stop(). */
-export async function startTestServer({ socket = false, env: envOverrides } = {}) {
+export async function startTestServer({ socket = false, env: envOverrides, razorpay = null } = {}) {
   const env = envOverrides ? loadEnv({ ...TEST_ENV_SOURCE, ...envOverrides }) : testEnv
   const mongo = await MongoMemoryServer.create()
   await mongoose.connect(mongo.getUri())
@@ -114,7 +116,7 @@ export async function startTestServer({ socket = false, env: envOverrides } = {}
   const alerts = createCapturingAlerts()
   const uploadsDir = await mkdtemp(path.join(tmpdir(), 'loot-uploads-'))
   const media = createMediaStore({ env, localDir: uploadsDir })
-  const app = createApp({ env, logger, redis, otpSender, realtime, lifecycle, alerts, tokens, media })
+  const app = createApp({ env, logger, redis, otpSender, realtime, lifecycle, alerts, tokens, media, razorpay })
 
   let url
   if (socket) {
@@ -170,8 +172,11 @@ export async function signIn(server, phoneNumber = `+9198${String(++phoneSeq).pa
   return { token: res.body.accessToken, user: res.body.user, auth: ['Authorization', `Bearer ${res.body.accessToken}`] }
 }
 
-/** Signs in and onboards a business with one branch at `at`. */
-export async function signInBusiness(server, { at = ORIGIN, username = `biz${++phoneSeq}` } = {}) {
+/**
+ * Signs in and onboards a business with one branch at `at`. `pro: true` gives it a month of Pro
+ * (no free-plan limits on branches, live loot or analytics).
+ */
+export async function signInBusiness(server, { at = ORIGIN, username = `biz${++phoneSeq}`, pro = false } = {}) {
   const session = await signIn(server)
   const res = await request(server.app)
     .post('/v1/businesses')
@@ -183,6 +188,12 @@ export async function signInBusiness(server, { at = ORIGIN, username = `biz${++p
       branch: { name: 'Indiranagar', address: '100ft Road', ...at },
     })
     .expect(201)
+  if (pro) {
+    await Business.updateOne(
+      { _id: res.body.business.businessId },
+      { proUntil: new Date(Date.now() + 30 * 24 * 3600_000) },
+    )
+  }
   return { ...session, business: res.body.business, branchId: res.body.business.branchLocations[0].branchId }
 }
 

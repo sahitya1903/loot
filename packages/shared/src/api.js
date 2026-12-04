@@ -48,6 +48,7 @@ export const queryKeys = {
     detail: (id) => ['business', id],
     loots: (id, status) => ['business', id, 'loots', status ?? 'all_active'],
     analytics: (days, timeZone) => ['business', 'me', 'analytics', days, timeZone],
+    billing: () => ['business', 'me', 'billing'],
   },
   user: {
     me: () => ['user', 'me'],
@@ -289,6 +290,41 @@ export function getMyBusiness() {
  */
 export function getBusinessAnalytics({ days, timeZone } = {}) {
   return apiRequest('GET', '/v1/businesses/me/analytics', { query: { days, timeZone } })
+}
+
+/**
+ * The signed-in business's plan, limits, boost credits and recent payments.
+ * @returns {Promise<{ billing: import('./models.js').Billing }>}
+ */
+export function getBilling() {
+  return apiRequest('GET', '/v1/businesses/me/billing')
+}
+
+/**
+ * Opens a payment for a boost (with `lootId`) or a Pro plan; pass the result to Razorpay Checkout.
+ * Website only: the Android app doesn't sell anything (Google Play's payments policy).
+ * @param {{ productId: string, lootId?: string }} req productId from BOOST_PACKS or PRO_PLANS
+ * @returns {Promise<{ checkout: import('./models.js').CheckoutOrder }>}
+ */
+export function startCheckout({ productId, lootId }) {
+  return apiRequest('POST', '/v1/businesses/me/checkout', { body: lootId ? { productId, lootId } : { productId } })
+}
+
+/**
+ * Sends Razorpay Checkout's result, so the purchase applies at once (the webhook would also apply it).
+ * @param {{ orderId: string, paymentId: string, signature: string }} req
+ * @returns {Promise<{ billing: import('./models.js').Billing }>}
+ */
+export function verifyCheckout({ orderId, paymentId, signature }) {
+  return apiRequest('POST', '/v1/businesses/me/checkout/verify', { body: { orderId, paymentId, signature } })
+}
+
+/**
+ * Spends one boost credit on a live loot (BOOST_CREDIT_HOURS, or until it ends).
+ * @returns {Promise<{ loot: import('./models.js').Loot, billing: import('./models.js').Billing }>}
+ */
+export function spendBoostCredit({ lootId }) {
+  return apiRequest('POST', '/v1/businesses/me/boost-credits', { body: { lootId } })
 }
 
 export function updateBusiness(req) {

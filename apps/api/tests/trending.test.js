@@ -29,7 +29,7 @@ const setLoot = (id, fields) => Loot.updateOne({ _id: id }, fields)
 
 describe('trending points from engagement', () => {
   it('adds points for saves and claims, and takes them back on unsave', async () => {
-    const biz = await signInBusiness(server)
+    const biz = await signInBusiness(server, { pro: true })
     const loot = await createLoot(server, biz)
     const hunter = await signIn(server)
     const app = () => request(server.app)
@@ -64,7 +64,7 @@ describe('trending points from engagement', () => {
   })
 
   it('counts every share but gives points once per user per loot', async () => {
-    const biz = await signInBusiness(server)
+    const biz = await signInBusiness(server, { pro: true })
     const loot = await createLoot(server, biz)
     const [a, b] = [await signIn(server), await signIn(server)]
     const share = (who) =>
@@ -84,7 +84,7 @@ describe('trending points from engagement', () => {
   })
 
   it('rate-limits shares per user', async () => {
-    const biz = await signInBusiness(server)
+    const biz = await signInBusiness(server, { pro: true })
     const loot = await createLoot(server, biz)
     const hunter = await signIn(server)
     const share = () =>
@@ -99,7 +99,7 @@ describe('trending points from engagement', () => {
 
 describe('trending job', () => {
   it('halves the score every half-life, measured from each loot’s own last decay', async () => {
-    const biz = await signInBusiness(server)
+    const biz = await signInBusiness(server, { pro: true })
     const loot = await createLoot(server, biz)
     const now = new Date()
     await setLoot(loot.id, { trendingScore: 8, trendingDecayedAt: new Date(now.getTime() - HALF_LIFE) })
@@ -117,7 +117,7 @@ describe('trending job', () => {
   })
 
   it('drops dust and negatives to 0 and forgets the decay time', async () => {
-    const biz = await signInBusiness(server)
+    const biz = await signInBusiness(server, { pro: true })
     const dusty = await createLoot(server, biz)
     const negative = await createLoot(server, biz)
     const now = new Date()
@@ -133,7 +133,7 @@ describe('trending job', () => {
   })
 
   it('moves active ⇄ trending with a gap, and leaves expiring loot alone', async () => {
-    const biz = await signInBusiness(server)
+    const biz = await signInBusiness(server, { pro: true })
     const hot = await createLoot(server, biz)
     const warm = await createLoot(server, biz)
     const cooled = await createLoot(server, biz)
@@ -155,7 +155,7 @@ describe('trending job', () => {
   })
 
   it('runs as a lifecycle job and pushes status changes live', async () => {
-    const biz = await signInBusiness(server)
+    const biz = await signInBusiness(server, { pro: true })
     const hot = await createLoot(server, biz)
     await setLoot(hot.id, { trendingScore: TRENDING_THRESHOLD * 2 })
 
@@ -173,8 +173,8 @@ describe('GET /v1/feed/trending', () => {
   const ids = (res) => res.body.items.map((item) => item.id)
 
   it('lists nearby loot with a trending score, highest first', async () => {
-    const near = await signInBusiness(server, { at: north(1) })
-    const far = await signInBusiness(server, { at: north(30) })
+    const near = await signInBusiness(server, { pro: true, at: north(1) })
+    const far = await signInBusiness(server, { pro: true, at: north(30) })
     const low = await createLoot(server, near)
     const high = await createLoot(server, near)
     await createLoot(server, near) // no score: not trending
@@ -193,7 +193,7 @@ describe('GET /v1/feed/trending', () => {
   })
 
   it('filters by category and pages through every item once', async () => {
-    const biz = await signInBusiness(server)
+    const biz = await signInBusiness(server, { pro: true })
     const created = []
     for (let i = 0; i < 5; i++) {
       const loot = await createLoot(server, biz)

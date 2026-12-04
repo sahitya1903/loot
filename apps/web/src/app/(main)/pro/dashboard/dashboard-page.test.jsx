@@ -8,9 +8,17 @@ vi.mock('@loot/shared/api', async (importOriginal) => ({
   getBusinessLoot: vi.fn(),
   publishLoot: vi.fn(),
   archiveLoot: vi.fn(),
+  getBilling: vi.fn(),
+  spendBoostCredit: vi.fn(),
 }))
 
-import { archiveLoot, getBusinessLoot, publishLoot } from '@loot/shared/api'
+import {
+  archiveLoot,
+  getBilling,
+  getBusinessLoot,
+  publishLoot,
+  spendBoostCredit,
+} from '@loot/shared/api'
 import { useAuthStore } from '@/stores/auth'
 import DashboardPage from './page'
 
@@ -35,8 +43,23 @@ function renderPage() {
   )
 }
 
+const billing = (overrides = {}) => ({
+  billing: {
+    tier: 'free',
+    proUntil: null,
+    limits: { liveLoot: 3, branches: 1, analyticsDays: 7 },
+    boostCredits: 0,
+    liveLoot: 1,
+    branches: 1,
+    checkout: { enabled: true, keyId: 'rzp_test_key' },
+    payments: [],
+    ...overrides,
+  },
+})
+
 beforeEach(() => {
   vi.clearAllMocks()
+  getBilling.mockResolvedValue(billing())
   useAuthStore.setState({
     profile: { userId: 'u1', accountType: 'professional', businessId: 'b1' },
   })
@@ -94,5 +117,28 @@ describe('DashboardPage', () => {
       '/pro/setup'
     )
     expect(getBusinessLoot).not.toHaveBeenCalled()
+  })
+
+  it('shows the plan and offers the boosts that fit before the loot ends', async () => {
+    renderPage()
+    expect(await screen.findByText(/Free plan: 1 of 3 live loot/)).toBeInTheDocument()
+    await userEvent.click(await screen.findByRole('button', { name: 'Boost' }))
+    // Ends in an hour: no pack fits, and a free business has no credits.
+    expect(screen.getByText('This loot ends too soon for a paid boost.')).toBeInTheDocument()
+  })
+
+  it('spends a Pro boost credit', async () => {
+    getBilling.mockResolvedValue(
+      billing({ tier: 'pro', proUntil: '2027-01-09T00:00:00Z', boostCredits: 2 })
+    )
+    spendBoostCredit.mockResolvedValue({
+      loot: {},
+      billing: billing({ tier: 'pro', proUntil: '2027-01-09T00:00:00Z', boostCredits: 1 }).billing,
+    })
+    renderPage()
+    expect(await screen.findByText(/Pro until .* 2 boost credits left/)).toBeInTheDocument()
+    await userEvent.click(await screen.findByRole('button', { name: 'Boost' }))
+    await userEvent.click(screen.getByRole('button', { name: /Use a credit \(2 left\)/ }))
+    expect(spendBoostCredit).toHaveBeenCalledWith({ lootId: 'l1' })
   })
 })

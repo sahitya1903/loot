@@ -53,18 +53,22 @@ src/app/
 │   ├── business/[id]/       # Business profile
 │   ├── profile/ (+ edit/)   settings/
 │   ├── pro/setup/           # Set up a business + first branch (browser location or a preset area)
-│   ├── pro/dashboard/       # My loot: Live / Drafts / Expired / Archived, publish and archive
+│   ├── pro/dashboard/       # My loot: Live / Drafts / Expired / Archived, publish, archive and boost
 │   ├── pro/create/          # Create loot; publish now or save a draft
 │   ├── pro/edit/[id]/       # Edit a draft or live loot (sends only the changes)
 │   ├── pro/redeem/          # Redeem a customer's code by typing it
 │   ├── pro/business/        # Edit the business profile (name, category, about, logo, banner)
 │   ├── pro/branches/        # Add and remove branches (not edited in place: live loot keeps its location)
 │   ├── pro/analytics/       # Analytics: 7/30/90-day totals and rates, one metric per day, top loot
-│   └── pro/[[...section]]/  # Pro plans until built: setup link, or "coming soon"
+│   └── pro/plans/           # Plans and boosts: current plan and usage, buy Pro, recent payments
 └── api/health/              # Health check
 ```
 
-A real route under `pro/` (e.g. `pro/dashboard/page.jsx`) takes precedence over the placeholder.
+Payments: the website is the only place Loot sells anything (the app may not, under Google Play's payments
+policy). `hooks/use-billing.js` reads the plan (`getBilling`) and runs a purchase: `startCheckout` → Razorpay
+Checkout (`lib/razorpay.js` loads `checkout.js` once and resolves with the signed result, or null when closed)
+→ `verifyCheckout`. Prices, limits and `boostFits` come from `@loot/shared`. When `billing.checkout.enabled` is
+false the buy buttons are off. Analytics ranges beyond the plan link to `/pro/plans`.
 
 ## Data flow
 

@@ -1,12 +1,12 @@
 import { BranchBody, OnboardBusinessBody, UpdateBusinessBody } from '@loot/shared'
 import { Router } from 'express'
-import { conflict, notFound } from '../../lib/errors.js'
+import { conflict, forbidden, notFound } from '../../lib/errors.js'
 import { parseObjectId } from '../../lib/ids.js'
 import { getAuth } from '../../middleware/auth.js'
 import { validateBody } from '../../middleware/validate.js'
 import { Loot, liveLootFilter } from '../loot/loot.model.js'
 import { User } from '../users/user.model.js'
-import { Business, MAX_BRANCHES, toBranchFields, toPublicBranch, toPublicBusiness } from './business.model.js'
+import { Business, planFor, toBranchFields, toPublicBranch, toPublicBusiness } from './business.model.js'
 import { Follow } from './follow.model.js'
 
 const businessNotFound = () => notFound('business_not_found', 'Business not found')
@@ -52,13 +52,17 @@ export function createBusinessesRouter(guards) {
 
   router.post('/me/branches', guards.business, validateBody(BranchBody), async (req, res) => {
     const branch = toBranchFields(req.body)
-    // Conditional push so concurrent adds can't exceed the cap.
+    const { tier, limits } = planFor(req.business)
+    // Conditional push so concurrent adds can't exceed the plan's limit.
     const updated = await Business.findOneAndUpdate(
-      { _id: req.business._id, [`branches.${MAX_BRANCHES - 1}`]: { $exists: false } },
+      { _id: req.business._id, [`branches.${limits.branches - 1}`]: { $exists: false } },
       { $push: { branches: branch } },
       { returnDocument: 'after' },
     )
-    if (!updated) throw conflict('branch_limit_reached', `A business can have at most ${MAX_BRANCHES} branches`)
+    if (!updated && tier === 'free') {
+      throw forbidden('pro_required', `Free businesses have ${limits.branches} branch. Pro allows more.`)
+    }
+    if (!updated) throw conflict('branch_limit_reached', `A business can have at most ${limits.branches} branches`)
     res.status(201).json({ branch: toPublicBranch(updated.branches[updated.branches.length - 1]) })
   })
 

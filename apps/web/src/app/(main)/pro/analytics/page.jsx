@@ -17,6 +17,7 @@ import {
   ratePercent,
   statusLabel,
 } from '@loot/shared/models'
+import { useBilling } from '@/hooks/use-billing'
 import { useAuthStore } from '@/stores/auth'
 import { Chip, SetUpBusinessPrompt } from '@/components/pro/form'
 
@@ -35,6 +36,8 @@ export default function AnalyticsPage() {
   const [days, setDays] = useState(ANALYTICS_RANGES[0])
   const [metric, setMetric] = useState('claims')
   const [timeZone] = useState(browserTimeZone)
+  // Longer ranges are Pro; until the plan loads, every range shows (the API checks anyway).
+  const maxDays = useBilling(!!businessId).data?.limits.analyticsDays ?? Infinity
 
   const query = useQuery({
     queryKey: queryKeys.business.analytics(days, timeZone),
@@ -57,14 +60,27 @@ export default function AnalyticsPage() {
       </header>
 
       <div className="flex flex-wrap gap-2" role="group" aria-label="Period">
-        {ANALYTICS_RANGES.map((range) => (
-          <Chip
-            key={range}
-            label={`Last ${range} days`}
-            selected={days === range}
-            onClick={() => setDays(range)}
-          />
-        ))}
+        {ANALYTICS_RANGES.map((range) =>
+          range > maxDays ? (
+            <Link
+              key={range}
+              href="/pro/plans"
+              className="inline-flex items-center gap-1.5 rounded-full bg-white/5 px-3 py-1.5 text-sm text-white/55 ring-1 ring-white/10 hover:bg-white/10"
+            >
+              Last {range} days
+              <span className="rounded-full bg-[var(--accent-2,_#c4ff3b)] px-1.5 text-[10px] font-bold text-black">
+                PRO
+              </span>
+            </Link>
+          ) : (
+            <Chip
+              key={range}
+              label={`Last ${range} days`}
+              selected={days === range}
+              onClick={() => setDays(range)}
+            />
+          )
+        )}
       </div>
 
       {query.isError ? (

@@ -116,7 +116,7 @@ describe('loot write access', () => {
 
 describe('my business and branches', () => {
   it('reads and updates the caller’s own business', async () => {
-    const biz = await signInBusiness(server)
+    const biz = await signInBusiness(server, { pro: true })
     await createLoot(server, biz)
 
     const mine = await request(server.app)
@@ -155,7 +155,7 @@ describe('my business and branches', () => {
   })
 
   it('adds and removes branches, keeping at least one and protecting live loot', async () => {
-    const biz = await signInBusiness(server)
+    const biz = await signInBusiness(server, { pro: true })
     const added = await request(server.app)
       .post('/v1/businesses/me/branches')
       .set(...biz.auth)
@@ -186,7 +186,7 @@ describe('my business and branches', () => {
 
 describe('public business profile and follows', () => {
   it('shows the profile and follows idempotently', async () => {
-    const biz = await signInBusiness(server)
+    const biz = await signInBusiness(server, { pro: true })
     const fan = await signIn(server)
     const path = `/v1/businesses/${biz.business.businessId}`
 
@@ -224,8 +224,8 @@ describe('public business profile and follows', () => {
   })
 
   it('only lets personal accounts follow, and 404s unknown businesses', async () => {
-    const biz = await signInBusiness(server)
-    const other = await signInBusiness(server)
+    const biz = await signInBusiness(server, { pro: true })
+    const other = await signInBusiness(server, { pro: true })
     const res = await request(server.app)
       .put(`/v1/businesses/${other.business.businessId}/follow`)
       .set(...biz.auth)
@@ -235,5 +235,23 @@ describe('public business profile and follows', () => {
     await request(server.app)
       .get(`/v1/businesses/${'a'.repeat(24)}`)
       .expect(404)
+  })
+})
+
+describe('billing without Razorpay settings', () => {
+  it('shows the plan but turns checkout and the payment webhook off', async () => {
+    const biz = await signInBusiness(server)
+    const res = await request(server.app)
+      .post('/v1/businesses/me/checkout')
+      .set(...biz.auth)
+      .send({ productId: 'pro_month' })
+      .expect(503)
+    expect(res.body.error.code).toBe('payments_disabled')
+    const info = await request(server.app)
+      .get('/v1/businesses/me/billing')
+      .set(...biz.auth)
+      .expect(200)
+    expect(info.body.billing).toMatchObject({ tier: 'free', checkout: { enabled: false, keyId: null } })
+    await request(server.app).post('/v1/payments/razorpay/webhook').send({}).expect(404)
   })
 })

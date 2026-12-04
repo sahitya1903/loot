@@ -44,6 +44,9 @@ positioning, forbidden vocabulary, and the account model before working here.
   new and edited loot, `BranchFields` for onboarding and Branches); theme tokens in `src/theme.js`.
 - `app/business/analytics.jsx` (opened from My loot): 7/30/90-day totals and rates, one metric per day as
   columns (tap one for its number), a "See the numbers" table and the top loot, from `getBusinessAnalytics`.
+- Plans and boosts: My loot shows the plan (`getBilling`) and lets a Pro business spend a boost credit
+  (`spendBoostCredit`). The app sells nothing: Google Play requires Play Billing for digital goods, so don't add
+  a price, a buy button or a link to the website's checkout. Saying it's "on the Loot website" is fine.
 - Validate forms with the zod schemas from `@loot/shared` (the API parses with the same ones).
 - The Redeem tab scans claim QR codes with `expo-camera` (`codeFromQrPayload` from `@loot/shared` reads them); the
   camera closes when the tab loses focus. The plugin in `app.json` turns off Android audio recording.

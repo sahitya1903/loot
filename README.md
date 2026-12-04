@@ -10,7 +10,7 @@ nearby find them in an urgency-driven feed. Product rules live in [CLAUDE.md](CL
 | 0 — Foundations | `apps/api` scaffold, phone OTP → JWT auth, shared REST client, web sign-in | ✅ Done |
 | 1 — Core API | Profiles, businesses + branches, loot CRUD, Nearby, Fresh, Following and Trending feeds, save/claim/redemption, lifecycle and trending jobs, real-time, alerts + push | ✅ Mostly done |
 | 2 — Clients | Android MVP on the API; web is wired to the client | ✅ Android MVP done |
-| 3 — Business & money | Analytics; Razorpay boosts + pro subscriptions, moderation | Analytics done |
+| 3 — Business & money | Analytics; Razorpay boosts + Pro plans, moderation | Analytics, boosts and Pro done |
 | 4 — Launch | CI, deploy | CI added; deploy guide in [DEPLOY.md](DEPLOY.md), nothing deployed yet |
 
 **What works today (Android MVP):** sign in with a phone OTP; see live loot near you (GPS or a chosen
@@ -48,7 +48,17 @@ and at `/pro/analytics`. Saves, claims and redemptions come from their own recor
 also counted per loot per hour (`loot_activity`, kept about 13 months), so their history starts with this
 release.
 
-**Not built yet:** video, photo moderation, map view, payments. The checklist is in
+**Plans and boosts:** a free business can have 3 live loot at a time, 1 branch and 7 days of analytics.
+Pro (₹499 a month or ₹4,999 a year, placeholder prices, paid once with no auto-renew) removes the live
+loot limit and allows 10 branches, 30 and 90 days of analytics and 2 boost credits a month. A boost
+(₹49 for 6 hours, ₹149 for 24 hours, ₹349 for 3 days, or a 24-hour Pro credit) moves one live loot up in
+nearby feeds and marks it *Promoted*, and ends when the loot does. Paying happens only on the website
+(`/pro/plans`, and *Boost* on `/pro/dashboard`) through Razorpay Checkout. The Android app shows the
+plan and spends credits, but sells nothing: Google Play requires its own billing for digital goods sold in
+an app. The API confirms a payment from Checkout's signature or Razorpay's `order.paid` webhook,
+whichever arrives first.
+
+**Not built yet:** video, photo moderation, map view. The checklist is in
 [.claude/tasks/backend-rewrite/TODO.md](.claude/tasks/backend-rewrite/TODO.md).
 
 ## Repo
@@ -179,6 +189,9 @@ With the API running and `npm run seed` done:
    *Following* switch lists their loot; a few seeded loot have trending scores for *Trending*. Open
    loot from another business and tap *Follow* to add it to Following.
 6. **No GPS needed:** deny location or pick any preset area; the choice is remembered.
+7. **Plans:** Brew Lab Cafe is seeded as Pro for 30 days with 2 boost credits; the other businesses are
+   on the free plan. On the website, *Profile* → *Plans and boosts* shows the plan, and *My loot* →
+   *Boost* spends a credit or, with Razorpay test keys set, opens Checkout.
 
 ## Development stand-ins
 
@@ -191,6 +204,7 @@ pretends the production integration exists.
 | Cloudflare R2 photo upload | Without `R2_*` settings the API stores uploads in `apps/api/.uploads` and serves them from `/v1/media`, with the same signed-link flow; production turns upload off instead. A pasted https link still works; the seed uses placeholder photos |
 | Push notifications | Expo's push service works locally too, but Android needs a build with `google-services.json` (not Expo Go, see [DEPLOY.md](DEPLOY.md) step 6). Without it the app skips push and the Alerts screen still lists everything |
 | Browser notifications | Work on `http://localhost` with a VAPID key pair (`VAPID_*` in `apps/api/.env`, the public key as `NEXT_PUBLIC_VAPID_PUBLIC_KEY` in the website's env; see [DEPLOY.md](DEPLOY.md) step 3c). Without the keys the website hides the setting. Private windows can't get them |
+| Razorpay payments | Use test-mode keys (`RAZORPAY_*` in `apps/api/.env`, see [DEPLOY.md](DEPLOY.md) step 3d): Checkout takes Razorpay's test cards and UPI IDs, and the website confirms each payment itself. Razorpay can't send webhooks to `localhost`. Without the keys the website turns its buy buttons off ("Payments aren't set up yet"); seeded Pro and its credits still work |
 
 ## Known limitations
 

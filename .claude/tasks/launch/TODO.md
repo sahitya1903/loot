@@ -39,6 +39,6 @@
 - [x] 24. "New loot near you" alerts — API + mobile push + web push (service worker, VAPID)
 
 ## Phase 5 — Money and scale
-- [ ] 25. Razorpay boosts + Pro plans — API webhooks + mobile + web checkout
+- [x] 25. Razorpay boosts + Pro plans — API webhooks + mobile + web checkout
 - [ ] 26. Separate worker process + k6 load test (claim race, feed latency)
 - [ ] 27. Map view, text search, personalised ranking, reviews, verification, moderation — both apps

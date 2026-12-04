@@ -18,7 +18,7 @@ import { getAuth } from '../../middleware/auth.js'
 import { rateLimit } from '../../middleware/rateLimit.js'
 import { validateBody, validateQuery } from '../../middleware/validate.js'
 import { recordActivity } from '../analytics/activity.model.js'
-import { Business } from '../businesses/business.model.js'
+import { Business, planFor } from '../businesses/business.model.js'
 import { liveStatusFor } from './lifecycle.js'
 import { loadViewerStates, toFeedItems } from './loot.hydrate.js'
 import { Loot, liveLootFilter } from './loot.model.js'
@@ -74,6 +74,22 @@ export async function visibleLoot(req) {
 }
 
 /**
+ * Free businesses have a few live loot at a time (PLAN_LIMITS). Counted, not locked: two publishes
+ * at the same moment can go one over, which is harmless.
+ */
+async function checkLiveLootLimit(business, now) {
+  const { limits } = planFor(business, new Date(now))
+  if (limits.liveLoot === null) return
+  const live = await Loot.countDocuments({ businessId: business._id, ...liveLootFilter(new Date(now)) })
+  if (live >= limits.liveLoot) {
+    throw forbidden(
+      'pro_required',
+      `Free businesses can have ${limits.liveLoot} live loot at a time. Pro has no limit.`,
+    )
+  }
+}
+
+/**
  * @param {object} deps
  * @param {{ auth: Function[], optionalAuth: Function, business: Function[] }} deps.guards
  * @param {import('ioredis').Redis} deps.redis
@@ -104,6 +120,7 @@ export function createLootRouter({ guards, redis, lifecycle, realtime, alerts, l
     const branch = findBranch(req.business, branchId)
     const now = Date.now()
     const live = status === 'active'
+    if (live) await checkLiveLootLimit(req.business, now)
 
     const loot = await Loot.create({
       ...fields,
@@ -176,6 +193,7 @@ export function createLootRouter({ guards, redis, lifecycle, realtime, alerts, l
     if (loot.expiryAt.getTime() < now + MIN_LOOT_LIFETIME_MS) {
       throw conflict('loot_expiry_too_soon', 'Set a later expiry before publishing')
     }
+    await checkLiveLootLimit(req.business, now)
     const updated = await Loot.findOneAndUpdate(
       { _id: loot._id, status: 'draft' },
       { status: liveStatusFor(loot.expiryAt, now), publishedAt: new Date(now) },

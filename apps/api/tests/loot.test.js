@@ -15,7 +15,7 @@ const hoursFromNow = (h) => new Date(Date.now() + h * 3600_000).toISOString()
 
 describe('POST /v1/loot', () => {
   it('creates live loot at the branch, schedules expiry and announces it', async () => {
-    const biz = await signInBusiness(server)
+    const biz = await signInBusiness(server, { pro: true })
     const res = await request(server.app)
       .post('/v1/loot')
       .set(...biz.auth)
@@ -49,21 +49,21 @@ describe('POST /v1/loot', () => {
   })
 
   it('starts as `expiring` when it ends within two hours', async () => {
-    const biz = await signInBusiness(server)
+    const biz = await signInBusiness(server, { pro: true })
     const loot = await createLoot(server, biz, { expiryAt: hoursFromNow(1) })
     expect(loot.status).toBe('expiring')
   })
 
   it('saves drafts without publishing them', async () => {
-    const biz = await signInBusiness(server)
+    const biz = await signInBusiness(server, { pro: true })
     const loot = await createLoot(server, biz, { status: 'draft' })
     expect(loot).toMatchObject({ status: 'draft', publishedAt: null })
     expect(server.scheduled).toEqual([])
   })
 
   it('ignores client-supplied ownership and counters', async () => {
-    const biz = await signInBusiness(server)
-    const other = await signInBusiness(server)
+    const biz = await signInBusiness(server, { pro: true })
+    const other = await signInBusiness(server, { pro: true })
     const loot = await createLoot(server, biz, {
       businessId: other.business.businessId,
       claimCount: 99,
@@ -82,7 +82,7 @@ describe('POST /v1/loot', () => {
     ['unknown category', { category: 'spaceships' }, 'category'],
     ['client-chosen lifecycle status', { status: 'trending' }, 'status'],
   ])('rejects %s', async (_name, overrides, path) => {
-    const biz = await signInBusiness(server)
+    const biz = await signInBusiness(server, { pro: true })
     const res = await request(server.app)
       .post('/v1/loot')
       .set(...biz.auth)
@@ -93,8 +93,8 @@ describe('POST /v1/loot', () => {
   })
 
   it('rejects another business’s branch', async () => {
-    const biz = await signInBusiness(server)
-    const other = await signInBusiness(server)
+    const biz = await signInBusiness(server, { pro: true })
+    const other = await signInBusiness(server, { pro: true })
     const res = await request(server.app)
       .post('/v1/loot')
       .set(...biz.auth)
@@ -106,7 +106,7 @@ describe('POST /v1/loot', () => {
 
 describe('reading loot', () => {
   it('shows live loot to anyone, with viewer state when signed in', async () => {
-    const biz = await signInBusiness(server)
+    const biz = await signInBusiness(server, { pro: true })
     const loot = await createLoot(server, biz)
 
     const anon = await request(server.app).get(`/v1/loot/${loot.id}`).expect(200)
@@ -127,7 +127,7 @@ describe('reading loot', () => {
   })
 
   it('hides drafts from everyone but their business', async () => {
-    const biz = await signInBusiness(server)
+    const biz = await signInBusiness(server, { pro: true })
     const draft = await createLoot(server, biz, { status: 'draft' })
     const user = await signIn(server)
 
@@ -143,7 +143,7 @@ describe('reading loot', () => {
   })
 
   it('shows loot past its expiry as expired even before the sweeper runs', async () => {
-    const biz = await signInBusiness(server)
+    const biz = await signInBusiness(server, { pro: true })
     const loot = await createLoot(server, biz)
     await Loot.updateOne({ _id: loot.id }, { expiryAt: new Date(Date.now() - 1000) })
     const res = await request(server.app).get(`/v1/loot/${loot.id}`).expect(200)
@@ -159,7 +159,7 @@ describe('reading loot', () => {
   })
 
   it('counts views and shares', async () => {
-    const biz = await signInBusiness(server)
+    const biz = await signInBusiness(server, { pro: true })
     const loot = await createLoot(server, biz)
     const user = await signIn(server)
 
@@ -176,7 +176,7 @@ describe('reading loot', () => {
 
 describe('managing loot', () => {
   it('edits own loot and re-schedules when the expiry moves', async () => {
-    const biz = await signInBusiness(server)
+    const biz = await signInBusiness(server, { pro: true })
     const loot = await createLoot(server, biz)
     server.scheduled.length = 0
 
@@ -192,7 +192,7 @@ describe('managing loot', () => {
   })
 
   it('checks offer rules against the merged loot', async () => {
-    const biz = await signInBusiness(server)
+    const biz = await signInBusiness(server, { pro: true })
     const loot = await createLoot(server, biz)
     const res = await request(server.app)
       .patch(`/v1/loot/${loot.id}`)
@@ -209,8 +209,8 @@ describe('managing loot', () => {
   })
 
   it('treats another business’s loot as missing', async () => {
-    const biz = await signInBusiness(server)
-    const other = await signInBusiness(server)
+    const biz = await signInBusiness(server, { pro: true })
+    const other = await signInBusiness(server, { pro: true })
     const loot = await createLoot(server, biz)
 
     for (const [method, path, body] of [
@@ -229,7 +229,7 @@ describe('managing loot', () => {
   })
 
   it('never lowers quantity below what has been claimed', async () => {
-    const biz = await signInBusiness(server)
+    const biz = await signInBusiness(server, { pro: true })
     const loot = await createLoot(server, biz, { totalQuantity: 10 })
     await Loot.updateOne({ _id: loot.id }, { claimCount: 4 })
 
@@ -249,7 +249,7 @@ describe('managing loot', () => {
   })
 
   it('refuses to edit expired or archived loot', async () => {
-    const biz = await signInBusiness(server)
+    const biz = await signInBusiness(server, { pro: true })
     const expired = await createLoot(server, biz)
     await Loot.updateOne({ _id: expired.id }, { expiryAt: new Date(Date.now() - 1000) })
     const res = await request(server.app)
@@ -276,7 +276,7 @@ describe('managing loot', () => {
   })
 
   it('publishes a draft once', async () => {
-    const biz = await signInBusiness(server)
+    const biz = await signInBusiness(server, { pro: true })
     const draft = await createLoot(server, biz, { status: 'draft' })
 
     const res = await request(server.app)
@@ -295,7 +295,7 @@ describe('managing loot', () => {
   })
 
   it('won’t publish a draft whose expiry has (almost) passed', async () => {
-    const biz = await signInBusiness(server)
+    const biz = await signInBusiness(server, { pro: true })
     const draft = await createLoot(server, biz, { status: 'draft' })
     await Loot.updateOne({ _id: draft.id }, { expiryAt: new Date(Date.now() + 60_000) })
     const res = await request(server.app)
@@ -308,7 +308,7 @@ describe('managing loot', () => {
 
 describe('GET /v1/businesses/:businessId/loot', () => {
   it('lists live loot publicly and every status for the owner', async () => {
-    const biz = await signInBusiness(server)
+    const biz = await signInBusiness(server, { pro: true })
     const live = await createLoot(server, biz)
     const draft = await createLoot(server, biz, { status: 'draft' })
     const expired = await createLoot(server, biz)
@@ -351,7 +351,7 @@ describe('GET /v1/businesses/:businessId/loot', () => {
   })
 
   it('paginates with a cursor', async () => {
-    const biz = await signInBusiness(server)
+    const biz = await signInBusiness(server, { pro: true })
     const created = []
     for (let i = 0; i < 5; i++) created.push((await createLoot(server, biz, { title: `Loot number ${i}` })).id)
 

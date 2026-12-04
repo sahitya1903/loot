@@ -55,6 +55,7 @@ const lifecycle = createLifecycleJobs({ redisUrl: env.REDIS_URL, realtime, alert
 const media = createMediaStore({ env })
 if (media?.kind === 'local') logger.info(`Photo uploads are stored in ${media.localDir} (no R2 settings)`)
 if (!media) logger.warn('Photo upload is off: set the R2_* settings to turn it on')
+if (!env.RAZORPAY_KEY_ID) logger.info('Payments are off: set the RAZORPAY_* settings to turn them on')
 
 const app = createApp({ env, logger, redis, otpSender, realtime, lifecycle, alerts, tokens, media })
 // Express handles plain HTTP; Socket.io takes /socket.io/ on the same port.

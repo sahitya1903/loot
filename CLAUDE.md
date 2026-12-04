@@ -119,11 +119,16 @@ In use:
   development stores uploads on disk and serves them from `/v1/media`; production turns upload off
 - Sentry — error reporting in all three apps, on only when a DSN is set (`SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN`,
   `EXPO_PUBLIC_SENTRY_DSN`). The API reports whatever its logger logs at error level with an `err`
+- Razorpay — boosts and Pro plans (prepaid, no auto-renew; prices and limits are `BOOST_PACKS`, `PRO_PLANS` and
+  `PLAN_LIMITS` in `@loot/shared`). Checkout is **website only**: Google Play requires its own billing for digital
+  goods sold in an app, so the Android app shows the plan and spends boost credits but must not sell or link to a
+  purchase. The API (`modules/payments/`) creates an order, then applies the payment once, from Checkout's signature
+  (`POST /v1/businesses/me/checkout/verify`) or the `order.paid` webhook (`/v1/payments/razorpay/webhook`, raw body).
+  The API enforces the free plan's limits (live loot, branches, analytics days); without `RAZORPAY_*` checkout is off
 
 Planned (see `.claude/tasks/backend-rewrite/PLAN.md`):
 - Cloudflare Stream — video upload and delivery
 - AWS Rekognition — content moderation
-- Razorpay — payments (boosts, pro subscriptions)
 - MongoDB Atlas Vector Search — recommendation embeddings
 
 ## Task continuity

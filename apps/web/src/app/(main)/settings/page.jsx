@@ -35,11 +35,7 @@ export default function SettingsPage() {
         <Group>
           <Row href="/profile/edit" label="Edit profile" />
           {isPro ? (
-            <Row
-              href="/pro/subscription"
-              label="Pro subscription"
-              icon={<CreditCard size={16} />}
-            />
+            <Row href="/pro/plans" label="Plans and boosts" icon={<CreditCard size={16} />} />
           ) : (
             <Row href="/pro/setup" label="Set up a business account" accent />
           )}

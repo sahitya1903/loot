@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { axisTicks, compactNumber, dayLabel, ratePercent } from './models.js'
-import { AnalyticsQuery } from './schemas.js'
+import { axisTicks, compactNumber, dayLabel, findProduct, formatRupees, planTier, ratePercent } from './models.js'
+import { AnalyticsQuery, CheckoutBody, VerifyCheckoutBody } from './schemas.js'
 
 describe('analytics helpers', () => {
   it('writes counts compactly without rounding up to the next unit', () => {
@@ -49,5 +49,45 @@ describe('analytics helpers', () => {
     })
     expect(AnalyticsQuery.safeParse({ days: '14' }).success).toBe(false)
     expect(AnalyticsQuery.safeParse({ timeZone: 'Mars/Base' }).success).toBe(false)
+  })
+})
+
+describe('plans and prices', () => {
+  it('writes rupees with Indian digit grouping', () => {
+    expect([4_900, 14_950, 499_900, 14_999_900, 100].map(formatRupees)).toEqual([
+      '₹49',
+      '₹149.50',
+      '₹4,999',
+      '₹1,49,999',
+      '₹1',
+    ])
+  })
+
+  it('finds products by id and tells plans from boosts', () => {
+    expect(findProduct('boost_24h')).toMatchObject({ kind: 'boost', hours: 24, pricePaise: 14_900 })
+    expect(findProduct('pro_year')).toMatchObject({ kind: 'pro', months: 12 })
+    expect(findProduct('nope')).toBeNull()
+  })
+
+  it('is Pro only while proUntil is ahead', () => {
+    const now = Date.parse('2026-12-09T10:00:00Z')
+    expect(planTier(null, now)).toBe('free')
+    expect(planTier('2026-12-09T09:59:59Z', now)).toBe('free')
+    expect(planTier('2026-12-10T00:00:00Z', now)).toBe('pro')
+  })
+
+  it('checks checkout bodies: a boost needs its loot, a plan takes none', () => {
+    const lootId = 'a'.repeat(24)
+    expect(CheckoutBody.safeParse({ productId: 'boost_6h', lootId }).success).toBe(true)
+    expect(CheckoutBody.safeParse({ productId: 'boost_6h' }).success).toBe(false)
+    expect(CheckoutBody.safeParse({ productId: 'pro_month' }).success).toBe(true)
+    expect(CheckoutBody.safeParse({ productId: 'pro_month', lootId }).success).toBe(false)
+    expect(CheckoutBody.safeParse({ productId: 'free_money' }).success).toBe(false)
+    expect(
+      VerifyCheckoutBody.safeParse({ orderId: 'order_Ab12', paymentId: 'pay_Cd34', signature: 'f'.repeat(64) }).success,
+    ).toBe(true)
+    expect(
+      VerifyCheckoutBody.safeParse({ orderId: 'order_Ab12', paymentId: 'pay_Cd34', signature: 'nope' }).success,
+    ).toBe(false)
   })
 })

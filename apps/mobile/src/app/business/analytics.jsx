@@ -3,6 +3,7 @@ import {
   axisTicks,
   compactNumber,
   dayLabel,
+  getBilling,
   getBusinessAnalytics,
   queryKeys,
   ratePercent,
@@ -55,6 +56,13 @@ export default function Analytics() {
     // A new range keeps the old numbers on screen (dimmed) until it loads.
     placeholderData: keepPreviousData,
   });
+  // Longer ranges are Pro. Pro is bought on the website; the app says so without linking there.
+  const maxDays =
+    useQuery({
+      queryKey: queryKeys.business.billing(),
+      queryFn: () => getBilling().then((r) => r.billing),
+    }).data?.limits.analyticsDays ?? Infinity;
+  const [lockedNote, setLockedNote] = useState(false);
 
   if (query.isPending) return <StateView loading />;
   if (query.isError && !query.data) {
@@ -84,13 +92,20 @@ export default function Analytics() {
           {ANALYTICS_RANGES.map((range) => (
             <Chip
               key={range}
-              label={`${range} days`}
+              label={range > maxDays ? `${range} days · Pro` : `${range} days`}
               selected={days === range}
               color={colors.pro}
-              onPress={() => setDays(range)}
+              onPress={() =>
+                range > maxDays ? setLockedNote(true) : setDays(range)
+              }
             />
           ))}
         </View>
+        {lockedNote ? (
+          <Text style={font.small}>
+            30 and 90 days come with Pro, on the Loot website.
+          </Text>
+        ) : null}
 
         <View style={[styles.stack, query.isPlaceholderData && styles.dimmed]}>
           <Totals totals={data.totals} />

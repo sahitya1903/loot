@@ -12,8 +12,10 @@ import {
   LOOT_CATEGORIES,
   LOOT_TYPES,
   NEARBY_ALERT_RADII_KM,
+  PRODUCT_IDS,
   REDEMPTION_TYPES,
   SHARE_CHANNELS,
+  findProduct,
 } from './models.js'
 
 const MINUTE_MS = 60_000
@@ -381,6 +383,25 @@ function isTimeZone(value) {
     return false
   }
 }
+
+// ---------------------------------------------------------------- payments
+
+/** A boost needs the loot it's for; a Pro plan takes none. */
+export const CheckoutBody = z
+  .object({ productId: z.enum(PRODUCT_IDS), lootId: objectId.optional() })
+  .refine((body) => (findProduct(body.productId).kind === 'boost') === Boolean(body.lootId), {
+    message: 'A boost needs lootId; a plan takes none',
+    path: ['lootId'],
+  })
+
+/** What Razorpay Checkout hands back after a payment. */
+export const VerifyCheckoutBody = z.object({
+  orderId: z.string().regex(/^order_\w{1,40}$/, 'Must be a Razorpay order id'),
+  paymentId: z.string().regex(/^pay_\w{1,40}$/, 'Must be a Razorpay payment id'),
+  signature: z.string().regex(/^[a-f\d]{64}$/i, 'Must be a signature'),
+})
+
+export const BoostCreditBody = z.object({ lootId: objectId })
 
 export const AnalyticsQuery = z.object({
   days: z.coerce

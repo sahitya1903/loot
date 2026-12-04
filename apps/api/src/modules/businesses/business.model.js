@@ -1,8 +1,6 @@
-import { BUSINESS_CATEGORIES, geoHash } from '@loot/shared'
+import { BUSINESS_CATEGORIES, PLAN_LIMITS, geoHash, planTier } from '@loot/shared'
 import { Schema, model } from 'mongoose'
 import { fromPoint, pointSchema, toPoint } from '../../lib/geo.js'
-
-export const MAX_BRANCHES = 20
 
 // Branches are embedded: a business has a handful, and loot copies the branch's
 // location onto itself (feeds never join branches).
@@ -30,11 +28,25 @@ const businessSchema = new Schema(
     branches: { type: [branchSchema], default: [] },
     followersCount: { type: Number, default: 0 },
     totalClaimsCount: { type: Number, default: 0 },
+
+    // Pro is prepaid on the website (modules/payments): Pro while proUntil is ahead.
+    proUntil: { type: Date },
+    // Boost credits that come with Pro: refilled each month while Pro; unused ones don't roll over.
+    boostCredits: {
+      balance: { type: Number, default: 0 },
+      resetsAt: { type: Date },
+    },
   },
   { collection: 'businesses', timestamps: true },
 )
 
 export const Business = model('Business', businessSchema)
+
+/** The business's plan now: 'free' or 'pro', and what it allows (PLAN_LIMITS). */
+export function planFor(business, now = new Date()) {
+  const tier = planTier(business.proUntil, now.getTime())
+  return { tier, limits: PLAN_LIMITS[tier] }
+}
 
 /** Branch input (BranchBody) → embedded branch fields. */
 export function toBranchFields({ name, address, latitude, longitude, hours, phone }) {

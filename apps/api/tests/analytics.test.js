@@ -22,10 +22,10 @@ function analytics(biz, query = '') {
 
 describe('GET /v1/businesses/me/analytics', () => {
   it('counts views, saves, claims, redemptions and shares per day, with the top loot', async () => {
-    const biz = await signInBusiness(server)
+    const biz = await signInBusiness(server, { pro: true })
     const popular = await createLoot(server, biz, { title: 'Cold brew BOGO' })
     const quiet = await createLoot(server, biz, { title: 'Croissant drop' })
-    const otherBiz = await signInBusiness(server)
+    const otherBiz = await signInBusiness(server, { pro: true })
     const elsewhere = await createLoot(server, otherBiz)
     const [ana, ben] = [await signIn(server), await signIn(server)]
 
@@ -81,7 +81,7 @@ describe('GET /v1/businesses/me/analytics', () => {
   })
 
   it("puts activity on the business's calendar day", async () => {
-    const biz = await signInBusiness(server)
+    const biz = await signInBusiness(server, { pro: true })
     const loot = await createLoot(server, biz)
     // 20:00 UTC two days ago: the same evening in London, already the next morning in Kolkata.
     const today = new Date()
@@ -99,7 +99,7 @@ describe('GET /v1/businesses/me/analytics', () => {
   it('is for business accounts, and checks the range and time zone', async () => {
     const hunter = await signIn(server)
     await analytics(hunter).expect(403)
-    const biz = await signInBusiness(server)
+    const biz = await signInBusiness(server, { pro: true })
     expect((await analytics(biz, '?days=14').expect(400)).body.error.code).toBe('validation_failed')
     await analytics(biz, '?timeZone=Mars%2FBase').expect(400)
     const empty = (await analytics(biz, '?days=90').expect(200)).body.analytics

@@ -51,6 +51,13 @@ const EnvSchema = z
         .optional(),
     ),
 
+    // Razorpay (boosts and Pro plans, paid on the website). Set all three or none: without them
+    // checkout answers 503 and the website shows plans without a buy button. Test-mode keys from the
+    // Razorpay Dashboard work for development; the webhook secret is the one set on the webhook.
+    RAZORPAY_KEY_ID: optionalString,
+    RAZORPAY_KEY_SECRET: optionalString,
+    RAZORPAY_WEBHOOK_SECRET: optionalString,
+
     // Error reporting. Off when unset (local development, tests).
     SENTRY_DSN: optionalString,
 
@@ -85,14 +92,18 @@ const EnvSchema = z
         message: 'Set REVIEW_PHONE_NUMBER and REVIEW_OTP_CODE together',
       })
     }
-    const vapid = ['VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY', 'VAPID_SUBJECT']
-    const vapidMissing = vapid.filter((key) => !env[key])
-    if (vapidMissing.length > 0 && vapidMissing.length < vapid.length) {
-      ctx.addIssue({
-        code: 'custom',
-        path: [vapidMissing[0]],
-        message: `Set all the VAPID settings or none (missing ${vapidMissing.join(', ')})`,
-      })
+    for (const [name, keys] of [
+      ['VAPID', ['VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY', 'VAPID_SUBJECT']],
+      ['Razorpay', ['RAZORPAY_KEY_ID', 'RAZORPAY_KEY_SECRET', 'RAZORPAY_WEBHOOK_SECRET']],
+    ]) {
+      const missing = keys.filter((key) => !env[key])
+      if (missing.length > 0 && missing.length < keys.length) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [missing[0]],
+          message: `Set all the ${name} settings or none (missing ${missing.join(', ')})`,
+        })
+      }
     }
     const r2 = ['R2_ENDPOINT', 'R2_BUCKET', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_PUBLIC_URL']
     const r2Missing = r2.filter((key) => !env[key])

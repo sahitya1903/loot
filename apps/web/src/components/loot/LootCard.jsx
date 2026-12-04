@@ -78,6 +78,11 @@ export function LootCard({ item, source }) {
             Trending
           </span>
         )}
+        {item.boost && (
+          <span className="pointer-events-none absolute right-3 bottom-3 rounded-full bg-black/60 px-2 py-1 text-[11px] font-medium text-white/85 backdrop-blur">
+            Promoted
+          </span>
+        )}
       </div>
 
       <div className="space-y-3 p-4">

@@ -29,7 +29,7 @@ describe('GET /v1/feed/following', () => {
   })
 
   it('is empty until the user follows someone', async () => {
-    const biz = await signInBusiness(server)
+    const biz = await signInBusiness(server, { pro: true })
     await createLoot(server, biz)
     const hunter = await signIn(server)
     const res = await followingFeed(hunter).expect(200)
@@ -37,9 +37,9 @@ describe('GET /v1/feed/following', () => {
   })
 
   it('lists live loot from followed businesses only, newest first, at any distance', async () => {
-    const followed = await signInBusiness(server)
-    const faraway = await signInBusiness(server, { at: north(300) })
-    const other = await signInBusiness(server)
+    const followed = await signInBusiness(server, { pro: true })
+    const faraway = await signInBusiness(server, { pro: true, at: north(300) })
+    const other = await signInBusiness(server, { pro: true })
     const hunter = await signIn(server)
     await follow(hunter, followed)
     await follow(hunter, faraway)
@@ -64,7 +64,7 @@ describe('GET /v1/feed/following', () => {
   })
 
   it('filters by category, pages through everything once, and rejects half a location', async () => {
-    const biz = await signInBusiness(server)
+    const biz = await signInBusiness(server, { pro: true })
     const hunter = await signIn(server)
     await follow(hunter, biz)
     const created = []
@@ -86,7 +86,7 @@ describe('GET /v1/feed/following', () => {
   })
 
   it('gives business accounts an empty list rather than an error', async () => {
-    const biz = await signInBusiness(server)
+    const biz = await signInBusiness(server, { pro: true })
     await createLoot(server, biz)
     expect((await followingFeed(biz).expect(200)).body.items).toEqual([])
   })

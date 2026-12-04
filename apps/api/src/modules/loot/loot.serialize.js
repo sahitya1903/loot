@@ -15,6 +15,18 @@ export function remainingQuantity(loot) {
   return loot.totalQuantity == null ? null : Math.max(0, loot.totalQuantity - loot.claimCount)
 }
 
+/** The running boost, or null. Clients label boosted loot "Promoted". */
+function activeBoost(loot, now = Date.now()) {
+  const boost = loot.boost
+  if (!boost?.active || !boost.endsAt || boost.endsAt.getTime() <= now) return null
+  return {
+    active: true,
+    multiplier: boost.multiplier,
+    startedAt: boost.startedAt?.toISOString() ?? null,
+    endsAt: boost.endsAt.toISOString(),
+  }
+}
+
 function offerFields(loot) {
   return {
     offerText: loot.offerText ?? null,
@@ -58,6 +70,7 @@ export function toLoot(loot, business, viewer) {
     redeemedCount: loot.redeemedCount,
     shareCount: loot.shareCount,
     trendingScore: loot.trendingScore,
+    boost: activeBoost(loot),
     ...(viewer ? { viewer } : {}),
   }
 }
@@ -87,6 +100,7 @@ export function toFeedItem(loot, business, { distanceKm = null, viewer } = {}) {
     claimCount: loot.claimCount,
     saveCount: loot.saveCount,
     trendingScore: loot.trendingScore,
+    boost: activeBoost(loot),
     ...(viewer ? { viewer } : {}),
   }
 }

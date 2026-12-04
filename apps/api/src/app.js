@@ -18,6 +18,8 @@ import { createFeedRouter } from './modules/feed/feed.routes.js'
 import { noopLifecycleScheduler } from './modules/loot/lifecycle.js'
 import { createBusinessLootRouter, createLootRouter } from './modules/loot/loot.routes.js'
 import { createMediaStore, createUploadsRouter } from './modules/uploads/uploads.routes.js'
+import { createPaymentsRouter, createRazorpayWebhook } from './modules/payments/payments.routes.js'
+import { razorpayFromEnv } from './modules/payments/razorpay.js'
 import { createUsersRouter } from './modules/users/users.routes.js'
 import { noopRealtime } from './realtime/socket.js'
 
@@ -29,6 +31,7 @@ import { noopRealtime } from './realtime/socket.js'
  * @param {{ lootPublished: Function }} [deps.alerts] BullMQ alert fan-out
  * @param {ReturnType<typeof createTokenService>} [deps.tokens] shared with Socket.io auth
  * @param {ReturnType<typeof createMediaStore>} [deps.media] photo storage (R2, or disk in development)
+ * @param {ReturnType<typeof razorpayFromEnv>} [deps.razorpay] payments; null turns them off
  */
 export function createApp({
   env,
@@ -40,6 +43,7 @@ export function createApp({
   alerts = noopAlerts,
   tokens = createTokenService(env),
   media = createMediaStore({ env }),
+  razorpay = razorpayFromEnv(env),
 }) {
   const auth = createAuthService({ env, logger, otpSender, tokens })
 
@@ -70,6 +74,12 @@ export function createApp({
   )
   app.use(helmet())
   app.use(cors({ origin: env.CORS_ORIGINS, credentials: true }))
+  // Before the JSON parser: Razorpay signs the raw body.
+  app.post(
+    '/v1/payments/razorpay/webhook',
+    express.raw({ type: 'application/json', limit: '100kb' }),
+    createRazorpayWebhook({ razorpay, logger }),
+  )
   app.use(express.json({ limit: '100kb' }))
 
   app.get('/health', (_req, res) => {
@@ -98,6 +108,7 @@ export function createApp({
   v1.use('/', createEngagementRouter({ guards, redis, realtime }))
   v1.use('/businesses', createBusinessLootRouter({ guards }))
   v1.use('/businesses', createAnalyticsRouter({ guards }))
+  v1.use('/businesses', createPaymentsRouter({ guards, razorpay, logger }))
   v1.use('/businesses', createBusinessesRouter(guards))
   v1.use('/loot', createLootRouter({ guards, redis, lifecycle, realtime, alerts, logger }))
   v1.use('/feed', createFeedRouter({ guards }))
