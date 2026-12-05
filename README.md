@@ -104,9 +104,14 @@ npm run seed                             # demo businesses + live loot around Be
 npm run api                              # http://localhost:4000 — /health, /ready; Socket.io on the same port
 ```
 
-The same process runs the BullMQ worker: each live loot gets delayed "ending soon" and "expired" jobs,
-and a sweeper runs every minute to catch anything missed. Feeds and claims also check `expiryAt`
+Locally the same process also runs the background jobs (BullMQ): each live loot gets delayed "ending soon"
+and "expired" jobs, a sweeper runs every minute to catch anything missed, a trending pass runs every five
+minutes, and alerts fan out to followers and nearby hunters. Feeds and claims also check `expiryAt`
 directly, so expired loot never shows or sells even if a job is late.
+
+In production the jobs can run in their own process: `npm run worker --workspace=apps/api`
+(`node src/worker.js`) with `RUN_JOBS=false` on the API, which then only adds jobs to the queues. The worker
+has no HTTP port; its real-time updates reach the API's sockets through Redis.
 
 ### Mobile (Android)
 
@@ -230,6 +235,25 @@ npm test         # API (Vitest + in-memory MongoDB + Socket.io), web, shared
 
 `TEST_REDIS_URL=redis://localhost:6379/15 npm test --workspace=apps/api` also runs the BullMQ test
 against a real Redis (database 15 is wiped by that test).
+
+### Load test
+
+[k6](https://k6.io/) scripts in `apps/api/load/`, run against a local API (not in CI). Use a separate
+database so the load data stays out of your demo data:
+
+```bash
+cd apps/api
+MONGODB_URI=mongodb://localhost:27017/loot_load node load/prepare.js     # 200 users, 600 loot, tokens → load/.data.json
+MONGODB_URI=mongodb://localhost:27017/loot_load LOG_LEVEL=warn npm start # in another terminal
+k6 run load/k6.js                                                         # or Docker, see the top of k6.js
+MONGODB_URI=mongodb://localhost:27017/loot_load node load/prepare.js --clean
+```
+
+`claim_race` has every user claim one loot with 50 in stock at the same moment: exactly 50 must win and the
+rest get `loot_sold_out`. `nearby_feed` then sends 50 Nearby requests a second for a minute (`FEED_RATE`,
+`FEED_DURATION`). On a laptop (API, MongoDB and Redis in Docker, December 2026): no oversell, Nearby p95
+about 20 ms, and the 200 simultaneous claims finished within 0.45 s (about 1.1 s on a just-started API while
+MongoDB connections open).
 
 A pre-commit hook runs ESLint and Prettier on staged files. GitHub Actions ([ci.yml](.github/workflows/ci.yml))
 runs lint and every test on Node 22 and 26 for each push to `main` and each pull request, with a Redis

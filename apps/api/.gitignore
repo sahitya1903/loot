@@ -3,3 +3,5 @@ coverage/
 .env
 # Development photo uploads (the R2 stand-in)
 .uploads/
+# k6 load-test data (tokens), written by load/prepare.js
+load/.data.json

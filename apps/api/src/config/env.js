@@ -35,6 +35,10 @@ const EnvSchema = z
     WHATSAPP_ACCESS_TOKEN: optionalString,
     WHATSAPP_OTP_TEMPLATE: z.string().default('send_otp'),
 
+    // Whether the API process also runs the background jobs (loot lifecycle, alert fan-out). Set false
+    // once a separate worker (`node src/worker.js`) runs them; the API then only adds jobs to the queues.
+    RUN_JOBS: optionalString.pipe(z.stringbool().default(true)),
+
     // Only needed if "enhanced push security" is turned on for the Expo project.
     EXPO_ACCESS_TOKEN: optionalString,
 

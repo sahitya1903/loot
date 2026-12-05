@@ -64,7 +64,8 @@ Urgency is a first-class concern: feed ranking, notifications, UI badges, and re
 
 ```
 /apps/api          The backend — Node.js + Express 5 (JavaScript ESM), MongoDB (Mongoose), Redis,
-                   zod validation, jose JWT auth. Tests: Vitest + Supertest + mongodb-memory-server
+                   zod validation, jose JWT auth. Tests: Vitest + Supertest + mongodb-memory-server;
+                   k6 load test in load/ (claim race, Nearby feed latency)
 /apps/web          Next.js 16 App Router — landing, share-link pages, business dashboard
                    (JavaScript/JSX, Tailwind 4, Radix, TanStack Query, Zustand)
 /apps/mobile       Expo (React Native) — the consumer feed app
@@ -106,7 +107,10 @@ In use:
 - MongoDB — primary database (Atlas, Singapore region in production, next to the API); `2dsphere` indexes for geo
 - Redis — rate limits, the BullMQ queue and the Socket.io adapter
 - BullMQ — loot lifecycle jobs: delayed ending-soon and expiry jobs, a one-minute sweeper, and a five-minute
-  trending job that decays `trendingScore` and moves loot between `active` and `trending`
+  trending job that decays `trendingScore` and moves loot between `active` and `trending`. The API process runs
+  the jobs unless `RUN_JOBS=false`; then `apps/api/src/worker.js` (same image) does. Both start from
+  `src/runtime.js`. The worker publishes Socket.io updates through the Redis adapter without serving HTTP, so
+  job code must not assume it runs in the API process
 - BullMQ `loot-alerts` queue — alert fan-out: follow drops, new loot near you (opt-in areas on users, a `$geoNear`
   over them), ending-soon and redemption reminders, written to an inbox (`GET /v1/me/alerts`) and pushed through
   Expo's push service (Android delivery via FCM credentials held by EAS) and, to browsers, Web Push (`web-push`, VAPID

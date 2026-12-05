@@ -1,8 +1,14 @@
+import { createServer } from 'node:http'
 import { MAX_WATCHED_LOOT, REALTIME_EVENTS, createRealtimeClient } from '@loot/shared'
+import { Redis } from 'ioredis'
 import { io, io as connect } from 'socket.io-client'
 import request from 'supertest'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { ORIGIN, createLoot, north, signIn, signInBusiness, startTestServer } from './helpers.js'
+import { createLogger } from '../src/lib/logger.js'
+import { createTokenService } from '../src/modules/auth/tokens.js'
+import { Loot } from '../src/modules/loot/loot.model.js'
+import { createSocketRealtime } from '../src/realtime/socket.js'
+import { ORIGIN, createLoot, north, signIn, signInBusiness, startTestServer, testEnv } from './helpers.js'
 
 let server
 const sockets = []
@@ -266,5 +272,41 @@ describe('the shared realtime client', () => {
 
     client.disconnect()
     expect(client.getState().connected).toBe(false)
+  })
+})
+
+// The worker publishes from a Socket.io server that isn't attached to HTTP; the Redis adapter carries its
+// emits to the API's sockets. Opt in with e.g. TEST_REDIS_URL=redis://localhost:6379/15
+describe.runIf(process.env.TEST_REDIS_URL)('worker publishing through Redis (real Redis)', () => {
+  it("delivers an unattached server's counters to a client of another server", async () => {
+    const deps = { env: testEnv, tokens: createTokenService(testEnv), logger: createLogger(testEnv) }
+    const apiRedis = new Redis(process.env.TEST_REDIS_URL)
+    const workerRedis = new Redis(process.env.TEST_REDIS_URL)
+    const api = createSocketRealtime({ ...deps, redis: apiRedis })
+    const worker = createSocketRealtime({ ...deps, redis: workerRedis })
+    const http = createServer()
+    api.io.attach(http)
+    await new Promise((resolve) => http.listen(0, '127.0.0.1', resolve))
+    const socket = io(`http://127.0.0.1:${http.address().port}`, { transports: ['websocket'], forceNew: true })
+    try {
+      await new Promise((resolve, reject) => {
+        socket.once('connect', resolve)
+        socket.once('connect_error', reject)
+      })
+      const loot = new Loot({ status: 'active', expiryAt: new Date(Date.now() + 3600_000), claimCount: 4 })
+      expect(await socket.emitWithAck(REALTIME_EVENTS.watchLoot, { lootIds: [loot.id] })).toEqual({ ok: true })
+      const pushed = nextEvent(socket, REALTIME_EVENTS.lootCounters, 5000)
+      // Subscriptions settle asynchronously; publish until the client hears one.
+      const timer = setInterval(() => worker.lootCounters(loot), 100)
+      try {
+        expect(await pushed).toMatchObject({ lootId: loot.id, claimCount: 4 })
+      } finally {
+        clearInterval(timer)
+      }
+    } finally {
+      socket.disconnect()
+      await Promise.allSettled([api.close(), worker.close()])
+      await Promise.allSettled([apiRedis.quit(), workerRedis.quit()])
+    }
   })
 })

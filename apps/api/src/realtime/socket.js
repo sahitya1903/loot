@@ -122,7 +122,9 @@ export function createSocketRealtime({ env, tokens, logger, redis }) {
     },
 
     async close() {
-      await new Promise((resolve) => io.close(() => resolve()))
+      // A server never attached to HTTP (the worker's publisher) has no engine, and io.close() would throw.
+      if (io.engine) await io.close()
+      else await io.of('/').adapter.close()
       await Promise.allSettled(adapterClients.map((client) => client.quit()))
       logger.debug('Socket.io closed')
     },

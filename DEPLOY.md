@@ -6,7 +6,8 @@ the URL or credentials from the one before.
 ```
 Android app (EAS build) ─┐
                          ├──► API  api.<your-domain>  (Docker, always on) ──► MongoDB Atlas
-Website (Vercel) ────────┘        HTTP + Socket.io + background jobs     ──► Redis
+Website (Vercel) ────────┘        HTTP + Socket.io (+ background jobs)   ──► Redis
+                                  worker (optional, same image): jobs    ──► MongoDB, Redis
   <your-domain>                                                          ──► WhatsApp Cloud API (OTP)
      │                                                                   ──► Cloudflare R2 (signs photo uploads)
      │                                                                   ──► Razorpay (orders; order.paid webhook)
@@ -204,6 +205,7 @@ docker build -f apps/api/Dockerfile -t loot-api .
 | `CORS_ORIGINS` | `https://<your-domain>,https://www.<your-domain>` (the website, step 5) |
 | `PORT` | leave unset where the host sets it; the image defaults to `4000` |
 | `LOG_LEVEL` | optional, default `info` |
+| `RUN_JOBS` | optional, default `true`: the API runs the background jobs too. `false` once a worker runs them (see *Worker* below) |
 | `EXPO_ACCESS_TOKEN` | optional; only if you turn on *enhanced push security* for the Expo project |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | optional; from step 3c. Set all three or none: without them browsers get no notifications |
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | optional; from step 3d. Set all three or none: without them payments are off |
@@ -213,6 +215,24 @@ docker build -f apps/api/Dockerfile -t loot-api .
 | `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_PUBLIC_URL` | optional; from step 3b. Set all five or none: without them photo upload is off |
 
 The API checks these on start and exits with a clear message if one is missing or invalid.
+
+### Worker (optional)
+
+The background jobs (loot expiry and ending-soon, the trending pass, alert fan-out and push) run inside the
+API by default, which is fine for one instance at launch. To keep a burst of jobs (a business with many
+followers drops loot) from slowing requests, run them in a second service from the **same image**:
+
+- Start command `node src/worker.js`, the same environment variables as the API, same region. No port, no
+  domain and no health check path: it serves no HTTP. Its log says `Loot worker running`.
+- Then set `RUN_JOBS=false` on the API and redeploy it. The API still adds jobs; the worker processes them.
+  Never set `RUN_JOBS=false` without a worker running: loot would then only expire through the feeds'
+  own `expiryAt` checks, and no alerts or pushes would go out.
+- More workers or API instances can be added at any time: BullMQ gives each job to one worker, and
+  Socket.io updates reach every instance through Redis.
+
+On Railway: *New* → *GitHub repo* → this repo again, the same variables (and `RAILWAY_DOCKERFILE_PATH`),
+then *Settings* → *Custom Start Command* `node src/worker.js`. On Render: a *Background Worker* with the
+same Dockerfile settings and the start command `node src/worker.js`.
 
 ### Rules for any host
 

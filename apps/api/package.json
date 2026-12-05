@@ -10,9 +10,11 @@
   "scripts": {
     "dev": "node --watch src/index.js",
     "start": "node src/index.js",
+    "worker": "node src/worker.js",
     "lint": "eslint .",
     "test": "vitest run",
-    "seed": "node scripts/seed.js"
+    "seed": "node scripts/seed.js",
+    "load:prepare": "node load/prepare.js"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -18,5 +18,6 @@ apps/mobile/**
 # Tests and dev-only files never ship.
 apps/api/tests
 apps/api/scripts
+apps/api/load
 apps/api/vitest.config.js
 packages/shared/**/*.test.js
