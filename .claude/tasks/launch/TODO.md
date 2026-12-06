@@ -41,4 +41,5 @@
 ## Phase 5 — Money and scale
 - [x] 25. Razorpay boosts + Pro plans — API webhooks + mobile + web checkout
 - [x] 26. Separate worker process + k6 load test (claim race, feed latency)
-- [ ] 27. Map view, text search, personalised ranking, reviews, verification, moderation — both apps
+- [x] 27a. Reports + moderation queue, text search — both apps
+- [ ] 27b. Map view (provider and keys: company decision), personalised ranking, reviews, verification, automatic photo moderation (AWS Rekognition)

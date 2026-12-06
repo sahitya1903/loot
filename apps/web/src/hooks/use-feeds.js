@@ -1,6 +1,6 @@
 'use client'
 
-// TanStack Query hooks for the four feeds. Coordinates are { lat, lng } from useGeo.
+// TanStack Query hooks for the four feeds and search. Coordinates are { lat, lng } from useGeo.
 
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import {
@@ -9,7 +9,21 @@ import {
   getNearbyFeed,
   getTrendingFeed,
   queryKeys,
+  searchLoot,
 } from '@loot/shared/api'
+import { SEARCH_MIN_LENGTH } from '@loot/shared/models'
+
+/** Live loot near `coords` matching `text` (one page). Off until the text is long enough. */
+export function useLootSearch({ text, coords, radiusKm }) {
+  const q = text.trim()
+  return useQuery({
+    queryKey: queryKeys.feed.search(q.toLowerCase(), coords?.lat ?? 0, coords?.lng ?? 0, radiusKm),
+    enabled: !!coords && q.length >= SEARCH_MIN_LENGTH,
+    queryFn: () => searchLoot({ q, latitude: coords.lat, longitude: coords.lng, radiusKm }),
+    staleTime: 30_000,
+    placeholderData: (previous) => previous,
+  })
+}
 
 /**
  * Infinite-scroll Nearby feed. Disabled until coords are available so we never

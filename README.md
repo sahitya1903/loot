@@ -10,7 +10,7 @@ nearby find them in an urgency-driven feed. Product rules live in [CLAUDE.md](CL
 | 0 — Foundations | `apps/api` scaffold, phone OTP → JWT auth, shared REST client, web sign-in | ✅ Done |
 | 1 — Core API | Profiles, businesses + branches, loot CRUD, Nearby, Fresh, Following and Trending feeds, save/claim/redemption, lifecycle and trending jobs, real-time, alerts + push | ✅ Mostly done |
 | 2 — Clients | Android MVP on the API; web is wired to the client | ✅ Android MVP done |
-| 3 — Business & money | Analytics; Razorpay boosts + Pro plans, moderation | Analytics, boosts and Pro done |
+| 3 — Business & money | Analytics; Razorpay boosts + Pro plans, reports + moderation | Analytics, boosts, Pro and reports done; automatic photo checks not yet |
 | 4 — Launch | CI, deploy | CI added; deploy guide in [DEPLOY.md](DEPLOY.md), nothing deployed yet |
 
 **What works today (Android MVP):** sign in with a phone OTP; see live loot near you (GPS or a chosen
@@ -58,7 +58,19 @@ plan and spends credits, but sells nothing: Google Play requires its own billing
 an app. The API confirms a payment from Checkout's signature or Razorpay's `order.paid` webhook,
 whichever arrives first.
 
-**Not built yet:** video, photo moderation, map view. The checklist is in
+**Search:** the website's Discover page and the app's search button (Feed header) find live loot near the
+feed's location whose title, offer, description, branch or business name contains every word typed
+(partial words count), best matches first.
+
+**Reports and moderation:** anyone signed in can report a loot (website and app) or a business (website) for
+a reason from a short list. A live loot that 3 different people report is hidden straight away: it leaves
+every feed, can't be claimed, and only its business can open it (marked *Hidden after reports* on My loot).
+Loot admins review the queue on the website at `/admin/reports` (linked from Settings) and keep a loot hidden
+or show it again; business reports are marked handled or dismissed. Make an account an admin with
+`npm run admin --workspace=apps/api -- +91…` (it must have signed in once).
+
+**Not built yet:** video, automatic photo moderation, map view, reviews, business verification,
+personalised ranking. The checklist is in
 [.claude/tasks/backend-rewrite/TODO.md](.claude/tasks/backend-rewrite/TODO.md).
 
 ## Repo
@@ -194,7 +206,10 @@ With the API running and `npm run seed` done:
    *Following* switch lists their loot; a few seeded loot have trending scores for *Trending*. Open
    loot from another business and tap *Follow* to add it to Following.
 6. **No GPS needed:** deny location or pick any preset area; the choice is remembered.
-7. **Plans:** Brew Lab Cafe is seeded as Pro for 30 days with 2 boost credits; the other businesses are
+7. **Search and reports:** Discover (website) or the search button on the app's Feed finds "cold brew";
+   *Report this loot* on its page sends a report. `npm run admin --workspace=apps/api -- +919999900100`
+   makes the demo hunter an admin; reload the website and its Settings shows *Reports*.
+8. **Plans:** Brew Lab Cafe is seeded as Pro for 30 days with 2 boost credits; the other businesses are
    on the free plan. On the website, *Profile* → *Plans and boosts* shows the plan, and *My loot* →
    *Boost* spends a credit or, with Razorpay test keys set, opens Checkout.
 
@@ -213,7 +228,7 @@ pretends the production integration exists.
 
 ## Known limitations
 
-- **Media:** photos only, no video yet; uploaded photos aren't moderated. The QR code encodes `loot:redeem:<code>`; the app scans it, the website takes the typed code.
+- **Media:** photos only, no video yet; uploaded photos aren't checked automatically (people can report loot). The QR code encodes `loot:redeem:<code>`; the app scans it, the website takes the typed code.
 - **Feeds:** Trending pages are best-effort: scores move every 5 minutes, so a later page can
   occasionally repeat or skip an item. There's no business profile screen in the Android app yet, so
   following happens from a loot page.

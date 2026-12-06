@@ -54,6 +54,7 @@ function RootNavigator() {
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="loot/[id]" options={{ title: '' }} />
           <Stack.Screen name="alerts" options={{ title: 'Alerts' }} />
+          <Stack.Screen name="search" options={{ title: 'Search' }} />
           <Stack.Screen
             name="location"
             options={{ title: 'Where to look', presentation: 'modal' }}

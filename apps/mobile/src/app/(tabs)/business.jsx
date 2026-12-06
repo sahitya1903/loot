@@ -196,6 +196,8 @@ export default function MyLoot() {
               )}
             </View>
           </View>
+        ) : item.hiddenAt ? (
+          <Text style={styles.hidden}>Hidden after reports, under review</Text>
         ) : null
       }
       empty={{
@@ -222,4 +224,10 @@ const styles = StyleSheet.create({
   planNote: { color: colors.textMuted, fontSize: 12 },
   boosted: { color: colors.textMuted, fontSize: 12, marginTop: space.sm },
   boostButton: { marginTop: space.sm },
+  hidden: {
+    color: colors.danger,
+    fontSize: 12,
+    fontWeight: '700',
+    marginTop: space.sm,
+  },
 });

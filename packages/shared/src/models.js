@@ -119,7 +119,44 @@ export function formatRupees(paise) {
   return `₹${grouped}${rest ? `.${String(rest).padStart(2, '0')}` : ''}`
 }
 
+// ---------------------------------------------------------------- reports and search
+
+/** What can be reported. */
+export const REPORT_TARGETS = ['loot', 'business']
+
+/** Why someone reports a loot or a business. */
+export const REPORT_REASONS = ['misleading', 'scam', 'offensive', 'prohibited', 'spam', 'other']
+
+/**
+ * Open reports from different people that hide a live loot until an admin reviews it.
+ * Businesses are never hidden automatically.
+ */
+export const REPORT_HIDE_THRESHOLD = 3
+
+/** What an admin can do with a reported loot or business. */
+export const REPORT_ACTIONS = {
+  // dismiss also shows a hidden loot again
+  loot: ['hide', 'dismiss'],
+  business: ['actioned', 'dismiss'],
+}
+
+/** Shortest search text the API accepts. */
+export const SEARCH_MIN_LENGTH = 2
+
 // ---------------------------------------------------------------- display labels
+
+const REPORT_REASON_LABELS = {
+  misleading: 'Misleading offer',
+  scam: 'Scam or fraud',
+  offensive: 'Offensive or inappropriate',
+  prohibited: 'Prohibited item or service',
+  spam: 'Spam',
+  other: 'Something else',
+}
+
+export function reportReasonLabel(value) {
+  return REPORT_REASON_LABELS[value] ?? value
+}
 
 const CATEGORY_LABELS = {
   food_drink: 'Food & drink',
@@ -190,6 +227,7 @@ export function stockLabel(remaining) {
  * @property {string | null} serviceCity
  * @property {string[]} interests
  * @property {NearbyAlerts | null} nearbyAlerts set when "new loot near you" alerts are on
+ * @property {boolean} isAdmin can review reports (set with apps/api's `npm run admin`)
  * @property {string} createdAt
  * @property {string} updatedAt
  */
@@ -348,7 +386,23 @@ export const ENDING_SOON_MS = 2 * 3600_000
  * @property {number} trendingScore
  * @property {{ active: boolean, multiplier: number, startedAt: string, endsAt: string } | null} boost set while
  *   a paid boost or boost credit is running (cards show it as "Promoted")
+ * @property {string | null} hiddenAt set while reports keep it hidden; only its business can open it then
  * @property {LootViewerState} [viewer]
+ */
+
+/**
+ * One reported loot or business in the admin queue (GET /v1/admin/reports), with its open reports.
+ * @typedef {object} ReportedItem
+ * @property {'loot' | 'business'} targetType
+ * @property {string} targetId
+ * @property {string} title the loot's title or the business's name
+ * @property {string | null} imageUrl
+ * @property {string | null} businessName set for loot
+ * @property {string | null} description the loot's offer and description, or the business's about text
+ * @property {string | null} hiddenAt set for loot hidden by reports
+ * @property {number} openReports
+ * @property {{ reason: string, note: string | null, createdAt: string }[]} reports newest first, at most 10
+ * @property {string} lastReportedAt
  */
 
 /**
@@ -411,6 +465,7 @@ export const ENDING_SOON_MS = 2 * 3600_000
  * @property {number} claimCount
  * @property {number} saveCount
  * @property {number} trendingScore
+ * @property {string | null} hiddenAt set while reports keep it hidden (only in its business's own lists)
  * @property {LootViewerState} [viewer]
  */
 

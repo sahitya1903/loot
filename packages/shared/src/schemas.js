@@ -14,6 +14,10 @@ import {
   NEARBY_ALERT_RADII_KM,
   PRODUCT_IDS,
   REDEMPTION_TYPES,
+  REPORT_ACTIONS,
+  REPORT_REASONS,
+  REPORT_TARGETS,
+  SEARCH_MIN_LENGTH,
   SHARE_CHANNELS,
   findProduct,
 } from './models.js'
@@ -459,6 +463,34 @@ export const ViewBody = z.object({
 })
 
 export const ShareBody = z.object({ channel: z.enum(SHARE_CHANNELS) })
+
+/** POST /v1/reports */
+export const ReportBody = z.object({
+  targetType: z.enum(REPORT_TARGETS),
+  targetId: objectId,
+  reason: z.enum(REPORT_REASONS),
+  note: z.string().trim().max(500).optional(),
+})
+
+/** POST /v1/admin/reports/resolve: the action must suit the target (REPORT_ACTIONS). */
+export const ResolveReportsBody = z
+  .object({
+    targetType: z.enum(REPORT_TARGETS),
+    targetId: objectId,
+    action: z.enum([...new Set(Object.values(REPORT_ACTIONS).flat())]),
+  })
+  .refine((body) => REPORT_ACTIONS[body.targetType].includes(body.action), {
+    path: ['action'],
+    message: 'Not an action for this kind of report',
+  })
+
+/** GET /v1/feed/search: live loot near a point whose text contains every word. */
+export const SearchQuery = z.object({
+  q: z.string().trim().min(SEARCH_MIN_LENGTH).max(80),
+  latitude,
+  longitude,
+  radiusKm: z.coerce.number().min(0.5).max(50).default(10),
+})
 
 /** Unambiguous alphabet: no 0/O, 1/I/L. */
 export const REDEMPTION_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'

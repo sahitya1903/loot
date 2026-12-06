@@ -4,7 +4,7 @@ import express from 'express'
 import helmet from 'helmet'
 import { pinoHttp } from 'pino-http'
 import { isMongoReady } from './lib/db.js'
-import { optionalAuth, requireAccountType, requireAuth, requireBusiness } from './middleware/auth.js'
+import { optionalAuth, requireAccountType, requireAdmin, requireAuth, requireBusiness } from './middleware/auth.js'
 import { createErrorHandler, notFoundHandler } from './middleware/errorHandler.js'
 import { noopAlerts } from './modules/alerts/alerts.jobs.js'
 import { createAlertsRouter } from './modules/alerts/alerts.routes.js'
@@ -20,6 +20,7 @@ import { createBusinessLootRouter, createLootRouter } from './modules/loot/loot.
 import { createMediaStore, createUploadsRouter } from './modules/uploads/uploads.routes.js'
 import { createPaymentsRouter, createRazorpayWebhook } from './modules/payments/payments.routes.js'
 import { razorpayFromEnv } from './modules/payments/razorpay.js'
+import { createReportsRouter } from './modules/reports/reports.routes.js'
 import { createUsersRouter } from './modules/users/users.routes.js'
 import { noopRealtime } from './realtime/socket.js'
 
@@ -54,6 +55,7 @@ export function createApp({
     optionalAuth: optionalAuth(tokens),
     personal: [authenticated, requireAccountType('personal')],
     business: [authenticated, requireAccountType('professional'), requireBusiness()],
+    admin: [authenticated, requireAdmin()],
   }
 
   const app = express()
@@ -112,6 +114,7 @@ export function createApp({
   v1.use('/businesses', createBusinessesRouter(guards))
   v1.use('/loot', createLootRouter({ guards, redis, lifecycle, realtime, alerts, logger }))
   v1.use('/feed', createFeedRouter({ guards }))
+  v1.use('/', createReportsRouter({ guards, redis, realtime, lifecycle, logger }))
   v1.use('/', createUploadsRouter({ guards, redis, media }))
   app.use('/v1', v1)
 

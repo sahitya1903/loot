@@ -69,7 +69,8 @@ export async function visibleLoot(req) {
   const lootId = parseObjectId(req.params.lootId, lootNotFound)
   const loot = await Loot.findById(lootId)
   if (!loot) throw lootNotFound()
-  if (loot.status === 'draft' && !(await isOwner(req, loot.businessId))) throw lootNotFound()
+  // Drafts and loot hidden by reports are only for their business.
+  if ((loot.status === 'draft' || loot.hiddenAt) && !(await isOwner(req, loot.businessId))) throw lootNotFound()
   return loot
 }
 

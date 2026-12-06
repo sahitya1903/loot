@@ -57,6 +57,9 @@ const lootSchema = new Schema(
     publishedAt: { type: Date },
     expiredAt: { type: Date },
     archivedAt: { type: Date },
+    // Set while reports keep the loot hidden (status archived). When the reports archived it, archivedAt
+    // equals hiddenAt; an earlier archivedAt means its business had archived it already.
+    hiddenAt: { type: Date },
 
     boost: {
       type: new Schema({ active: Boolean, multiplier: Number, startedAt: Date, endsAt: Date }, { _id: false }),

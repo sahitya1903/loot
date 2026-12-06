@@ -6,6 +6,8 @@ import { getBusiness, getBusinessLoot, followBusiness, unfollowBusiness } from '
 import { queryKeys } from '@loot/shared/api'
 import { categoryLabel } from '@loot/shared/models'
 import { LootCard } from '@/components/loot/LootCard'
+import { ReportButton } from '@/components/ReportButton'
+import { useAuth } from '@/hooks/use-auth'
 import { BadgeCheck, MapPin, Users } from 'lucide-react'
 import clsx from 'clsx'
 
@@ -13,6 +15,7 @@ export default function BusinessProfilePage() {
   const params = useParams()
   const businessId = params?.id ?? ''
   const qc = useQueryClient()
+  const { profile } = useAuth()
 
   const businessQ = useQuery({
     queryKey: queryKeys.business.detail(businessId),
@@ -123,6 +126,10 @@ export default function BusinessProfilePage() {
           <p className="text-sm text-white/55">No active loot from this business right now.</p>
         )}
       </section>
+
+      {profile && profile.businessId !== b.businessId && (
+        <ReportButton targetType="business" targetId={b.businessId} />
+      )}
     </div>
   )
 }

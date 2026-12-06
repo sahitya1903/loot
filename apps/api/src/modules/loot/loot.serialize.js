@@ -71,6 +71,7 @@ export function toLoot(loot, business, viewer) {
     shareCount: loot.shareCount,
     trendingScore: loot.trendingScore,
     boost: activeBoost(loot),
+    hiddenAt: loot.hiddenAt?.toISOString() ?? null,
     ...(viewer ? { viewer } : {}),
   }
 }
@@ -101,6 +102,7 @@ export function toFeedItem(loot, business, { distanceKm = null, viewer } = {}) {
     saveCount: loot.saveCount,
     trendingScore: loot.trendingScore,
     boost: activeBoost(loot),
+    hiddenAt: loot.hiddenAt?.toISOString() ?? null,
     ...(viewer ? { viewer } : {}),
   }
 }

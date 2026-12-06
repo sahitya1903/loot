@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
-import { ChevronRight, LogOut, Bell, Trash2, CreditCard } from 'lucide-react'
+import { ChevronRight, LogOut, Bell, Trash2, CreditCard, Flag } from 'lucide-react'
 import { useAuthStore } from '@/stores/auth'
 import { signOut } from '@/lib/auth'
 
@@ -48,6 +48,15 @@ export default function SettingsPage() {
           <Row href="/notifications" label="Notification log" icon={<Bell size={16} />} />
         </Group>
       </section>
+
+      {profile?.isAdmin && (
+        <section>
+          <SectionLabel>Loot team</SectionLabel>
+          <Group>
+            <Row href="/admin/reports" label="Reports" icon={<Flag size={16} />} />
+          </Group>
+        </section>
+      )}
 
       {isPro && (
         <section>

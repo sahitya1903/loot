@@ -421,6 +421,9 @@ This builds an `.aab` and bumps the Android version code automatically (`autoInc
    - **Data deletion:** in the app, *Profile → Delete account*; on the web,
      `https://<your-domain>/delete-account` (give Play this URL)
    - content rating, target audience and the store listing (icon, screenshots, description)
+   - **User-generated content:** businesses post the loot, so Play expects a way to report it and
+     someone to act on reports. Loot and businesses can be reported in the app and on the website;
+     make at least one admin (step 7) and check `/admin/reports` regularly.
    - **App access:** reviewers can't receive a WhatsApp code, so set `REVIEW_PHONE_NUMBER` and
      `REVIEW_OTP_CODE` on the API and give Play that number and code. The API sends nothing for
      that number and accepts only that code. The usual limits still apply: 3 code requests per
@@ -453,11 +456,15 @@ key is set up.
       Pro* and pays with a test card. The page shows Pro, and the Razorpay dashboard shows the webhook
       delivered with a 200. *My loot → Boost* on live loot spends a credit; the loot shows *Promoted* in
       hunters' feeds.
+- [ ] Make the people who review reports admins, from a computer with the production `MONGODB_URI`:
+      `MONGODB_URI=<atlas uri> npm run admin --workspace=apps/api -- +91…` (each must have signed in once;
+      `-- +91… --remove` takes it away, no argument lists them). Their website Settings then shows *Reports*.
 - [ ] Add an uptime monitor (e.g. UptimeRobot) on `/ready`, and Atlas alerts for disk and connections.
 - [ ] Note where every secret lives: MongoDB, Redis, JWT, OTP, WhatsApp token, R2 token, VAPID private key, Razorpay key secret and webhook secret, Expo account.
 
 ## Known gaps before a public launch
 
-- **Media:** photos upload to R2; video (Cloudflare Stream) isn't built, and there's no moderation
-  of uploaded photos yet. Photos uploaded but never saved on loot aren't cleaned up.
+- **Media:** photos upload to R2; video (Cloudflare Stream) isn't built, and uploaded photos aren't
+  checked automatically: moderation is reports plus the admin queue. Photos uploaded but never saved on
+  loot aren't cleaned up.
 - **Backups:** the Atlas free tier has none. Move to a paid tier before real users rely on it.

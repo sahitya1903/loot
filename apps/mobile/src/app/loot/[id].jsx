@@ -1,5 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
+  REPORT_REASONS,
   categoryLabel,
   claimLoot,
   followBusiness,
@@ -11,6 +12,8 @@ import {
   haversineKm,
   isLootEditable,
   queryKeys,
+  reportContent,
+  reportReasonLabel,
   saveLoot,
   shareLoot,
   statusLabel,
@@ -22,7 +25,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Pressable,
   RefreshControl,
@@ -35,7 +38,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Countdown } from '@/components/Countdown';
 import { RedemptionCard } from '@/components/RedemptionCard';
-import { Banner, Button, StateView } from '@/components/ui';
+import { Banner, Button, Chip, StateView, TextField } from '@/components/ui';
 import { isBusiness, useAuth } from '@/lib/auth';
 import { errorMessage } from '@/lib/errors';
 import { useFeedLocation } from '@/lib/location';
@@ -292,6 +295,10 @@ export default function LootDetails() {
               <Text style={font.small}>{item.terms}</Text>
             </View>
           ) : null}
+
+          {item.businessId !== user?.businessId ? (
+            <ReportPanel lootId={item.id} />
+          ) : null}
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -371,6 +378,81 @@ function FollowButton({ businessId }) {
   );
 }
 
+/** "Report this loot": a reason and an optional note, sent to the Loot team (Google Play requires it). */
+function ReportPanel({ lootId }) {
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState(null);
+  const [note, setNote] = useState('');
+  const send = useMutation({
+    mutationFn: () =>
+      reportContent({
+        targetType: 'loot',
+        targetId: lootId,
+        reason,
+        note: note.trim() || undefined,
+      }),
+  });
+
+  if (send.isSuccess) {
+    return (
+      <Text style={font.small} accessibilityLiveRegion="polite">
+        Thanks. The Loot team will look at this loot.
+      </Text>
+    );
+  }
+  if (!open) {
+    return (
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => setOpen(true)}
+        hitSlop={8}
+        style={({ pressed }) => [styles.reportLink, pressed && styles.pressed]}
+      >
+        <Ionicons name="flag-outline" size={14} color={colors.textMuted} />
+        <Text style={[font.small, styles.muted]}>Report this loot</Text>
+      </Pressable>
+    );
+  }
+  return (
+    <View style={styles.place}>
+      <Text style={font.label}>What’s wrong with this loot?</Text>
+      <View style={styles.reasons}>
+        {REPORT_REASONS.map((value) => (
+          <Chip
+            key={value}
+            label={reportReasonLabel(value)}
+            selected={reason === value}
+            onPress={() => setReason(value)}
+          />
+        ))}
+      </View>
+      <TextField
+        label="Anything else? (optional)"
+        value={note}
+        onChangeText={setNote}
+        maxLength={500}
+        multiline
+      />
+      {send.isError ? (
+        <Banner tone="error" text={errorMessage(send.error)} />
+      ) : null}
+      <View style={styles.actions}>
+        <Button
+          title="Send report"
+          onPress={() => send.mutate()}
+          loading={send.isPending}
+          disabled={!reason}
+        />
+        <Button
+          title="Cancel"
+          variant="secondary"
+          onPress={() => setOpen(false)}
+        />
+      </View>
+    </View>
+  );
+}
+
 function Stat({ label, value, danger }) {
   return (
     <View style={styles.stat}>
@@ -433,6 +515,19 @@ const styles = StyleSheet.create({
   statValue: { color: colors.text, fontSize: 18, fontWeight: '900' },
   danger: { color: colors.danger },
   actions: { gap: space.sm },
+  reportLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.xs,
+    alignSelf: 'flex-start',
+    paddingVertical: space.xs,
+  },
+  reasons: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: space.sm,
+    marginVertical: space.sm,
+  },
   description: { color: colors.textMuted, lineHeight: 22 },
   place: {
     backgroundColor: colors.surface,

@@ -46,7 +46,9 @@ src/app/
 ├── .well-known/assetlinks.json/   # Android App Links for the app (ANDROID_CERT_SHA256; 404 when unset)
 ├── (main)/                  # Signed-in routes — layout.jsx is the auth guard + nav (loot/[id] is public)
 │   ├── feed/                # Nearby | Following | Trending | Fresh tabs
-│   ├── nearby/  search/  saved/  claims/  notifications/
+│   ├── nearby/  saved/  claims/  notifications/
+│   ├── search/              # Discover: text search near you (searchLoot), or browse a category
+│   ├── admin/reports/       # Loot admins (profile.isAdmin): the report queue — hide loot or dismiss
 │   ├── location/            # Use my location, or pick an area + radius (when location is off)
 │   ├── loot/[id]/           # Loot detail: public, server-rendered, with link preview tags and
 │   │                        #   opengraph-image.jsx (the 1200×630 preview card); claim, save, share
@@ -89,6 +91,8 @@ Component → hook in src/hooks (useQuery / useMutation)
   without a session (the page, its metadata and its preview image). `LootDetailActions` then reads the
   visitor's own state in the browser. Signed out, `(main)/layout.jsx` gives it a public header in place of
   the nav (`PUBLIC_PAGES`).
+- Reports: `components/ReportButton.jsx` (loot page, business page) opens a reason form in place and calls
+  `reportContent`. Loot hidden by reports comes back with `hiddenAt` and is badged on My loot.
 - `NEXT_PUBLIC_ANDROID_APP_URL` (optional) adds a "Get the Android app" button to the business pages.
 - Live updates: `hooks/use-realtime.jsx` wraps `createRealtimeClient` from `@loot/shared` (the app's
   `lib/realtime.jsx` does the same). `(main)/layout.jsx` opens one connection (anonymous on the public loot

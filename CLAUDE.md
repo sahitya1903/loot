@@ -132,7 +132,7 @@ In use:
 
 Planned (see `.claude/tasks/backend-rewrite/PLAN.md`):
 - Cloudflare Stream — video upload and delivery
-- AWS Rekognition — content moderation
+- AWS Rekognition — automatic photo moderation (today: reports + the admin queue, `modules/reports/`)
 - MongoDB Atlas Vector Search — recommendation embeddings
 
 ## Task continuity

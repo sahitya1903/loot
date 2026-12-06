@@ -332,6 +332,11 @@ function LootRow({ item, panel, children }) {
                 Boosted until {timeLabel(item.boost.endsAt)}
               </span>
             )}
+            {item.hiddenAt && (
+              <span className="rounded-full bg-red-500/15 px-2 py-0.5 text-[11px] font-semibold text-red-200">
+                Hidden after reports, under review
+              </span>
+            )}
           </div>
           <Link
             href={`/loot/${item.id}`}

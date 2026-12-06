@@ -1,14 +1,37 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Tabs } from 'expo-router';
+import { Tabs, router } from 'expo-router';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { AlertsBell } from '@/components/AlertsBell';
 import { isBusiness, useAuth } from '@/lib/auth';
-import { colors, headerOptions } from '@/theme';
+import { colors, headerOptions, space } from '@/theme';
 
 function icon(name) {
   function TabIcon({ color, size }) {
     return <Ionicons name={name} color={color} size={size} />;
   }
   return TabIcon;
+}
+
+/** Feed header: search, and for hunters the alerts bell (alerts are about follows, saves and claims). */
+function FeedActions({ pro }) {
+  return (
+    <View style={styles.actions}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Search loot"
+        hitSlop={8}
+        onPress={() => router.push('/search')}
+        style={({ pressed }) => [
+          styles.search,
+          pro && styles.last,
+          pressed && styles.pressed,
+        ]}
+      >
+        <Ionicons name="search" size={23} color={colors.text} />
+      </Pressable>
+      {pro ? null : <AlertsBell />}
+    </View>
+  );
 }
 
 // Personal accounts hunt (save, claim); business accounts manage and redeem. Each sees
@@ -34,8 +57,7 @@ export default function TabsLayout() {
         options={{
           title: 'Feed',
           tabBarIcon: icon('flash'),
-          // Alerts are about follows, saves and claims, which only hunters have.
-          headerRight: pro ? undefined : AlertsBell,
+          headerRight: () => <FeedActions pro={pro} />,
         }}
       />
       <Tabs.Screen
@@ -77,3 +99,10 @@ export default function TabsLayout() {
     </Tabs>
   );
 }
+
+const styles = StyleSheet.create({
+  actions: { flexDirection: 'row', alignItems: 'center' },
+  search: { padding: space.xs, marginRight: space.md },
+  last: { marginRight: space.lg },
+  pressed: { opacity: 0.6 },
+});

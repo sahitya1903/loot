@@ -1,10 +1,11 @@
-import { FollowingFeedQuery, NearbyFeedQuery, TrendingFeedQuery, haversineKm } from '@loot/shared'
+import { FollowingFeedQuery, NearbyFeedQuery, SearchQuery, TrendingFeedQuery, haversineKm } from '@loot/shared'
 import { Router } from 'express'
 import { decodeCursor, paginate } from '../../lib/cursor.js'
 import { badRequest } from '../../lib/errors.js'
 import { parseObjectId } from '../../lib/ids.js'
 import { getAuth } from '../../middleware/auth.js'
 import { validateQuery } from '../../middleware/validate.js'
+import { Business } from '../businesses/business.model.js'
 import { Follow } from '../businesses/follow.model.js'
 import { toFeedItems } from '../loot/loot.hydrate.js'
 import { Loot, liveLootFilter } from '../loot/loot.model.js'
@@ -40,6 +41,59 @@ function nearStages({ latitude, longitude, radiusKm, category }, now, extraFilte
 
 const toKm = (loot) => Math.round(loot.distanceMeters) / 1000
 
+/** Search matches nearest first up to this many, then the best of them are returned. */
+const SEARCH_CANDIDATES = 200
+const SEARCH_RESULTS = 30
+const MAX_SEARCH_WORDS = 5
+/** How much a word found in each field counts; a word scores its best field. */
+const SEARCH_WEIGHTS = { title: 8, offerText: 6, business: 4, locationName: 2, description: 1 }
+
+const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+/**
+ * Text search inside the Nearby query: every word must appear (case-insensitive, also inside a longer word)
+ * in the title, offer, description, branch name or business name. A plain regex filter on the live loot near
+ * the user, which stays cheap because $geoNear narrows it first; Atlas Search is the upgrade when it isn't.
+ */
+async function searchNearby({ q, latitude, longitude, radiusKm }, now) {
+  const patterns = [...new Set(q.toLowerCase().split(/\s+/))]
+    .slice(0, MAX_SEARCH_WORDS)
+    .map((word) => new RegExp(escapeRegExp(word), 'i'))
+  const businesses = await Business.find({ $or: patterns.map((p) => ({ businessName: p })) })
+    .select('businessName')
+    .limit(SEARCH_CANDIDATES)
+    .lean()
+  const businessIds = (p) => businesses.filter((b) => p.test(b.businessName)).map((b) => b._id)
+  const wordFilter = (p) => ({
+    $or: [
+      { title: p },
+      { offerText: p },
+      { description: p },
+      { locationName: p },
+      ...(businessIds(p).length > 0 ? [{ businessId: { $in: businessIds(p) } }] : []),
+    ],
+  })
+  const rows = await Loot.aggregate([
+    ...nearStages({ latitude, longitude, radiusKm }, now, { $and: patterns.map(wordFilter) }),
+    { $limit: SEARCH_CANDIDATES },
+  ])
+
+  const names = new Map(businesses.map((b) => [b._id.toString(), b.businessName]))
+  const relevance = (loot) =>
+    patterns.reduce((total, p) => {
+      const fields = { ...loot, business: names.get(loot.businessId.toString()) ?? '' }
+      const best = Math.max(
+        ...Object.entries(SEARCH_WEIGHTS).map(([field, w]) => (p.test(fields[field] ?? '') ? w : 0)),
+      )
+      return total + best
+    }, 0)
+  return rows
+    .map((loot) => ({ loot, relevance: relevance(loot) }))
+    .sort((a, b) => b.relevance - a.relevance || a.loot.distanceMeters - b.loot.distanceMeters)
+    .slice(0, SEARCH_RESULTS)
+    .map(({ loot }) => loot)
+}
+
 async function respond(req, res, rows, limit, cursorOf) {
   const { page, cursor } = paginate(rows, limit, cursorOf)
   const items = await toFeedItems(page, { userId: req.auth?.userId, distanceKm: toKm })
@@ -67,6 +121,13 @@ export function createFeedRouter({ guards }) {
     ])
 
     await respond(req, res, rows, query.limit, (last) => ({ asOf, score: last.score, id: last._id.toString() }))
+  })
+
+  // Text search near the user: best matches first, then nearest. One page, no cursor.
+  router.get('/search', guards.optionalAuth, validateQuery(SearchQuery), async (req, res) => {
+    const rows = await searchNearby(req.parsedQuery, new Date())
+    const items = await toFeedItems(rows, { userId: req.auth?.userId, distanceKm: toKm })
+    res.json({ items, cursor: null })
   })
 
   // Newest first within the radius.

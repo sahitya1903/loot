@@ -21,6 +21,8 @@ const userSchema = new Schema(
 
     serviceCity: { type: String },
     interests: { type: [String], default: [] },
+    // Reviews reports (GET /v1/admin/reports). Granted with `npm run admin` (scripts/admin.js).
+    isAdmin: { type: Boolean, default: false },
 
     // "New loot near you": the area the user chose (PUT /v1/me/nearby-alerts). Unset means off.
     nearbyAlerts: {
@@ -54,6 +56,7 @@ export function toPublicUser(user) {
     nearbyAlerts: user.nearbyAlerts?.location
       ? { ...fromPoint(user.nearbyAlerts.location), radiusKm: user.nearbyAlerts.radiusKm }
       : null,
+    isAdmin: Boolean(user.isAdmin),
     createdAt: user.createdAt.toISOString(),
     updatedAt: user.updatedAt.toISOString(),
   }

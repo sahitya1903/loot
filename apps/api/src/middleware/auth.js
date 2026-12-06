@@ -72,3 +72,13 @@ export function requireBusiness() {
     next()
   }
 }
+
+/** A Loot admin (User.isAdmin). Must run after `requireAuth`. */
+export function requireAdmin() {
+  return async (req, _res, next) => {
+    const user = await User.findById(getAuth(req).userId).select('isAdmin').lean()
+    if (!user) throw unauthorized('user_not_found', 'Account no longer exists')
+    if (!user.isAdmin) throw forbidden('admin_required', 'Only Loot admins can do this')
+    next()
+  }
+}

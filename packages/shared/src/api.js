@@ -36,6 +36,10 @@ export const queryKeys = {
       category ?? null,
     ],
     fresh: (lat, lng, radius, category) => ['feed', 'fresh', lat.toFixed(3), lng.toFixed(3), radius, category ?? null],
+    search: (q, lat, lng, radius) => ['feed', 'search', q, lat.toFixed(3), lng.toFixed(3), radius],
+  },
+  admin: {
+    reports: () => ['admin', 'reports'],
   },
   loot: {
     detail: (id) => ['loot', id],
@@ -136,6 +140,16 @@ export function updateUsername(username) {
 /** @param {{ latitude: number, longitude: number, radiusKm?: number, category?: string, cursor?: string, limit?: number }} req */
 export function getNearbyFeed(req) {
   return apiRequest('GET', '/v1/feed/nearby', { query: req })
+}
+
+/**
+ * Live loot near a point whose title, offer, description, branch or business name contains every word of `q`.
+ * One page of the best matches (cursor is always null).
+ * @param {{ q: string, latitude: number, longitude: number, radiusKm?: number }} req
+ * @returns {Promise<import('./models.js').Page<import('./models.js').LootFeedItem>>}
+ */
+export function searchLoot(req) {
+  return apiRequest('GET', '/v1/feed/search', { query: req })
 }
 
 /**
@@ -436,4 +450,36 @@ export function setNearbyAlerts({ latitude, longitude, radiusKm }) {
 /** @returns {Promise<{ user: import('./models.js').AppUser }>} */
 export function turnOffNearbyAlerts() {
   return apiRequest('DELETE', '/v1/me/nearby-alerts')
+}
+
+// ---------------------------------------------------------------- reports and moderation
+
+/**
+ * Reports a loot or a business to the Loot team. Reporting the same thing again changes nothing.
+ * @param {{ targetType: 'loot' | 'business', targetId: string, reason: string, note?: string }} req
+ *   reason from REPORT_REASONS
+ * @returns {Promise<{ ok: true }>}
+ */
+export function reportContent({ targetType, targetId, reason, note }) {
+  return apiRequest('POST', '/v1/reports', {
+    body: note ? { targetType, targetId, reason, note } : { targetType, targetId, reason },
+  })
+}
+
+/**
+ * Admins: reported loot and businesses with open reports, most reported first.
+ * @returns {Promise<{ items: import('./models.js').ReportedItem[] }>}
+ */
+export function getReportQueue() {
+  return apiRequest('GET', '/v1/admin/reports')
+}
+
+/**
+ * Admins: closes the open reports on one loot or business (REPORT_ACTIONS). Loot: `hide` keeps it hidden,
+ * `dismiss` shows it again. Business: `actioned` (handled outside the app) or `dismiss`.
+ * @param {{ targetType: 'loot' | 'business', targetId: string, action: string }} req
+ * @returns {Promise<{ ok: true }>}
+ */
+export function resolveReports({ targetType, targetId, action }) {
+  return apiRequest('POST', '/v1/admin/reports/resolve', { body: { targetType, targetId, action } })
 }

@@ -210,3 +210,45 @@ describe('GET /v1/feed/fresh', () => {
     expect([...ids(first), ...ids(second)]).not.toContain(draft.id)
   })
 })
+
+describe('GET /v1/feed/search', () => {
+  const search = (q, query = {}) =>
+    request(server.app)
+      .get('/v1/feed/search')
+      .query({ ...ORIGIN, q, ...query })
+
+  it('finds live loot near you by any part of its text or business name, best matches first', async () => {
+    const near = await signInBusiness(server, { at: north(1) })
+    const far = await signInBusiness(server, { at: north(3) })
+    const inTitle = await createLoot(server, far, { title: 'Iced latte half price', offerText: '50% off' })
+    const inDescription = await createLoot(server, near, {
+      title: 'Morning combo',
+      offerText: 'Free bun',
+      description: 'Any hot drink, a free bun, and an extra shot in your latte.',
+    })
+    await createLoot(server, near, { title: 'Pizza slice', offerText: '2 for 1', description: 'Thin crust.' })
+    await createLoot(server, near, { title: 'Latte for later', status: 'draft' })
+
+    const res = await search('LATT').expect(200)
+    expect(ids(res)).toEqual([inTitle.id, inDescription.id])
+    expect(res.body.cursor).toBeNull()
+    expect(res.body.items[0].distanceKm).toBeCloseTo(3, 1)
+
+    // Every word must match somewhere; the business name counts.
+    expect(ids(await search('latte morning'))).toEqual([inDescription.id])
+    expect(ids(await search('third wave latte'))).toEqual([inTitle.id, inDescription.id])
+    expect(ids(await search('latte sushi'))).toEqual([])
+  })
+
+  it('stays inside the radius and treats the text literally', async () => {
+    const far = await signInBusiness(server, { at: north(20) })
+    await createLoot(server, far, { title: 'Faraway latte', visibilityRadiusKm: 25 })
+    const near = await signInBusiness(server)
+    const odd = await createLoot(server, near, { title: 'Combo (2+1) deal' })
+
+    expect(ids(await search('latte', { radiusKm: 5 }))).toEqual([])
+    expect(ids(await search('(2+1)'))).toEqual([odd.id])
+    expect(ids(await search('.*'))).toEqual([])
+    await search('a').expect(400)
+  })
+})

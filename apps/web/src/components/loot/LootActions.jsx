@@ -6,6 +6,7 @@ import { LIVE_LOOT_STATUSES, isLootEditable } from '@loot/shared/models'
 import { useAuth } from '@/hooks/use-auth'
 import { useClaimLoot, useLoot, useSaveLoot, useShareLoot } from '@/hooks/use-loot'
 import { useCountersFor } from '@/hooks/use-realtime'
+import { ReportButton } from '@/components/ReportButton'
 import { Bookmark, Send, Sparkles } from 'lucide-react'
 import clsx from 'clsx'
 
@@ -36,15 +37,18 @@ export function LootDetailActions({ loot }) {
   }
   const current = mine.data.loot
   return (
-    <LootActions
-      lootId={current.id}
-      viewer={current.viewer}
-      disabled={
-        !LIVE_LOOT_STATUSES.includes(live?.status ?? current.status) ||
-        live?.remainingQuantity === 0
-      }
-      editable={isLootEditable(current)}
-    />
+    <div className="space-y-4">
+      <LootActions
+        lootId={current.id}
+        viewer={current.viewer}
+        disabled={
+          !LIVE_LOOT_STATUSES.includes(live?.status ?? current.status) ||
+          live?.remainingQuantity === 0
+        }
+        editable={isLootEditable(current)}
+      />
+      {!current.viewer?.owned && <ReportButton targetType="loot" targetId={current.id} />}
+    </div>
   )
 }
 

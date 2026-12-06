@@ -12,6 +12,7 @@ import { Follow } from '../businesses/follow.model.js'
 import { Claim } from '../engagement/claim.model.js'
 import { Save } from '../engagement/save.model.js'
 import { Loot } from '../loot/loot.model.js'
+import { Report } from '../reports/report.model.js'
 import { User, toPublicUser } from './user.model.js'
 
 async function updateMe(req, changes) {
@@ -68,6 +69,7 @@ async function deleteAccount(userId) {
     PushToken.deleteMany({ userId }),
     RefreshToken.deleteMany({ userId }),
     OtpCode.deleteMany({ phoneNumber: user.phoneNumber }),
+    Report.deleteMany({ reporterId: userId }),
   ])
   await user.deleteOne()
 }
