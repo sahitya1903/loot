@@ -1,4 +1,11 @@
-import { FollowingFeedQuery, NearbyFeedQuery, SearchQuery, TrendingFeedQuery, haversineKm } from '@loot/shared'
+import {
+  AFFINITY_WINDOW_DAYS,
+  FollowingFeedQuery,
+  NearbyFeedQuery,
+  SearchQuery,
+  TrendingFeedQuery,
+  haversineKm,
+} from '@loot/shared'
 import { Router } from 'express'
 import { decodeCursor, paginate } from '../../lib/cursor.js'
 import { badRequest } from '../../lib/errors.js'
@@ -7,6 +14,8 @@ import { getAuth } from '../../middleware/auth.js'
 import { validateQuery } from '../../middleware/validate.js'
 import { Business } from '../businesses/business.model.js'
 import { Follow } from '../businesses/follow.model.js'
+import { Claim } from '../engagement/claim.model.js'
+import { Save } from '../engagement/save.model.js'
 import { toFeedItems } from '../loot/loot.hydrate.js'
 import { Loot, liveLootFilter } from '../loot/loot.model.js'
 import { scoreExpression } from './score.js'
@@ -40,6 +49,45 @@ function nearStages({ latitude, longitude, radiusKm, category }, now, extraFilte
 }
 
 const toKm = (loot) => Math.round(loot.distanceMeters) / 1000
+
+/** Most recent saves and claims (and follows) read for a viewer's affinity: enough to see a pattern. */
+const AFFINITY_SAMPLE = 200
+
+/**
+ * A signed-in viewer's affinity signals for Nearby ranking: the businesses they follow, and the share of their
+ * recent saves and claims (claims count double, as in engagement) in each category.
+ */
+async function viewerAffinity(userId, now) {
+  const since = new Date(now.getTime() - AFFINITY_WINDOW_DAYS * 24 * 3600_000)
+  const recent = (Model) =>
+    Model.find({ userId, createdAt: { $gte: since } })
+      .sort({ _id: -1 })
+      .limit(AFFINITY_SAMPLE)
+      .select('lootId')
+      .lean()
+  const [follows, saves, claims] = await Promise.all([
+    Follow.find({ userId }).sort({ _id: -1 }).limit(AFFINITY_SAMPLE).select('businessId').lean(),
+    recent(Save),
+    recent(Claim),
+  ])
+  const weights = new Map()
+  for (const { lootId } of saves) weights.set(lootId.toString(), (weights.get(lootId.toString()) ?? 0) + 1)
+  for (const { lootId } of claims) weights.set(lootId.toString(), (weights.get(lootId.toString()) ?? 0) + 2)
+  const loot = await Loot.find({ _id: { $in: [...weights.keys()] } })
+    .select('category')
+    .lean()
+  const perCategory = {}
+  let total = 0
+  for (const { _id, category } of loot) {
+    const weight = weights.get(_id.toString())
+    perCategory[category] = (perCategory[category] ?? 0) + weight
+    total += weight
+  }
+  return {
+    followedBusinessIds: follows.map((f) => f.businessId),
+    categoryShares: Object.fromEntries(Object.entries(perCategory).map(([c, w]) => [c, w / total])),
+  }
+}
 
 /** Search matches nearest first up to this many, then the best of them are returned. */
 const SEARCH_CANDIDATES = 200
@@ -103,7 +151,8 @@ async function respond(req, res, rows, limit, cursorOf) {
 export function createFeedRouter({ guards }) {
   const router = Router()
 
-  // Ranked: distance, freshness, urgency, engagement velocity, trending (see @loot/shared scoreLoot).
+  // Ranked: distance, freshness, urgency, engagement velocity, trending (see @loot/shared scoreLoot), and for
+  // a signed-in viewer a capped affinity lift (followed businesses, favourite categories).
   // The cursor pins `asOf`, so every page is scored against the same clock and pages don't overlap.
   router.get('/nearby', guards.optionalAuth, validateQuery(NearbyFeedQuery), async (req, res) => {
     const query = req.parsedQuery
@@ -112,9 +161,10 @@ export function createFeedRouter({ guards }) {
     if (after && (typeof after.asOf !== 'number' || typeof after.score !== 'number')) throw invalidCursor()
     const asOf = after?.asOf ?? now.getTime()
 
+    const viewer = req.auth?.userId ? await viewerAffinity(req.auth.userId, now) : undefined
     const rows = await Loot.aggregate([
       ...nearStages(query, now),
-      { $addFields: { score: scoreExpression({ radiusKm: query.radiusKm, now: asOf }) } },
+      { $addFields: { score: scoreExpression({ radiusKm: query.radiusKm, now: asOf, viewer }) } },
       ...(after ? [{ $match: seekAfter('score', after.score, after.id) }] : []),
       { $sort: { score: -1, _id: -1 } },
       { $limit: query.limit + 1 },

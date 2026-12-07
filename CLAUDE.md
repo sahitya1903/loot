@@ -90,7 +90,7 @@ Root scripts: `npm run lint`, `npm test` run across every workspace.
 
 Domain code more than one app needs (API calls, enum constants, query keys, geo/ranking helpers)
 goes in `packages/shared`, never duplicated into an app. It must stay React-, DOM- and Node-built-in-free
-(only `fetch` and ES globals) and use explicit `.js` extensions on relative imports so Node can load it.
+(only `fetch`, `FormData` and ES globals) and use explicit `.js` extensions on relative imports so Node can load it.
 Each app calls `configureLootClient({ baseUrl, tokenStore })` once at startup; every API function in
 `@loot/shared/api` maps to a REST endpoint under `/v1` that apps/api implements: add a client function in the
 same change as its endpoint, not before.
@@ -130,9 +130,21 @@ In use:
   (`POST /v1/businesses/me/checkout/verify`) or the `order.paid` webhook (`/v1/payments/razorpay/webhook`, raw body).
   The API enforces the free plan's limits (live loot, branches, analytics days); without `RAZORPAY_*` checkout is off
 
+- Cloudflare Stream — one video per loot (up to 60 s): `POST /v1/loot/:id/video` makes a direct-upload URL, the
+  client posts the file to Stream (`uploadLootVideo`), and Stream's signed webhook (`/v1/media/stream/webhook`, raw
+  body) marks it ready (`modules/uploads/stream.js`). Off without `CLOUDFLARE_*`
+- AWS Rekognition — automatic photo checks (`modules/reports/photoCheck.js`, BullMQ `photo-checks` queue): each new
+  photo of live loot is checked once; a flagged photo hides the loot and files an automatic report for the admin
+  queue. Off without `AWS_*`: moderation is then user reports + the admin queue
+- Map tiles — MapLibre (`maplibre-gl` on the website, `@maplibre/maplibre-react-native` in the app) on OpenFreeMap's
+  free dark style (`DEFAULT_MAP_STYLE_URL`); no key. `*_MAP_STYLE_URL` swaps the provider
+
+Also built: reviews (`modules/reviews/`, only after a redemption; a business's average lives on the business),
+business verification (`businesses/verification.routes.js`: the business submits a registration number, an admin
+approves it; the badge is `verified`), and personalised Nearby ranking (follow + category affinity, capped so it
+can't dominate: `affinityOf` in `@loot/shared/ranking`, mirrored in `feed/score.js`).
+
 Planned (see `.claude/tasks/backend-rewrite/PLAN.md`):
-- Cloudflare Stream — video upload and delivery
-- AWS Rekognition — automatic photo moderation (today: reports + the admin queue, `modules/reports/`)
 - MongoDB Atlas Vector Search — recommendation embeddings
 
 ## Task continuity

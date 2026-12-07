@@ -2,7 +2,13 @@
 // so the feed can score, sort and page inside the database. tests/feed.test.js asserts the
 // two give the same numbers; change them together.
 
-import { MAX_BOOST_MULTIPLIER, RANKING_PARAMS, RANKING_WEIGHTS } from '@loot/shared'
+import {
+  AFFINITY_WEIGHTS,
+  MAX_AFFINITY_LIFT,
+  MAX_BOOST_MULTIPLIER,
+  RANKING_PARAMS,
+  RANKING_WEIGHTS,
+} from '@loot/shared'
 
 const HOUR_MS = 3600_000
 
@@ -13,8 +19,10 @@ const ratio = (value, halfSaturation) => ({ $divide: [value, { $add: [value, hal
  * @param {number} options.radiusKm the viewer's search radius
  * @param {number} options.now epoch ms — fixed per feed session so scores are stable across pages
  * @param {string} [options.distanceField] meters, from $geoNear
+ * @param {{ followedBusinessIds: import('mongoose').Types.ObjectId[], categoryShares: Record<string, number> }} [options.viewer]
+ *   a signed-in viewer's affinity signals (viewerAffinity in feed.routes.js); none when signed out
  */
-export function scoreExpression({ radiusKm, now, distanceField = '$distanceMeters' }) {
+export function scoreExpression({ radiusKm, now, distanceField = '$distanceMeters', viewer }) {
   const p = RANKING_PARAMS
   const w = RANKING_WEIGHTS
   const nowDate = new Date(now)
@@ -55,5 +63,31 @@ export function scoreExpression({ radiusKm, now, distanceField = '$distanceMeter
       1,
     ],
   }
-  return { $multiply: [base, multiplier] }
+  if (!viewer) return { $multiply: [base, multiplier] }
+
+  const followed = { $cond: [{ $in: ['$businessId', viewer.followedBusinessIds] }, 1, 0] }
+  const shares = Object.entries(viewer.categoryShares)
+  const categoryShare = shares.length
+    ? {
+        $switch: {
+          branches: shares.map(([category, share]) => ({
+            case: { $eq: ['$category', category] },
+            then: Math.min(Math.max(share, 0), 1),
+          })),
+          default: 0,
+        },
+      }
+    : 0
+  const affinity = {
+    $min: [
+      1,
+      {
+        $add: [
+          { $multiply: [AFFINITY_WEIGHTS.follow, followed] },
+          { $multiply: [AFFINITY_WEIGHTS.category, categoryShare] },
+        ],
+      },
+    ],
+  }
+  return { $multiply: [base, multiplier, { $add: [1, { $multiply: [MAX_AFFINITY_LIFT, affinity] }] }] }
 }

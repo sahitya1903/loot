@@ -1,4 +1,4 @@
-import { scoreLoot } from '@loot/shared'
+import { affinityOf, scoreLoot } from '@loot/shared'
 import request from 'supertest'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { scoreExpression } from '../src/modules/feed/score.js'
@@ -169,6 +169,108 @@ describe('ranking', () => {
       )
       expect(row.score).toBeCloseTo(expected, 10)
     }
+  })
+
+  it('scores a viewer’s affinity in MongoDB like the shared formula', async () => {
+    const now = Date.now()
+    const radiusKm = 10
+    for (const [i, km] of [0.5, 3, 7].entries()) {
+      const biz = await signInBusiness(server, { at: north(km) })
+      await createLoot(server, biz, { category: ['food_drink', 'retail', 'wellness'][i] })
+    }
+    const docs = await Loot.find().sort({ _id: 1 })
+    const viewer = {
+      followedBusinessIds: [docs[0].businessId, docs[2].businessId],
+      categoryShares: { food_drink: 0.25, wellness: 0.75 },
+    }
+    const rows = await Loot.aggregate([
+      {
+        $geoNear: {
+          near: { type: 'Point', coordinates: [ORIGIN.longitude, ORIGIN.latitude] },
+          key: 'location',
+          distanceField: 'distanceMeters',
+          spherical: true,
+        },
+      },
+      { $addFields: { score: scoreExpression({ radiusKm, now, viewer }) } },
+    ])
+    expect(rows).toHaveLength(3)
+    for (const row of rows) {
+      const affinity = affinityOf({
+        followed: viewer.followedBusinessIds.some((id) => id.equals(row.businessId)),
+        categoryShare: viewer.categoryShares[row.category] ?? 0,
+      })
+      const expected = scoreLoot(
+        { ...row, distanceKm: row.distanceMeters / 1000, radiusKm, createdAt: row.publishedAt, affinity },
+        now,
+      )
+      expect(row.score).toBeCloseTo(expected, 10)
+    }
+  })
+
+  it('lifts what a signed-in viewer follows and likes, only for them', async () => {
+    const closer = await signInBusiness(server, { at: north(2) })
+    const liked = await signInBusiness(server, { at: north(2.4) })
+    const a = await createLoot(server, closer, { category: 'retail' })
+    const b = await createLoot(server, liked, { category: 'food_drink' })
+    const viewer = await signIn(server)
+    expect(
+      ids(
+        await nearby()
+          .set(...viewer.auth)
+          .expect(200),
+      ),
+    ).toEqual([a.id, b.id])
+
+    await request(server.app)
+      .put(`/v1/businesses/${liked.business.businessId}/follow`)
+      .set(...viewer.auth)
+      .expect(200)
+    expect(
+      ids(
+        await nearby()
+          .set(...viewer.auth)
+          .expect(200),
+      ),
+    ).toEqual([b.id, a.id])
+    expect(ids(await nearby().expect(200))).toEqual([a.id, b.id])
+    expect(
+      ids(
+        await nearby()
+          .set(...(await signIn(server)).auth)
+          .expect(200),
+      ),
+    ).toEqual([a.id, b.id])
+  })
+
+  it('lifts a viewer’s favourite categories from their recent saves and claims', async () => {
+    const closer = await signInBusiness(server, { at: north(2) })
+    const other = await signInBusiness(server, { at: north(2.3) })
+    const a = await createLoot(server, closer, { category: 'retail' })
+    const b = await createLoot(server, other, { category: 'wellness' })
+    const elsewhere = await createLoot(server, await signInBusiness(server, { at: north(40) }), {
+      category: 'wellness',
+    })
+    const viewer = await signIn(server)
+    expect(
+      ids(
+        await nearby()
+          .set(...viewer.auth)
+          .expect(200),
+      ),
+    ).toEqual([a.id, b.id])
+
+    await request(server.app)
+      .put(`/v1/loot/${elsewhere.id}/save`)
+      .set(...viewer.auth)
+      .expect(200)
+    expect(
+      ids(
+        await nearby()
+          .set(...viewer.auth)
+          .expect(200),
+      ),
+    ).toEqual([b.id, a.id])
   })
 
   it('lets urgency and engagement lift a farther loot, without boosts dominating', async () => {

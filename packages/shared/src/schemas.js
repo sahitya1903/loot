@@ -14,6 +14,8 @@ import {
   NEARBY_ALERT_RADII_KM,
   PRODUCT_IDS,
   REDEMPTION_TYPES,
+  REGISTRATION_TYPES,
+  REVIEW_MAX_LENGTH,
   REPORT_ACTIONS,
   REPORT_REASONS,
   REPORT_TARGETS,
@@ -484,6 +486,42 @@ export const ResolveReportsBody = z
     message: 'Not an action for this kind of report',
   })
 
+/** PUT /v1/businesses/:id/reviews/me */
+export const ReviewBody = z.object({
+  rating: z.coerce.number().int().min(1, 'Pick 1 to 5 stars').max(5, 'Pick 1 to 5 stars'),
+  text: z.string().trim().max(REVIEW_MAX_LENGTH).default(''),
+})
+
+const REGISTRATION_FORMATS = {
+  gstin: [/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[\dA-Z]$/, 'A GSTIN has 15 characters, like 29ABCDE1234F1Z5'],
+  udyam: [/^UDYAM-[A-Z]{2}-\d{2}-\d{7}$/, 'A Udyam number looks like UDYAM-KA-03-0012345'],
+  fssai: [/^\d{14}$/, 'An FSSAI licence number has 14 digits'],
+  shop_licence: [/^[A-Z\d][A-Z\d/ -]{3,39}$/, 'Type the licence number as printed'],
+}
+
+/** POST /v1/businesses/me/verification */
+export const VerificationRequestBody = z
+  .object({
+    registrationType: z.enum(REGISTRATION_TYPES),
+    registrationNumber: z.string().trim().toUpperCase().min(1, 'Type the number').max(40),
+    note: z.string().trim().max(500).optional(),
+  })
+  .superRefine((body, ctx) => {
+    const [pattern, message] = REGISTRATION_FORMATS[body.registrationType]
+    if (!pattern.test(body.registrationNumber)) ctx.addIssue({ code: 'custom', path: ['registrationNumber'], message })
+  })
+
+/** POST /v1/admin/verifications/:businessId: a rejection says why, so the business can fix it. */
+export const ReviewVerificationBody = z
+  .object({
+    action: z.enum(['approve', 'reject']),
+    reason: z.string().trim().max(300).optional(),
+  })
+  .refine((body) => body.action === 'approve' || Boolean(body.reason), {
+    path: ['reason'],
+    message: 'Say why, so the business can fix it',
+  })
+
 /** GET /v1/feed/search: live loot near a point whose text contains every word. */
 export const SearchQuery = z.object({
   q: z.string().trim().min(SEARCH_MIN_LENGTH).max(80),
@@ -511,6 +549,10 @@ export const RedeemBody = z.object({ code: redemptionCode })
 export const UPLOAD_CONTENT_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 /** Largest photo upload, in bytes. */
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024
+
+/** A loot's video: one short clip, played from Cloudflare Stream. 200 MB is Stream's limit for a simple upload. */
+export const VIDEO_MAX_SECONDS = 60
+export const MAX_VIDEO_BYTES = 200 * 1024 * 1024
 
 export const UploadBody = z.object({
   /** What the photo is for; it decides where it's stored. Only `avatar` is open to every account. */

@@ -48,18 +48,20 @@ src/app/
 │   ├── feed/                # Nearby | Following | Trending | Fresh tabs
 │   ├── nearby/  saved/  claims/  notifications/
 │   ├── search/              # Discover: text search near you (searchLoot), or browse a category
-│   ├── admin/reports/       # Loot admins (profile.isAdmin): the report queue — hide loot or dismiss
+│   ├── admin/reports/       # Loot admins (profile.isAdmin): the report queue — hide loot or reviews, or dismiss
+│   ├── admin/verifications/ # Loot admins: business verification queue — look the number up, verify or reject
+│   ├── map/                 # The best Nearby loot as pins (maplibre-gl, loaded in the browser only)
 │   ├── location/            # Use my location, or pick an area + radius (when location is off)
 │   ├── loot/[id]/           # Loot detail: public, server-rendered, with link preview tags and
 │   │                        #   opengraph-image.jsx (the 1200×630 preview card); claim, save, share
-│   ├── business/[id]/       # Business profile
+│   ├── business/[id]/       # Business profile, rating and reviews (a hunter who redeemed there can review)
 │   ├── profile/ (+ edit/)   settings/
 │   ├── pro/setup/           # Set up a business + first branch (browser location or a preset area)
 │   ├── pro/dashboard/       # My loot: Live / Drafts / Expired / Archived, publish, archive and boost
 │   ├── pro/create/          # Create loot; publish now or save a draft
-│   ├── pro/edit/[id]/       # Edit a draft or live loot (sends only the changes)
+│   ├── pro/edit/[id]/       # Edit a draft or live loot (sends only the changes); add or remove its video
 │   ├── pro/redeem/          # Redeem a customer's code by typing it
-│   ├── pro/business/        # Edit the business profile (name, category, about, logo, banner)
+│   ├── pro/business/        # Edit the business profile (name, category, about, logo, banner); verification
 │   ├── pro/branches/        # Add and remove branches (not edited in place: live loot keeps its location)
 │   ├── pro/analytics/       # Analytics: 7/30/90-day totals and rates, one metric per day, top loot
 │   └── pro/plans/           # Plans and boosts: current plan and usage, buy Pro, recent payments
@@ -93,6 +95,11 @@ Component → hook in src/hooks (useQuery / useMutation)
   the nav (`PUBLIC_PAGES`).
 - Reports: `components/ReportButton.jsx` (loot page, business page) opens a reason form in place and calls
   `reportContent`. Loot hidden by reports comes back with `hiddenAt` and is badged on My loot.
+- Map: `(main)/map/page.jsx` imports `maplibre-gl` in an effect and points it at its worker with
+  `setWorkerUrl(new URL('maplibre-gl/dist/maplibre-gl-worker.mjs', import.meta.url).href)` (Turbopack moves the
+  file). Size the map container itself (`h-full w-full`): maplibre's CSS makes it `position: relative`. Tiles are
+  `NEXT_PUBLIC_MAP_STYLE_URL` or `DEFAULT_MAP_STYLE_URL` from `@loot/shared`.
+- Video: the loot page embeds Stream's player (`iframe`) once the video is `ready`.
 - `NEXT_PUBLIC_ANDROID_APP_URL` (optional) adds a "Get the Android app" button to the business pages.
 - Live updates: `hooks/use-realtime.jsx` wraps `createRealtimeClient` from `@loot/shared` (the app's
   `lib/realtime.jsx` does the same). `(main)/layout.jsx` opens one connection (anonymous on the public loot

@@ -9,7 +9,9 @@ const DAY_MS = 24 * HOUR_MS
 // ---------------------------------------------------------------- feed score
 
 // Feed ranking score. Each signal is normalized to 0..1 and weighted, so no single
-// signal dominates; a paid boost multiplies the total by at most MAX_BOOST_MULTIPLIER.
+// signal dominates; a paid boost multiplies the total by at most MAX_BOOST_MULTIPLIER,
+// and a signed-in viewer's affinity (followed business, favourite categories) by at most
+// 1 + MAX_AFFINITY_LIFT. Both reorder close calls; neither buries a better nearby loot.
 //
 // apps/api evaluates the same formula inside MongoDB (src/modules/feed/score.js);
 // a test there asserts both agree. Change the two together.
@@ -33,6 +35,25 @@ export const RANKING_PARAMS = Object.freeze({
   trendingHalfSaturation: 10,
 })
 
+/** A viewer's affinity lifts a loot's score by at most this share (×1.2). */
+export const MAX_AFFINITY_LIFT = 0.2
+
+/** How affinity is made: following the business, and how much of the viewer's recent activity is in the category. */
+export const AFFINITY_WEIGHTS = Object.freeze({ follow: 0.6, category: 0.4 })
+
+/** Saves and claims from this many days back shape a viewer's favourite categories. */
+export const AFFINITY_WINDOW_DAYS = 30
+
+/**
+ * A viewer's affinity for one loot, 0..1.
+ * @param {{ followed: boolean, categoryShare: number }} signals categoryShare: the share (0..1) of the
+ *   viewer's recent saves and claims (claims count double) that were in this loot's category
+ */
+export function affinityOf({ followed, categoryShare }) {
+  const share = Math.min(Math.max(categoryShare ?? 0, 0), 1)
+  return Math.min(1, AFFINITY_WEIGHTS.follow * (followed ? 1 : 0) + AFFINITY_WEIGHTS.category * share)
+}
+
 /**
  * @param {object} loot
  * @param {number} loot.distanceKm
@@ -44,6 +65,7 @@ export const RANKING_PARAMS = Object.freeze({
  * @param {number} [loot.shareCount]
  * @param {number} [loot.trendingScore]
  * @param {{ active?: boolean, multiplier?: number, endsAt?: string | number | Date }} [loot.boost]
+ * @param {number} [loot.affinity] the viewer's affinity (affinityOf), 0..1; 0 when signed out
  * @param {number} [now] epoch ms
  * @returns {number}
  */
@@ -77,7 +99,8 @@ export function scoreLoot(loot, now = Date.now()) {
   const boosted = boost?.active && boost.endsAt && new Date(boost.endsAt).getTime() > now
   const multiplier = boosted ? Math.min(Math.max(boost.multiplier ?? 1, 1), MAX_BOOST_MULTIPLIER) : 1
 
-  return base * multiplier
+  const affinity = Math.min(Math.max(loot.affinity ?? 0, 0), 1)
+  return base * multiplier * (1 + MAX_AFFINITY_LIFT * affinity)
 }
 
 // ---------------------------------------------------------------- trending

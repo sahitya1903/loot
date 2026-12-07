@@ -1,6 +1,7 @@
 import { getMyClaimedLoot, queryKeys } from '@loot/shared';
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
+import { Button } from '@/components/ui';
 import { LootList } from '@/components/LootList';
 import { RedemptionCard } from '@/components/RedemptionCard';
 import { useAuth } from '@/lib/auth';
@@ -20,6 +21,13 @@ export default function Claims() {
         item.redemption ? (
           <View style={styles.code}>
             <RedemptionCard redemption={item.redemption} compact />
+            {item.redemption.status === 'used' ? (
+              <Button
+                title={`Rate ${item.businessName}`}
+                variant="secondary"
+                onPress={() => router.push(`/reviews/${item.businessId}`)}
+              />
+            ) : null}
           </View>
         ) : null
       }
@@ -34,4 +42,6 @@ export default function Claims() {
   );
 }
 
-const styles = StyleSheet.create({ code: { marginTop: space.sm } });
+const styles = StyleSheet.create({
+  code: { marginTop: space.sm, gap: space.sm },
+});

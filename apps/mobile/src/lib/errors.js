@@ -19,6 +19,8 @@ const MESSAGES = {
   business_exists: 'This account already has a business.',
   business_profile_required: 'Set up your business first.',
   account_type_required: 'Your account type can’t do that.',
+  verification_pending: 'Your request is waiting for review.',
+  already_verified: 'Your business is already verified.',
 };
 
 /** A short, human message for any error thrown by @loot/shared or fetch. */

@@ -13,14 +13,18 @@ import { createAuthService } from './modules/auth/auth.service.js'
 import { createTokenService } from './modules/auth/tokens.js'
 import { createAnalyticsRouter } from './modules/analytics/analytics.routes.js'
 import { createBusinessesRouter } from './modules/businesses/businesses.routes.js'
+import { createVerificationRouter } from './modules/businesses/verification.routes.js'
 import { createEngagementRouter } from './modules/engagement/engagement.routes.js'
 import { createFeedRouter } from './modules/feed/feed.routes.js'
 import { noopLifecycleScheduler } from './modules/loot/lifecycle.js'
 import { createBusinessLootRouter, createLootRouter } from './modules/loot/loot.routes.js'
+import { createStreamWebhook, createVideoRouter, streamFromEnv } from './modules/uploads/stream.js'
 import { createMediaStore, createUploadsRouter } from './modules/uploads/uploads.routes.js'
 import { createPaymentsRouter, createRazorpayWebhook } from './modules/payments/payments.routes.js'
 import { razorpayFromEnv } from './modules/payments/razorpay.js'
+import { noopPhotoChecks } from './modules/reports/photoCheck.js'
 import { createReportsRouter } from './modules/reports/reports.routes.js'
+import { createReviewsRouter } from './modules/reviews/reviews.routes.js'
 import { createUsersRouter } from './modules/users/users.routes.js'
 import { noopRealtime } from './realtime/socket.js'
 
@@ -30,9 +34,11 @@ import { noopRealtime } from './realtime/socket.js'
  *   Socket.io publisher (src/realtime/socket.js)
  * @param {{ scheduleLoot: Function }} [deps.lifecycle] BullMQ scheduler for expiry jobs
  * @param {{ lootPublished: Function }} [deps.alerts] BullMQ alert fan-out
+ * @param {{ lootPhotosChanged: Function }} [deps.photoChecks] automatic photo moderation (Rekognition)
  * @param {ReturnType<typeof createTokenService>} [deps.tokens] shared with Socket.io auth
  * @param {ReturnType<typeof createMediaStore>} [deps.media] photo storage (R2, or disk in development)
  * @param {ReturnType<typeof razorpayFromEnv>} [deps.razorpay] payments; null turns them off
+ * @param {ReturnType<typeof streamFromEnv>} [deps.stream] loot video (Cloudflare Stream); null turns it off
  */
 export function createApp({
   env,
@@ -42,9 +48,11 @@ export function createApp({
   realtime = noopRealtime,
   lifecycle = noopLifecycleScheduler,
   alerts = noopAlerts,
+  photoChecks = noopPhotoChecks,
   tokens = createTokenService(env),
   media = createMediaStore({ env }),
   razorpay = razorpayFromEnv(env),
+  stream = streamFromEnv(env),
 }) {
   const auth = createAuthService({ env, logger, otpSender, tokens })
 
@@ -76,11 +84,16 @@ export function createApp({
   )
   app.use(helmet())
   app.use(cors({ origin: env.CORS_ORIGINS, credentials: true }))
-  // Before the JSON parser: Razorpay signs the raw body.
+  // Before the JSON parser: Razorpay and Stream sign the raw body.
   app.post(
     '/v1/payments/razorpay/webhook',
     express.raw({ type: 'application/json', limit: '100kb' }),
     createRazorpayWebhook({ razorpay, logger }),
+  )
+  app.post(
+    '/v1/media/stream/webhook',
+    express.raw({ type: 'application/json', limit: '100kb' }),
+    createStreamWebhook({ stream, logger }),
   )
   app.use(express.json({ limit: '100kb' }))
 
@@ -111,8 +124,11 @@ export function createApp({
   v1.use('/businesses', createBusinessLootRouter({ guards }))
   v1.use('/businesses', createAnalyticsRouter({ guards }))
   v1.use('/businesses', createPaymentsRouter({ guards, razorpay, logger }))
+  v1.use('/', createVerificationRouter(guards))
+  v1.use('/businesses', createReviewsRouter(guards))
   v1.use('/businesses', createBusinessesRouter(guards))
-  v1.use('/loot', createLootRouter({ guards, redis, lifecycle, realtime, alerts, logger }))
+  v1.use('/loot', createVideoRouter({ guards, redis, stream, logger }))
+  v1.use('/loot', createLootRouter({ guards, redis, lifecycle, realtime, alerts, photoChecks, logger }))
   v1.use('/feed', createFeedRouter({ guards }))
   v1.use('/', createReportsRouter({ guards, redis, realtime, lifecycle, logger }))
   v1.use('/', createUploadsRouter({ guards, redis, media }))

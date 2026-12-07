@@ -9,9 +9,10 @@ vi.mock('@loot/shared/api', async (importOriginal) => ({
   ...(await importOriginal()),
   getMyBusiness: vi.fn(),
   updateBusiness: vi.fn(),
+  requestVerification: vi.fn(),
 }))
 
-import { getMyBusiness, updateBusiness } from '@loot/shared/api'
+import { getMyBusiness, requestVerification, updateBusiness } from '@loot/shared/api'
 import { useAuthStore } from '@/stores/auth'
 import BusinessProfilePage from './page'
 
@@ -60,5 +61,49 @@ describe('BusinessProfilePage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save profile' }))
     expect(screen.getByText('Check the highlighted fields.')).toBeInTheDocument()
     expect(updateBusiness).not.toHaveBeenCalled()
+  })
+
+  it('asks for verification with a checked registration number', async () => {
+    const pending = {
+      ...business,
+      verification: {
+        status: 'pending',
+        registrationType: 'fssai',
+        registrationNumber: '12345678901234',
+      },
+    }
+    requestVerification.mockResolvedValue({ business: pending })
+    renderPage()
+    await userEvent.click(await screen.findByRole('button', { name: 'FSSAI licence' }))
+    await userEvent.type(screen.getByLabelText('FSSAI licence number'), '1234')
+    await userEvent.click(screen.getByRole('button', { name: 'Ask for verification' }))
+    expect(screen.getByText('An FSSAI licence number has 14 digits')).toBeInTheDocument()
+    expect(requestVerification).not.toHaveBeenCalled()
+
+    await userEvent.type(screen.getByLabelText('FSSAI licence number'), '5678901234')
+    await userEvent.click(screen.getByRole('button', { name: 'Ask for verification' }))
+    expect(requestVerification).toHaveBeenCalledWith({
+      registrationType: 'fssai',
+      registrationNumber: '12345678901234',
+      note: '',
+    })
+    expect(await screen.findByText(/Waiting for review/)).toBeInTheDocument()
+  })
+
+  it('shows why a request was rejected', async () => {
+    getMyBusiness.mockResolvedValue({
+      business: {
+        ...business,
+        verification: {
+          status: 'rejected',
+          registrationType: 'gstin',
+          registrationNumber: '29ABCDE1234F1Z5',
+          rejectReason: 'The GST name is different.',
+        },
+      },
+    })
+    renderPage()
+    expect(await screen.findByText('The GST name is different.')).toBeInTheDocument()
+    expect(screen.getByLabelText('GSTIN number')).toHaveValue('29ABCDE1234F1Z5')
   })
 })

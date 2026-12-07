@@ -60,6 +60,16 @@ const lootSchema = new Schema(
     // Set while reports keep the loot hidden (status archived). When the reports archived it, archivedAt
     // equals hiddenAt; an earlier archivedAt means its business had archived it already.
     hiddenAt: { type: Date },
+    // One short clip on Cloudflare Stream (modules/uploads/stream.js); the webhook marks it ready.
+    video: {
+      uid: { type: String },
+      status: { type: String, enum: ['processing', 'ready', 'failed'] },
+      hlsUrl: { type: String },
+      thumbnailUrl: { type: String },
+      durationSeconds: { type: Number },
+    },
+    // Photos the automatic check has seen (modules/reports/photoCheck.js), so each is checked once.
+    checkedPhotoUrls: { type: [String], default: undefined },
 
     boost: {
       type: new Schema({ active: Boolean, multiplier: Number, startedAt: Date, endsAt: Date }, { _id: false }),
@@ -79,6 +89,9 @@ lootSchema.index({ businessId: 1, publishedAt: -1, _id: -1 })
 lootSchema.index({ status: 1, expiryAt: 1 })
 // Trending job: live loot that still has points.
 lootSchema.index({ status: 1, trendingScore: -1 })
+
+// The Stream webhook finds a loot by its video.
+lootSchema.index({ 'video.uid': 1 }, { sparse: true })
 
 export const Loot = model('Loot', lootSchema)
 

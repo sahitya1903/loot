@@ -97,9 +97,10 @@ async function checkLiveLootLimit(business, now) {
  * @param {{ scheduleLoot: (loot: object) => unknown }} deps.lifecycle
  * @param {{ lootCounters: Function, lootPublished: Function }} deps.realtime Socket.io publisher
  * @param {{ lootPublished: (loot: object) => unknown }} deps.alerts follower alert fan-out
+ * @param {{ lootPhotosChanged: (loot: object) => unknown }} deps.photoChecks automatic photo moderation
  * @param {import('pino').Logger} deps.logger
  */
-export function createLootRouter({ guards, redis, lifecycle, realtime, alerts, logger }) {
+export function createLootRouter({ guards, redis, lifecycle, realtime, alerts, photoChecks, logger }) {
   const router = Router()
 
   function schedule(loot) {
@@ -114,6 +115,7 @@ export function createLootRouter({ guards, redis, lifecycle, realtime, alerts, l
     schedule(loot)
     realtime.lootPublished(loot, business)
     alerts.lootPublished(loot)
+    photoChecks.lootPhotosChanged(loot)
   }
 
   router.post('/', guards.business, validateBody(CreateLootBody), async (req, res) => {
@@ -183,6 +185,7 @@ export function createLootRouter({ guards, redis, lifecycle, realtime, alerts, l
     }
 
     if (changes.expiryAt && isLive) schedule(updated)
+    if (changes.media && isLive) photoChecks.lootPhotosChanged(updated)
     realtime.lootCounters(updated)
     res.json({ loot: toLoot(updated, req.business) })
   })

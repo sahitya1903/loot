@@ -53,6 +53,20 @@ export default async function LootPage({ params }) {
         </div>
       </div>
 
+      {loot.video?.status === 'ready' && (
+        // Cloudflare Stream's player: adaptive HLS in every browser, no player library here.
+        <div className="aspect-video overflow-hidden rounded-2xl bg-black">
+          <iframe
+            src={loot.video.iframeUrl}
+            title={`Video: ${loot.title}`}
+            loading="lazy"
+            allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture"
+            allowFullScreen
+            className="h-full w-full border-0"
+          />
+        </div>
+      )}
+
       <header className="space-y-2">
         <h1 className="text-2xl leading-tight font-bold text-white">{loot.title}</h1>
         <div className="flex items-center gap-2 text-sm text-white/70">

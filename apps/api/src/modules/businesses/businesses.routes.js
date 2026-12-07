@@ -6,7 +6,7 @@ import { getAuth } from '../../middleware/auth.js'
 import { validateBody } from '../../middleware/validate.js'
 import { Loot, liveLootFilter } from '../loot/loot.model.js'
 import { User } from '../users/user.model.js'
-import { Business, planFor, toBranchFields, toPublicBranch, toPublicBusiness } from './business.model.js'
+import { Business, planFor, toBranchFields, toOwnBusiness, toPublicBranch, toPublicBusiness } from './business.model.js'
 import { Follow } from './follow.model.js'
 
 const businessNotFound = () => notFound('business_not_found', 'Business not found')
@@ -36,18 +36,22 @@ export function createBusinessesRouter(guards) {
       throw err
     }
     await User.updateOne({ _id: userId }, { accountType: 'professional', businessId: business._id })
-    res.status(201).json({ business: toPublicBusiness(business, 0) })
+    res.status(201).json({ business: toOwnBusiness(business, 0) })
   })
 
   router.get('/me', guards.business, async (req, res) => {
-    res.json({ business: toPublicBusiness(req.business, await liveLootCount(req.business._id)) })
+    res.json({ business: toOwnBusiness(req.business, await liveLootCount(req.business._id)) })
   })
 
   router.patch('/me', guards.business, validateBody(UpdateBusinessBody), async (req, res) => {
     // null removes the logo or banner (an undefined path is unset).
     for (const [key, value] of Object.entries(req.body)) req.business.set(key, value ?? undefined)
+    // The badge vouches for the name an admin checked: a new name needs checking again.
+    if (req.business.verified && req.business.isModified('businessName')) {
+      req.business.set({ verified: false, verifiedAt: undefined, verification: undefined })
+    }
     await req.business.save()
-    res.json({ business: toPublicBusiness(req.business, await liveLootCount(req.business._id)) })
+    res.json({ business: toOwnBusiness(req.business, await liveLootCount(req.business._id)) })
   })
 
   router.post('/me/branches', guards.business, validateBody(BranchBody), async (req, res) => {

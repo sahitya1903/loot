@@ -1,8 +1,8 @@
 'use client'
 
-// The moderation queue (Loot admins only): loot and businesses with open reports, most reported first.
-// A loot with REPORT_HIDE_THRESHOLD reports is already hidden; "Hide" keeps it hidden, "Show it again"
-// dismisses the reports. Admin access is granted with apps/api's `npm run admin`.
+// The moderation queue (Loot admins only): loot, businesses and reviews with open reports, most reported
+// first. A loot or review with REPORT_HIDE_THRESHOLD reports is already hidden; "Keep hidden" keeps it
+// hidden, "Show it again" dismisses the reports. Admin access is granted with apps/api's `npm run admin`.
 
 import Link from 'next/link'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -36,7 +36,7 @@ function actionsFor(item) {
         ['dismiss', 'Show it again', false],
       ]
     : [
-        ['hide', 'Hide loot', true],
+        ['hide', `Hide ${item.targetType}`, true],
         ['dismiss', 'Dismiss', false],
       ]
 }
@@ -48,12 +48,11 @@ function ReportedItem({ item }) {
       resolveReports({ targetType: item.targetType, targetId: item.targetId, action }),
     onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.admin.reports() }),
   })
-  const href =
-    item.targetType === 'business'
-      ? `/business/${item.targetId}`
-      : item.hiddenAt
-        ? null
-        : `/loot/${item.targetId}`
+  const href = {
+    business: `/business/${item.targetId}`,
+    review: item.businessId && `/business/${item.businessId}`,
+    loot: !item.hiddenAt && `/loot/${item.targetId}`,
+  }[item.targetType]
 
   return (
     <li className="space-y-3 rounded-2xl bg-[var(--surface,_#161618)] p-4 ring-1 ring-white/5">

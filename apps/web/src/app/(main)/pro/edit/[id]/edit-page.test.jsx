@@ -13,9 +13,18 @@ vi.mock('@loot/shared/api', async (importOriginal) => ({
   getMyBusiness: vi.fn(),
   getLoot: vi.fn(),
   updateLoot: vi.fn(),
+  uploadLootVideo: vi.fn(),
+  removeLootVideo: vi.fn(),
 }))
 
-import { getLoot, getMyBusiness, updateLoot } from '@loot/shared/api'
+import { ApiError } from '@loot/shared'
+import {
+  getLoot,
+  getMyBusiness,
+  removeLootVideo,
+  updateLoot,
+  uploadLootVideo,
+} from '@loot/shared/api'
 import { useAuthStore } from '@/stores/auth'
 import EditLootPage from './page'
 
@@ -95,5 +104,47 @@ describe('EditLootPage', () => {
     renderPage()
     expect(await screen.findByText(/can't be edited/)).toBeInTheDocument()
     expect(screen.queryByLabelText('Title')).not.toBeInTheDocument()
+  })
+
+  describe('video', () => {
+    const file = new File(['clip'], 'clip.mp4', { type: 'video/mp4' })
+    beforeEach(() => getLoot.mockResolvedValue({ loot: loot() }))
+
+    it('uploads a clip and says it is being prepared', async () => {
+      uploadLootVideo.mockImplementation(async () => {
+        getLoot.mockResolvedValue({ loot: loot({ video: { status: 'processing' } }) })
+        return { uid: 'vid1' }
+      })
+      renderPage()
+      await userEvent.upload(await screen.findByLabelText('Add a video'), file)
+      expect(uploadLootVideo).toHaveBeenCalledWith({ lootId: 'l1', file })
+      expect(await screen.findByText(/Getting your video ready/)).toBeInTheDocument()
+    })
+
+    it('plays a ready clip and can remove it', async () => {
+      getLoot.mockResolvedValue({
+        loot: loot({
+          video: {
+            status: 'ready',
+            iframeUrl: 'https://customer-x.cloudflarestream.com/vid1/iframe',
+          },
+        }),
+      })
+      removeLootVideo.mockResolvedValue({})
+      renderPage()
+      expect(await screen.findByTitle("Your loot's video")).toHaveAttribute(
+        'src',
+        'https://customer-x.cloudflarestream.com/vid1/iframe'
+      )
+      await userEvent.click(screen.getByRole('button', { name: 'Remove video' }))
+      expect(removeLootVideo).toHaveBeenCalledWith({ lootId: 'l1' })
+    })
+
+    it('says so when the server has no video', async () => {
+      uploadLootVideo.mockRejectedValue(new ApiError(503, 'video_unavailable', 'off'))
+      renderPage()
+      await userEvent.upload(await screen.findByLabelText('Add a video'), file)
+      expect(await screen.findByText("Video isn't available yet.")).toBeInTheDocument()
+    })
   })
 })

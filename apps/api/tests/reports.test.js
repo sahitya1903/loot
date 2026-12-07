@@ -2,8 +2,7 @@ import { REPORT_HIDE_THRESHOLD } from '@loot/shared'
 import request from 'supertest'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { Report } from '../src/modules/reports/report.model.js'
-import { User } from '../src/modules/users/user.model.js'
-import { ORIGIN, createLoot, signIn, signInBusiness, startTestServer } from './helpers.js'
+import { ORIGIN, createLoot, signIn, signInAdmin, signInBusiness, startTestServer } from './helpers.js'
 
 let server
 
@@ -18,12 +17,6 @@ const report = (who, body) =>
     .post('/v1/reports')
     .set(...who.auth)
     .send({ reason: 'misleading', ...body })
-
-async function signInAdmin() {
-  const admin = await signIn(server)
-  await User.updateOne({ _id: admin.user.userId }, { isAdmin: true })
-  return admin
-}
 
 const nearbyIds = async () =>
   (await request(server.app).get('/v1/feed/nearby').query(ORIGIN).expect(200)).body.items.map((i) => i.id)
@@ -104,7 +97,7 @@ describe('admin reports', () => {
     expect(res.body.error.code).toBe('admin_required')
     await request(server.app).get('/v1/admin/reports').expect(401)
 
-    const admin = await signInAdmin()
+    const admin = await signInAdmin(server)
     const me = await request(server.app)
       .get('/v1/me')
       .set(...admin.auth)
@@ -124,7 +117,7 @@ describe('admin reports', () => {
       note: 'Never honoured my code',
     }).expect(201)
 
-    const admin = await signInAdmin()
+    const admin = await signInAdmin(server)
     const { items } = (
       await request(server.app)
         .get('/v1/admin/reports')
@@ -158,7 +151,7 @@ describe('admin reports', () => {
     await reportedBy(REPORT_HIDE_THRESHOLD, loot.id)
     expect(await nearbyIds()).not.toContain(loot.id)
 
-    const admin = await signInAdmin()
+    const admin = await signInAdmin(server)
     await request(server.app)
       .post('/v1/admin/reports/resolve')
       .set(...admin.auth)
@@ -179,7 +172,7 @@ describe('admin reports', () => {
   it('hiding keeps a loot its business had archived archived after a later dismissal', async () => {
     const biz = await signInBusiness(server)
     const loot = await createLoot(server, biz)
-    const admin = await signInAdmin()
+    const admin = await signInAdmin(server)
     await reportedBy(1, loot.id)
 
     await request(server.app)
@@ -214,7 +207,7 @@ describe('admin reports', () => {
 
   it('takes only the actions that suit the target', async () => {
     const biz = await signInBusiness(server)
-    const admin = await signInAdmin()
+    const admin = await signInAdmin(server)
     await request(server.app)
       .post('/v1/admin/reports/resolve')
       .set(...admin.auth)

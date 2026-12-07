@@ -72,7 +72,21 @@ export function toLoot(loot, business, viewer) {
     trendingScore: loot.trendingScore,
     boost: activeBoost(loot),
     hiddenAt: loot.hiddenAt?.toISOString() ?? null,
+    video: toLootVideo(loot.video),
     ...(viewer ? { viewer } : {}),
+  }
+}
+
+/** Stored video → the shared `LootVideo`. Stream's player sits next to the HLS manifest. */
+function toLootVideo(video) {
+  if (!video?.uid) return null
+  const ready = video.status === 'ready'
+  return {
+    status: video.status,
+    hlsUrl: ready ? video.hlsUrl : null,
+    iframeUrl: ready ? video.hlsUrl.replace(/\/manifest\/video\.m3u8$/, '/iframe') : null,
+    thumbnailUrl: ready ? (video.thumbnailUrl ?? null) : null,
+    durationSeconds: ready ? (video.durationSeconds ?? null) : null,
   }
 }
 

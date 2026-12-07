@@ -8,9 +8,9 @@ import { Flag, Loader2 } from 'lucide-react'
 import clsx from 'clsx'
 
 /**
- * "Report this loot" / "Report this business": opens a short form in place (a reason, an optional note)
+ * "Report this loot" / "business" / "review": opens a short form in place (a reason, an optional note)
  * and sends it to the Loot team. For signed-in visitors who don't own it.
- * @param {{ targetType: 'loot' | 'business', targetId: string }} props
+ * @param {{ targetType: 'loot' | 'business' | 'review', targetId: string }} props
  */
 export function ReportButton({ targetType, targetId }) {
   const [open, setOpen] = useState(false)
@@ -21,7 +21,7 @@ export function ReportButton({ targetType, targetId }) {
     mutationFn: () =>
       reportContent({ targetType, targetId, reason, note: note.trim() || undefined }),
   })
-  const what = targetType === 'loot' ? 'loot' : 'business'
+  const what = targetType
 
   if (send.isSuccess) {
     return (

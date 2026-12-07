@@ -5,7 +5,9 @@ export const REPORT_STATUSES = ['open', 'actioned', 'dismissed']
 
 const reportSchema = new Schema(
   {
-    reporterId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    // Unset on the automatic photo check's report (modules/reports/photoCheck.js): one per loot.
+    reporterId: { type: Schema.Types.ObjectId, ref: 'User' },
+    automatic: { type: Boolean },
     targetType: { type: String, enum: REPORT_TARGETS, required: true },
     targetId: { type: Schema.Types.ObjectId, required: true },
     reason: { type: String, enum: REPORT_REASONS, required: true },

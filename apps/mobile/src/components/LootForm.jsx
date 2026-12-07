@@ -30,9 +30,10 @@ import { colors, font, radius, space } from '@/theme';
  *   loot?: import('@loot/shared').Loot,
  *   actions: { key: string, title: string }[],
  *   onSubmit: (body: object, actionKey: string) => Promise<void>,
- * }} props
+ *   footer?: import('react').ReactNode,
+ * }} props `footer` scrolls below the buttons (Edit loot puts the video there)
  */
-export function LootForm({ branches, loot, actions, onSubmit }) {
+export function LootForm({ branches, loot, actions, onSubmit, footer }) {
   const [form, setForm] = useState(() =>
     loot ? lootFormFrom(loot) : emptyLootForm(branches[0]?.branchId ?? null),
   );
@@ -237,6 +238,7 @@ export function LootForm({ branches, loot, actions, onSubmit }) {
             disabled={Boolean(busy)}
           />
         ))}
+        {footer}
       </ScrollView>
     </KeyboardAvoidingView>
   );

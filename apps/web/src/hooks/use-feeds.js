@@ -29,9 +29,12 @@ export function useLootSearch({ text, coords, radiusKm }) {
  * Infinite-scroll Nearby feed. Disabled until coords are available so we never
  * fire a query without geo.
  */
-export function useNearbyFeed({ coords, radiusKm = 5, category, enabled = true }) {
+export function useNearbyFeed({ coords, radiusKm = 5, category, enabled = true, limit = 20 }) {
   return useInfiniteQuery({
-    queryKey: queryKeys.feed.nearby(coords?.lat ?? 0, coords?.lng ?? 0, radiusKm, category),
+    queryKey: [
+      ...queryKeys.feed.nearby(coords?.lat ?? 0, coords?.lng ?? 0, radiusKm, category),
+      limit,
+    ],
     enabled: !!coords && enabled,
     initialPageParam: null,
     queryFn: ({ pageParam }) =>
@@ -41,7 +44,7 @@ export function useNearbyFeed({ coords, radiusKm = 5, category, enabled = true }
         radiusKm,
         category,
         cursor: pageParam ?? undefined,
-        limit: 20,
+        limit,
       }),
     getNextPageParam: (last) => last?.cursor ?? null,
     staleTime: 30_000, // 30s — this feed moves fast

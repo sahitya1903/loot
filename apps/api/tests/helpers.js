@@ -11,6 +11,7 @@ import { Business } from '../src/modules/businesses/business.model.js'
 import { loadEnv } from '../src/config/env.js'
 import { createLogger } from '../src/lib/logger.js'
 import { createTokenService } from '../src/modules/auth/tokens.js'
+import { User } from '../src/modules/users/user.model.js'
 import { createMediaStore } from '../src/modules/uploads/uploads.routes.js'
 import { createSocketRealtime } from '../src/realtime/socket.js'
 
@@ -99,7 +100,7 @@ export function createCapturingPushSender() {
  * @param {object} [options.razorpay] a Razorpay client (payments are off without one)
  */
 /** Photo uploads go to a temporary folder, removed by stop(). */
-export async function startTestServer({ socket = false, env: envOverrides, razorpay = null } = {}) {
+export async function startTestServer({ socket = false, env: envOverrides, razorpay = null, stream = null } = {}) {
   const env = envOverrides ? loadEnv({ ...TEST_ENV_SOURCE, ...envOverrides }) : testEnv
   const mongo = await MongoMemoryServer.create()
   await mongoose.connect(mongo.getUri())
@@ -114,9 +115,24 @@ export async function startTestServer({ socket = false, env: envOverrides, razor
   const scheduled = []
   const lifecycle = { scheduleLoot: (loot) => scheduled.push(loot._id.toString()) }
   const alerts = createCapturingAlerts()
+  const photoChecked = []
+  const photoChecks = { lootPhotosChanged: (loot) => photoChecked.push(loot._id.toString()) }
   const uploadsDir = await mkdtemp(path.join(tmpdir(), 'loot-uploads-'))
   const media = createMediaStore({ env, localDir: uploadsDir })
-  const app = createApp({ env, logger, redis, otpSender, realtime, lifecycle, alerts, tokens, media, razorpay })
+  const app = createApp({
+    env,
+    logger,
+    redis,
+    otpSender,
+    realtime,
+    lifecycle,
+    alerts,
+    photoChecks,
+    tokens,
+    media,
+    razorpay,
+    stream,
+  })
 
   let url
   if (socket) {
@@ -134,12 +150,14 @@ export async function startTestServer({ socket = false, env: envOverrides, razor
     realtime,
     scheduled,
     alerts,
+    photoChecked,
     async reset() {
       await redis.flushall()
       otpSender.codes.clear()
       if (realtime.events) realtime.events.length = 0
       scheduled.length = 0
       alerts.calls.length = 0
+      photoChecked.length = 0
       otpSender.fail = false
       await Promise.all(Object.values(mongoose.connection.collections).map((c) => c.deleteMany({})))
     },
@@ -170,6 +188,13 @@ export async function signIn(server, phoneNumber = `+9198${String(++phoneSeq).pa
   const code = server.otpSender.codes.get(phoneNumber)
   const res = await request(server.app).post('/v1/auth/otp/verify').send({ phoneNumber, code }).expect(200)
   return { token: res.body.accessToken, user: res.body.user, auth: ['Authorization', `Bearer ${res.body.accessToken}`] }
+}
+
+/** Signs in a fresh account with admin rights (the reports and verification queues). */
+export async function signInAdmin(server) {
+  const admin = await signIn(server)
+  await User.updateOne({ _id: admin.user.userId }, { isAdmin: true })
+  return admin
 }
 
 /**

@@ -1,9 +1,10 @@
 // Reports and the moderation queue.
-//   POST /reports                 any signed-in user reports a loot or a business (once each)
-//   GET  /admin/reports           admins: reported loot and businesses with open reports
+//   POST /reports                 any signed-in user reports a loot, a business or a review (once each)
+//   GET  /admin/reports           admins: reported loot, businesses and reviews with open reports
 //   POST /admin/reports/resolve   admins: close one target's open reports (hide, dismiss, actioned)
 // A live loot with REPORT_HIDE_THRESHOLD open reports from different people is hidden at once: archived
 // with `hiddenAt`, so every "live" check already leaves it out, and only its business can open it.
+// A review is hidden the same way: it leaves the list and the business's rating.
 
 import { REPORT_HIDE_THRESHOLD, ReportBody, ResolveReportsBody } from '@loot/shared'
 import { Router } from 'express'
@@ -14,6 +15,7 @@ import { validateBody } from '../../middleware/validate.js'
 import { Business } from '../businesses/business.model.js'
 import { liveStatusFor } from '../loot/lifecycle.js'
 import { Loot } from '../loot/loot.model.js'
+import { Review, refreshRating } from '../reviews/review.model.js'
 import { Report } from './report.model.js'
 
 const QUEUE_LIMIT = 100
@@ -22,7 +24,7 @@ const REPORTS_SHOWN = 10
 const targetNotFound = () => notFound('report_target_not_found', 'There is nothing to report there')
 
 /** Hides a loot (idempotent). Returns the loot when this call hid it. */
-async function hideLoot(lootId, now) {
+export async function hideLoot(lootId, now) {
   const loot = await Loot.findOne({ _id: lootId, status: { $ne: 'draft' }, hiddenAt: null })
   if (!loot) return null
   return Loot.findOneAndUpdate(
@@ -46,8 +48,23 @@ async function unhideLoot(lootId, now) {
   )
 }
 
-/** The loot's or business's owner, or throws when there's nothing visible to report. */
+/** Hides or shows a review again (idempotent), and recounts its business's rating when it changed. */
+async function setReviewHidden(reviewId, hidden, now) {
+  const review = await Review.findOneAndUpdate(
+    { _id: reviewId, hiddenAt: hidden ? null : { $ne: null } },
+    hidden ? { hiddenAt: now } : { $unset: { hiddenAt: 1 } },
+  )
+  if (review) await refreshRating(review.businessId)
+  return review
+}
+
+/** The loot's, business's or review's owner, or throws when there's nothing visible to report. */
 async function targetOwner({ targetType, targetId }) {
+  if (targetType === 'review') {
+    const review = await Review.findById(targetId).select('userId').lean()
+    if (!review) throw targetNotFound()
+    return review.userId
+  }
   if (targetType === 'business') {
     const business = await Business.findById(targetId).select('ownerUserId').lean()
     if (!business) throw targetNotFound()
@@ -62,37 +79,62 @@ async function targetOwner({ targetType, targetId }) {
 /** Titles and pictures for the queue; a deleted target still shows, so its reports can be closed. */
 async function describeTargets(groups) {
   const ids = (type) => groups.filter((g) => g._id.targetType === type).map((g) => g._id.targetId)
-  const [loot, businesses] = await Promise.all([
+  const [loot, businesses, reviews] = await Promise.all([
     Loot.find({ _id: { $in: ids('loot') } })
       .select('title offerText description media businessId hiddenAt')
       .lean(),
     Business.find({ _id: { $in: ids('business') } })
       .select('businessName logo about')
       .lean(),
+    Review.find({ _id: { $in: ids('review') } })
+      .populate('userId', 'name username')
+      .lean(),
   ])
-  const owners = await Business.find({ _id: { $in: loot.map((l) => l.businessId) } })
+  const owners = await Business.find({
+    _id: { $in: [...loot, ...reviews].map((row) => row.businessId) },
+  })
     .select('businessName')
     .lean()
   const byId = (rows) => new Map(rows.map((row) => [row._id.toString(), row]))
   const lootById = byId(loot)
+  const reviewById = byId(reviews)
   const businessById = byId([...businesses, ...owners])
 
   return groups.map(({ _id: { targetType, targetId }, openReports, lastReportedAt, reports }) => {
     const id = targetId.toString()
     const lootRow = targetType === 'loot' ? lootById.get(id) : null
-    const businessRow = businessById.get(targetType === 'loot' ? lootRow?.businessId.toString() : id)
+    const reviewRow = targetType === 'review' ? reviewById.get(id) : null
+    const ownerId = (lootRow ?? reviewRow)?.businessId.toString()
+    const businessRow = businessById.get(targetType === 'business' ? id : ownerId)
+    const author = reviewRow?.userId
+    const content = {
+      loot: () => ({
+        title: lootRow?.title,
+        imageUrl: lootRow?.media?.[0]?.url,
+        description: [lootRow?.offerText, lootRow?.description].filter(Boolean).join(' · '),
+      }),
+      business: () => ({
+        title: businessRow?.businessName,
+        imageUrl: businessRow?.logo,
+        description: businessRow?.about,
+      }),
+      review: () => ({
+        title:
+          reviewRow &&
+          `${'★'.repeat(reviewRow.rating)}${'☆'.repeat(5 - reviewRow.rating)} by ${author?.name || (author?.username ? `@${author.username}` : 'a hunter')}`,
+        description: reviewRow?.text,
+      }),
+    }[targetType]()
     return {
       targetType,
       targetId: id,
-      title: (targetType === 'loot' ? lootRow?.title : businessRow?.businessName) ?? 'Deleted',
-      imageUrl: (targetType === 'loot' ? lootRow?.media?.[0]?.url : businessRow?.logo) || null,
-      businessName: targetType === 'loot' ? (businessRow?.businessName ?? null) : null,
+      title: content.title ?? 'Deleted',
+      imageUrl: content.imageUrl || null,
+      businessName: targetType === 'business' ? null : (businessRow?.businessName ?? null),
+      businessId: targetType === 'review' ? (ownerId ?? null) : null,
       // What the reporters saw: hidden loot can't be opened from its public page.
-      description:
-        (targetType === 'loot'
-          ? [lootRow?.offerText, lootRow?.description].filter(Boolean).join(' · ')
-          : businessRow?.about) || null,
-      hiddenAt: lootRow?.hiddenAt?.toISOString() ?? null,
+      description: content.description || null,
+      hiddenAt: (lootRow ?? reviewRow)?.hiddenAt?.toISOString() ?? null,
       openReports,
       reports: reports.map((r) => ({ reason: r.reason, note: r.note ?? null, createdAt: r.createdAt.toISOString() })),
       lastReportedAt: lastReportedAt.toISOString(),
@@ -135,13 +177,18 @@ export function createReportsRouter({ guards, redis, realtime, lifecycle, logger
         if (err.code !== 11000) throw err
       }
 
-      if (created && targetType === 'loot') {
+      if (created && targetType !== 'business') {
         const open = await Report.countDocuments({ targetType, targetId, status: 'open' })
-        if (open >= REPORT_HIDE_THRESHOLD) {
+        if (open >= REPORT_HIDE_THRESHOLD && targetType === 'loot') {
           const hidden = await hideLoot(targetId, new Date())
           if (hidden) {
             realtime.lootCounters(hidden)
             logger.warn({ lootId: targetId, openReports: open }, 'Loot hidden after reports: review it')
+          }
+        }
+        if (open >= REPORT_HIDE_THRESHOLD && targetType === 'review') {
+          if (await setReviewHidden(targetId, true, new Date())) {
+            logger.warn({ reviewId: targetId, openReports: open }, 'Review hidden after reports: look at it')
           }
         }
       }
@@ -171,6 +218,7 @@ export function createReportsRouter({ guards, redis, realtime, lifecycle, logger
   router.post('/admin/reports/resolve', guards.admin, validateBody(ResolveReportsBody), async (req, res) => {
     const { targetType, targetId, action } = req.body
     const now = new Date()
+    if (targetType === 'review') await setReviewHidden(targetId, action === 'hide', now)
     if (targetType === 'loot') {
       const changed = action === 'hide' ? await hideLoot(targetId, now) : await unhideLoot(targetId, now)
       if (changed) {

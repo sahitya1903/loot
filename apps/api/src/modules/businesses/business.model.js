@@ -1,4 +1,4 @@
-import { BUSINESS_CATEGORIES, PLAN_LIMITS, geoHash, planTier } from '@loot/shared'
+import { BUSINESS_CATEGORIES, PLAN_LIMITS, REGISTRATION_TYPES, geoHash, planTier } from '@loot/shared'
 import { Schema, model } from 'mongoose'
 import { fromPoint, pointSchema, toPoint } from '../../lib/geo.js'
 
@@ -25,9 +25,25 @@ const businessSchema = new Schema(
     about: { type: String, default: '' },
     verified: { type: Boolean, default: false },
     verifiedAt: { type: Date },
+    // The latest verification request (modules/businesses/verification.routes.js). `verified` is the badge.
+    verification: {
+      status: { type: String, enum: ['pending', 'rejected'] },
+      registrationType: { type: String, enum: REGISTRATION_TYPES },
+      registrationNumber: { type: String },
+      note: { type: String },
+      requestedAt: { type: Date },
+      reviewedAt: { type: Date },
+      reviewedBy: { type: Schema.Types.ObjectId, ref: 'User' },
+      rejectReason: { type: String },
+    },
     branches: { type: [branchSchema], default: [] },
     followersCount: { type: Number, default: 0 },
     totalClaimsCount: { type: Number, default: 0 },
+    // Visible reviews, recounted on every change (refreshRating in modules/reviews).
+    rating: {
+      sum: { type: Number, default: 0 },
+      count: { type: Number, default: 0 },
+    },
 
     // Pro is prepaid on the website (modules/payments): Pro while proUntil is ahead.
     proUntil: { type: Date },
@@ -38,6 +54,12 @@ const businessSchema = new Schema(
     },
   },
   { collection: 'businesses', timestamps: true },
+)
+
+// The admin's verification queue, oldest request first.
+businessSchema.index(
+  { 'verification.requestedAt': 1 },
+  { partialFilterExpression: { 'verification.status': 'pending' } },
 )
 
 export const Business = model('Business', businessSchema)
@@ -77,6 +99,12 @@ export function toBusinessSummary(business) {
   }
 }
 
+/** Stored { sum, count } → the shared { average, count } (average to one decimal place). */
+export function toRating(rating) {
+  const count = rating?.count ?? 0
+  return { average: count ? Math.round((rating.sum / count) * 10) / 10 : null, count }
+}
+
 /** @param {number} lootCount live loot right now (computed by the caller) */
 export function toPublicBusiness(business, lootCount = 0) {
   return {
@@ -89,7 +117,25 @@ export function toPublicBusiness(business, lootCount = 0) {
     followersCount: business.followersCount,
     lootCount,
     totalClaimsCount: business.totalClaimsCount,
+    rating: toRating(business.rating),
     createdAt: business.createdAt.toISOString(),
     updatedAt: business.updatedAt.toISOString(),
+  }
+}
+
+/** The owner's view: the public business plus its verification request (Verification in @loot/shared). */
+export function toOwnBusiness(business, lootCount = 0) {
+  const v = business.verification ?? {}
+  return {
+    ...toPublicBusiness(business, lootCount),
+    verification: {
+      status: business.verified ? 'verified' : (v.status ?? 'unverified'),
+      registrationType: v.registrationType ?? null,
+      registrationNumber: v.registrationNumber ?? null,
+      note: v.note ?? null,
+      requestedAt: v.requestedAt?.toISOString() ?? null,
+      reviewedAt: v.reviewedAt?.toISOString() ?? null,
+      rejectReason: (!business.verified && v.status === 'rejected' && v.rejectReason) || null,
+    },
   }
 }

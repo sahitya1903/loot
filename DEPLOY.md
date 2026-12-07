@@ -11,6 +11,8 @@ Website (Vercel) ────────┘        HTTP + Socket.io (+ backgrou
   <your-domain>                                                          ──► WhatsApp Cloud API (OTP)
      │                                                                   ──► Cloudflare R2 (signs photo uploads)
      │                                                                   ──► Razorpay (orders; order.paid webhook)
+     │                                                                   ──► AWS Rekognition (photo checks, optional)
+     │                                                                   ──► Cloudflare Stream (video, optional)
      └── apps and website upload photos straight to R2; media.<your-domain> serves them
 ```
 
@@ -180,6 +182,46 @@ until the company sets them.
 The API applies a payment once, whichever path arrives first. If the loot ended between paying and
 the confirmation, the boost isn't applied and the API logs a warning to refund it from the dashboard.
 
+## 3e. AWS Rekognition (automatic photo checks)
+
+When loot goes live, or a live loot's photos change, a background job sends each new photo to
+Rekognition once. A photo that Rekognition is at least `MODERATION_MIN_CONFIDENCE` % (default 80) sure is
+explicit, violent, visually disturbing or a hate symbol hides the loot and puts an *automatic* report in
+the admin queue, where an admin restores or keeps it hidden. Skip this step to leave it off: reports
+and the admin queue still work. The AWS account must belong to the company (it bills per image).
+
+1. AWS console → **IAM → Users → Create user** (e.g. `loot-rekognition`), no console access.
+2. Attach a policy that allows only `rekognition:DetectModerationLabels` on `*`.
+3. *Security credentials → Create access key* (application running outside AWS). Copy the key ID and
+   secret (shown once).
+4. API (step 4): `AWS_REGION=ap-southeast-1` (Singapore, next to the API), `AWS_ACCESS_KEY_ID`,
+   `AWS_SECRET_ACCESS_KEY`; optionally `MODERATION_MIN_CONFIDENCE` (50–100; lower hides more).
+
+The job downloads each photo from its public URL (`R2_PUBLIC_URL`), so the API or worker must be able to
+reach it.
+
+## 3f. Cloudflare Stream (loot video)
+
+Businesses can add one video of up to 60 seconds to live or draft loot. The app or website uploads it
+straight to Stream; Stream encodes it and tells the API by webhook, and the loot page then plays it.
+Skip this step to leave video off: the upload button says video isn't available. Stream is a paid
+Cloudflare add-on (billed per minute stored and delivered), so the company must turn it on.
+
+1. Cloudflare dashboard → **Stream** → subscribe. Your account ID is on the dashboard's overview page
+   (`CLOUDFLARE_ACCOUNT_ID`).
+2. *My Profile → API Tokens → Create Token → Custom*: permission **Account → Stream → Edit**, for this
+   account only. This is `CLOUDFLARE_STREAM_API_TOKEN`.
+3. Point Stream's webhook at the API (once per account; it returns the signing secret):
+
+   ```bash
+   curl -X PUT "https://api.cloudflare.com/client/v4/accounts/<account-id>/stream/webhook"      -H "Authorization: Bearer <stream-api-token>" -H "Content-Type: application/json"      --data '{"notificationUrl":"https://api.<your-domain>/v1/media/stream/webhook"}'
+   ```
+
+   Copy `result.secret` from the reply: it is `CLOUDFLARE_STREAM_WEBHOOK_SECRET`.
+4. API (step 4): `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_STREAM_API_TOKEN`, `CLOUDFLARE_STREAM_WEBHOOK_SECRET`.
+
+Stream can't reach `localhost`, so locally a video stays *processing*; test it against a deployed API.
+
 ---
 
 ## 4. Deploy the API
@@ -213,6 +255,9 @@ docker build -f apps/api/Dockerfile -t loot-api .
 | `REVIEW_PHONE_NUMBER` | optional; the Play reviewer's sign-in number, e.g. `+910000000001` (see *Google Play*) |
 | `REVIEW_OTP_CODE` | optional; its fixed 6-digit code. Set both or neither |
 | `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_PUBLIC_URL` | optional; from step 3b. Set all five or none: without them photo upload is off |
+| `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | optional; from step 3e. Set all three or none: without them photos aren't checked automatically |
+| `MODERATION_MIN_CONFIDENCE` | optional, default `80`: how sure Rekognition must be before a photo hides its loot |
+| `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_STREAM_API_TOKEN`, `CLOUDFLARE_STREAM_WEBHOOK_SECRET` | optional; from step 3f. Set all three or none: without them video is off |
 
 The API checks these on start and exits with a clear message if one is missing or invalid.
 
@@ -310,6 +355,7 @@ sign up through the Android app or the website (`/pro/setup`).
    | `NEXT_PUBLIC_SUPPORT_EMAIL` | the contact address shown on `/privacy`, `/terms` and the landing footer |
    | `NEXT_PUBLIC_SENTRY_DSN` | optional; the DSN of a Sentry project for the website |
    | `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | optional; the API's `VAPID_PUBLIC_KEY` (step 3c), for browser notifications |
+   | `NEXT_PUBLIC_MAP_STYLE_URL` | optional; a MapLibre style URL for `/map`. Default: OpenFreeMap's free dark style (no key) |
    | `ANDROID_CERT_SHA256` | optional until the app is built: its signing key fingerprint, for loot links that open the app (§6, *Open loot links in the app*) |
 
    `NEXT_PUBLIC_` values are baked in at build time: **redeploy after changing one**.
@@ -352,7 +398,8 @@ The app is already linked to its Expo project (`extra.eas.projectId` in
    `EXPO_PUBLIC_WEB_URL` is the website: the app links to its privacy policy and terms, shares
    loot as links to its loot pages, and opens those links itself (Android App Links, below).
    For error reporting, also set `EXPO_PUBLIC_SENTRY_DSN` the same way (the DSN of a Sentry project
-   for the app). Release stack traces stay minified until source map upload is set up (the
+   for the app). `EXPO_PUBLIC_MAP_STYLE_URL` swaps the map's tiles like the website's
+   `NEXT_PUBLIC_MAP_STYLE_URL`. Release stack traces stay minified until source map upload is set up (the
    `@sentry/react-native` Expo plugin with `SENTRY_AUTH_TOKEN`).
 
    Or add it on expo.dev → the project → *Environment variables*. With an `https://` URL, the build
@@ -456,15 +503,19 @@ key is set up.
       Pro* and pays with a test card. The page shows Pro, and the Razorpay dashboard shows the webhook
       delivered with a 200. *My loot → Boost* on live loot spends a credit; the loot shows *Promoted* in
       hunters' feeds.
+- [ ] If Stream is set up: on *Edit loot*, add a short video. It shows *Processing*, then plays on the loot
+      page in the app and on the website.
+- [ ] If Rekognition is set up: the API or worker log shows no "Automatic photo checks are off" line.
 - [ ] Make the people who review reports admins, from a computer with the production `MONGODB_URI`:
       `MONGODB_URI=<atlas uri> npm run admin --workspace=apps/api -- +91…` (each must have signed in once;
-      `-- +91… --remove` takes it away, no argument lists them). Their website Settings then shows *Reports*.
+      `-- +91… --remove` takes it away, no argument lists them). Their website Settings then shows *Reports* and *Verifications* (the business verification queue).
 - [ ] Add an uptime monitor (e.g. UptimeRobot) on `/ready`, and Atlas alerts for disk and connections.
-- [ ] Note where every secret lives: MongoDB, Redis, JWT, OTP, WhatsApp token, R2 token, VAPID private key, Razorpay key secret and webhook secret, Expo account.
+- [ ] Note where every secret lives: MongoDB, Redis, JWT, OTP, WhatsApp token, R2 token, VAPID private key, Razorpay key secret and webhook secret, AWS access key, Cloudflare Stream token and webhook secret, Expo account.
 
 ## Known gaps before a public launch
 
-- **Media:** photos upload to R2; video (Cloudflare Stream) isn't built, and uploaded photos aren't
-  checked automatically: moderation is reports plus the admin queue. Photos uploaded but never saved on
-  loot aren't cleaned up.
+- **Media:** photos uploaded but never saved on loot aren't cleaned up, and Stream keeps the videos of
+  expired and archived loot (only removing a video deletes it). Video and automatic photo checks are off until the company sets up steps 3e and 3f.
+- **Map:** the default tiles are OpenFreeMap's free public service (no key, no SLA). For heavy use, the
+  company can host its own or pay a provider and set the `*_MAP_STYLE_URL` values.
 - **Backups:** the Atlas free tier has none. Move to a paid tier before real users rely on it.

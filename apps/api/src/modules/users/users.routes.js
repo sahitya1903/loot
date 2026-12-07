@@ -13,6 +13,7 @@ import { Claim } from '../engagement/claim.model.js'
 import { Save } from '../engagement/save.model.js'
 import { Loot } from '../loot/loot.model.js'
 import { Report } from '../reports/report.model.js'
+import { Review, refreshRating } from '../reviews/review.model.js'
 import { User, toPublicUser } from './user.model.js'
 
 async function updateMe(req, changes) {
@@ -48,12 +49,17 @@ async function deleteAccount(userId) {
     const followers = await Follow.find({ businessId: business._id }).select('userId').lean()
     await Follow.deleteMany({ businessId: business._id })
     await User.updateMany({ _id: { $in: followers.map((f) => f.userId) } }, { $inc: { followingCount: -1 } })
+    await Review.deleteMany({ businessId: business._id })
     await business.deleteOne()
   }
 
   const follows = await Follow.find({ userId }).select('businessId').lean()
   await Follow.deleteMany({ userId })
   await Business.updateMany({ _id: { $in: follows.map((f) => f.businessId) } }, { $inc: { followersCount: -1 } })
+
+  const reviews = await Review.find({ userId }).select('businessId').lean()
+  await Review.deleteMany({ userId })
+  await Promise.all(reviews.map((r) => refreshRating(r.businessId)))
 
   const saves = await Save.find({ userId }).select('lootId').lean()
   await Save.deleteMany({ userId })

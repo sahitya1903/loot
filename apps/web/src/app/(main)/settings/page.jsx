@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
-import { ChevronRight, LogOut, Bell, Trash2, CreditCard, Flag } from 'lucide-react'
+import { BadgeCheck, ChevronRight, LogOut, Bell, Trash2, CreditCard, Flag } from 'lucide-react'
 import { useAuthStore } from '@/stores/auth'
 import { signOut } from '@/lib/auth'
 
@@ -54,6 +54,11 @@ export default function SettingsPage() {
           <SectionLabel>Loot team</SectionLabel>
           <Group>
             <Row href="/admin/reports" label="Reports" icon={<Flag size={16} />} />
+            <Row
+              href="/admin/verifications"
+              label="Verifications"
+              icon={<BadgeCheck size={16} />}
+            />
           </Group>
         </section>
       )}

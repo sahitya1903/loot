@@ -122,13 +122,13 @@ export function formatRupees(paise) {
 // ---------------------------------------------------------------- reports and search
 
 /** What can be reported. */
-export const REPORT_TARGETS = ['loot', 'business']
+export const REPORT_TARGETS = ['loot', 'business', 'review']
 
 /** Why someone reports a loot or a business. */
 export const REPORT_REASONS = ['misleading', 'scam', 'offensive', 'prohibited', 'spam', 'other']
 
 /**
- * Open reports from different people that hide a live loot until an admin reviews it.
+ * Open reports from different people that hide a live loot or a review until an admin looks at it.
  * Businesses are never hidden automatically.
  */
 export const REPORT_HIDE_THRESHOLD = 3
@@ -138,10 +138,38 @@ export const REPORT_ACTIONS = {
   // dismiss also shows a hidden loot again
   loot: ['hide', 'dismiss'],
   business: ['actioned', 'dismiss'],
+  review: ['hide', 'dismiss'],
 }
 
 /** Shortest search text the API accepts. */
 export const SEARCH_MIN_LENGTH = 2
+
+/**
+ * Map tiles for the map views: OpenFreeMap's dark style, free with no key or account (it asks for the
+ * OpenStreetMap attribution the map shows). The apps can point at another MapLibre style by env.
+ */
+export const DEFAULT_MAP_STYLE_URL = 'https://tiles.openfreemap.org/styles/dark'
+
+// ---------------------------------------------------------------- reviews
+
+/** Longest review text. Hunters who redeemed loot at a business may review it, once. */
+export const REVIEW_MAX_LENGTH = 1000
+
+/** "4.3" for an average rating; null (no reviews) stays null. */
+export function formatRating(average) {
+  return average == null ? null : average.toFixed(1)
+}
+
+// ---------------------------------------------------------------- verification
+
+/**
+ * Registration numbers a business can be verified with. An admin checks the number on the government
+ * portal; no document is uploaded (uploads are public).
+ */
+export const REGISTRATION_TYPES = ['gstin', 'udyam', 'shop_licence', 'fssai']
+
+/** A business's verification, as its owner sees it. */
+export const VERIFICATION_STATUSES = ['unverified', 'pending', 'verified', 'rejected']
 
 // ---------------------------------------------------------------- display labels
 
@@ -156,6 +184,17 @@ const REPORT_REASON_LABELS = {
 
 export function reportReasonLabel(value) {
   return REPORT_REASON_LABELS[value] ?? value
+}
+
+const REGISTRATION_TYPE_LABELS = {
+  gstin: 'GSTIN',
+  udyam: 'Udyam registration',
+  shop_licence: 'Shop and establishment licence',
+  fssai: 'FSSAI licence',
+}
+
+export function registrationTypeLabel(value) {
+  return REGISTRATION_TYPE_LABELS[value] ?? value
 }
 
 const CATEGORY_LABELS = {
@@ -270,6 +309,62 @@ export function stockLabel(remaining) {
  * @property {number} totalClaimsCount
  * @property {string} createdAt
  * @property {string} updatedAt
+ * @property {{ average: number | null, count: number }} rating from visible reviews; average 1–5, null with none
+ * @property {Verification} [verification] only on the owner's own business (GET /v1/businesses/me)
+ */
+
+/**
+ * @typedef {object} Review
+ * @property {string} reviewId
+ * @property {string} businessId
+ * @property {number} rating 1–5
+ * @property {string} text may be empty
+ * @property {{ userId: string, name: string, username: string | null, profilePicture: string }} author
+ * @property {string | null} hiddenAt set when reports hid it (only its author sees it then)
+ * @property {string} createdAt
+ * @property {string} updatedAt
+ */
+
+/**
+ * GET /v1/businesses/:id/reviews
+ * @typedef {Page<Review> & { mine: Review | null, canReview: boolean }} ReviewPage
+ */
+
+/**
+ * A loot's video. Until Stream has encoded it only `status` is set; play it only when `ready`.
+ * @typedef {object} LootVideo
+ * @property {'processing' | 'ready' | 'failed'} status
+ * @property {string | null} hlsUrl HLS manifest (the app plays it with expo-video)
+ * @property {string | null} iframeUrl Stream's player (the website embeds it)
+ * @property {string | null} thumbnailUrl
+ * @property {number | null} durationSeconds
+ */
+
+/**
+ * @typedef {object} Verification
+ * @property {string} status one of VERIFICATION_STATUSES
+ * @property {string | null} registrationType one of REGISTRATION_TYPES
+ * @property {string | null} registrationNumber
+ * @property {string | null} note
+ * @property {string | null} requestedAt
+ * @property {string | null} reviewedAt
+ * @property {string | null} rejectReason why an admin rejected the last request
+ */
+
+/**
+ * A business waiting for verification, in the admin queue (GET /v1/admin/verifications).
+ * @typedef {object} VerificationRequest
+ * @property {string} businessId
+ * @property {string} businessName
+ * @property {string} username
+ * @property {string} category
+ * @property {string | null} logo
+ * @property {string[]} addresses its branches' addresses
+ * @property {string} registrationType
+ * @property {string} registrationNumber
+ * @property {string | null} note
+ * @property {string} requestedAt
+ * @property {string} createdAt when the business joined
  */
 
 /** Live statuses: visible in feeds and claimable until expiryAt. */
@@ -387,19 +482,21 @@ export const ENDING_SOON_MS = 2 * 3600_000
  * @property {{ active: boolean, multiplier: number, startedAt: string, endsAt: string } | null} boost set while
  *   a paid boost or boost credit is running (cards show it as "Promoted")
  * @property {string | null} hiddenAt set while reports keep it hidden; only its business can open it then
+ * @property {LootVideo | null} video one short clip besides the photos (Cloudflare Stream)
  * @property {LootViewerState} [viewer]
  */
 
 /**
- * One reported loot or business in the admin queue (GET /v1/admin/reports), with its open reports.
+ * One reported loot, business or review in the admin queue (GET /v1/admin/reports), with its open reports.
  * @typedef {object} ReportedItem
- * @property {'loot' | 'business'} targetType
+ * @property {'loot' | 'business' | 'review'} targetType
  * @property {string} targetId
- * @property {string} title the loot's title or the business's name
+ * @property {string} title the loot's title, the business's name, or a review's stars and author
  * @property {string | null} imageUrl
- * @property {string | null} businessName set for loot
- * @property {string | null} description the loot's offer and description, or the business's about text
- * @property {string | null} hiddenAt set for loot hidden by reports
+ * @property {string | null} businessName set for loot and reviews
+ * @property {string | null} businessId set for reviews, to link to the business page
+ * @property {string | null} description the loot's offer and description, the business's about text, or the review
+ * @property {string | null} hiddenAt set for loot and reviews hidden by reports
  * @property {number} openReports
  * @property {{ reason: string, note: string | null, createdAt: string }[]} reports newest first, at most 10
  * @property {string} lastReportedAt

@@ -21,13 +21,22 @@ function FeedActions({ pro }) {
         accessibilityLabel="Search loot"
         hitSlop={8}
         onPress={() => router.push('/search')}
+        style={({ pressed }) => [styles.search, pressed && styles.pressed]}
+      >
+        <Ionicons name="search" size={23} color={colors.text} />
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Loot on a map"
+        hitSlop={8}
+        onPress={() => router.push('/map')}
         style={({ pressed }) => [
           styles.search,
           pro && styles.last,
           pressed && styles.pressed,
         ]}
       >
-        <Ionicons name="search" size={23} color={colors.text} />
+        <Ionicons name="map-outline" size={23} color={colors.text} />
       </Pressable>
       {pro ? null : <AlertsBell />}
     </View>

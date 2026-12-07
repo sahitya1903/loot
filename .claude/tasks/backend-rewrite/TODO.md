@@ -17,10 +17,10 @@
 Built for the Android MVP (see `.claude/tasks/android-mvp/` in git history). Remaining items below.
 - [x] PUT /v1/me/account-type
 - [x] PATCH /v1/me profile update, username uniqueness
-- [ ] Profile picture upload URL
+- [x] Profile picture upload URL
 - [x] Business onboarding (personal → professional), branches, follows
 - [x] Loot model + indexes; create/update/publish/archive (business only); drafts
-- [ ] Media upload URLs (Cloudflare Stream / R2) + ready webhooks + Rekognition
+- [x] Media upload URLs (Cloudflare Stream / R2) + ready webhooks + Rekognition (Stream and Rekognition off until the company's keys are set)
 - [x] Nearby feed ($geoNear + scoring + cursor pagination)
 - [x] Fresh feed
 - [x] Following / Trending feeds
@@ -28,7 +28,7 @@ Built for the Android MVP (see `.claude/tasks/android-mvp/` in git history). Rem
 - [x] BullMQ: expiry, ending-soon, sweeper
 - [x] BullMQ: trending decay (points on the loot → trendingScore, active ⇄ trending)
 - [x] Push tokens + loot alerts (GET /v1/me/alerts, mark read; follow drops, ending soon, redemption reminders)
-- [ ] Nearby/trending push alerts (needs a stored user location)
+- [x] Nearby push alerts (opt-in areas stored on users)
 - [x] Socket.io rooms (loot, geohash cell, user) + Redis adapter
 
 ## Phase 2 — Clients

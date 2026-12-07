@@ -62,6 +62,21 @@ const EnvSchema = z
     RAZORPAY_KEY_SECRET: optionalString,
     RAZORPAY_WEBHOOK_SECRET: optionalString,
 
+    // Automatic photo moderation (AWS Rekognition). Set the three keys or none: without them, loot
+    // photos are only moderated through reports. Photos with a blocked label at or above the confidence
+    // (percent) hide their loot until an admin looks.
+    AWS_REGION: optionalString,
+    AWS_ACCESS_KEY_ID: optionalString,
+    AWS_SECRET_ACCESS_KEY: optionalString,
+    MODERATION_MIN_CONFIDENCE: z.coerce.number().min(50).max(100).default(80),
+
+    // Loot video on Cloudflare Stream. Set all three or none: without them video upload answers 503 and the
+    // apps hide it. The token needs Stream: Edit; the webhook secret comes back when the webhook URL is set
+    // (DEPLOY.md).
+    CLOUDFLARE_ACCOUNT_ID: optionalString,
+    CLOUDFLARE_STREAM_API_TOKEN: optionalString,
+    CLOUDFLARE_STREAM_WEBHOOK_SECRET: optionalString,
+
     // Error reporting. Off when unset (local development, tests).
     SENTRY_DSN: optionalString,
 
@@ -99,6 +114,11 @@ const EnvSchema = z
     for (const [name, keys] of [
       ['VAPID', ['VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY', 'VAPID_SUBJECT']],
       ['Razorpay', ['RAZORPAY_KEY_ID', 'RAZORPAY_KEY_SECRET', 'RAZORPAY_WEBHOOK_SECRET']],
+      ['AWS', ['AWS_REGION', 'AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY']],
+      [
+        'Cloudflare Stream',
+        ['CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_STREAM_API_TOKEN', 'CLOUDFLARE_STREAM_WEBHOOK_SECRET'],
+      ],
     ]) {
       const missing = keys.filter((key) => !env[key])
       if (missing.length > 0 && missing.length < keys.length) {

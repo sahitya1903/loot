@@ -10,7 +10,7 @@ nearby find them in an urgency-driven feed. Product rules live in [CLAUDE.md](CL
 | 0 — Foundations | `apps/api` scaffold, phone OTP → JWT auth, shared REST client, web sign-in | ✅ Done |
 | 1 — Core API | Profiles, businesses + branches, loot CRUD, Nearby, Fresh, Following and Trending feeds, save/claim/redemption, lifecycle and trending jobs, real-time, alerts + push | ✅ Mostly done |
 | 2 — Clients | Android MVP on the API; web is wired to the client | ✅ Android MVP done |
-| 3 — Business & money | Analytics; Razorpay boosts + Pro plans, reports + moderation | Analytics, boosts, Pro and reports done; automatic photo checks not yet |
+| 3 — Business & money | Analytics; Razorpay boosts + Pro plans, reports + moderation | Done; automatic photo checks and video need the company's AWS and Cloudflare Stream accounts |
 | 4 — Launch | CI, deploy | CI added; deploy guide in [DEPLOY.md](DEPLOY.md), nothing deployed yet |
 
 **What works today (Android MVP):** sign in with a phone OTP; see live loot near you (GPS or a chosen
@@ -69,8 +69,29 @@ Loot admins review the queue on the website at `/admin/reports` (linked from Set
 or show it again; business reports are marked handled or dismissed. Make an account an admin with
 `npm run admin --workspace=apps/api -- +91…` (it must have signed in once).
 
-**Not built yet:** video, automatic photo moderation, map view, reviews, business verification,
-personalised ranking. The checklist is in
+**Automatic photo checks:** with AWS keys set, each new photo on live loot goes to AWS Rekognition once; a photo
+it flags as explicit, violent, disturbing or hateful hides the loot and adds an *automatic* report to the same
+queue. Without the keys it's off.
+
+**Reviews:** a hunter who has redeemed loot at a business can give it 1–5 stars and a short review (website
+business page; in the app from the loot screen or *Rate* on a redeemed claim), and change or delete it later.
+The business shows its average. Reviews can be reported; 3 reports hide one until an admin decides.
+
+**Business verification:** a business submits a registration number (GSTIN, Udyam, shop licence or FSSAI) from
+its business profile. Admins check it on the website at `/admin/verifications` (with lookup links) and verify or
+reject it with a reason. Verified businesses show a badge; renaming the business removes it.
+
+**Map:** the website's `/map` (from Nearby) and the app's map button pin the best live loot near the feed's
+location on a dark MapLibre map (OpenFreeMap tiles, no key); tapping a pin shows its card. In the app the map
+needs a development or EAS build; Expo Go shows a message instead.
+
+**Video:** with Cloudflare Stream set up, a business adds one video of up to 60 seconds to a loot (*Edit loot*,
+website and app). Stream encodes it, and the loot page plays it. Without the Stream settings it's off.
+
+**Personalised ranking:** Nearby lifts loot from businesses you follow and categories you've saved or claimed
+in the last 30 days, by at most 20%, so distance, freshness and urgency still lead.
+
+Still planned: recommendation embeddings (Atlas Vector Search). The checklist is in
 [.claude/tasks/backend-rewrite/TODO.md](.claude/tasks/backend-rewrite/TODO.md).
 
 ## Repo
@@ -208,8 +229,12 @@ With the API running and `npm run seed` done:
 6. **No GPS needed:** deny location or pick any preset area; the choice is remembered.
 7. **Search and reports:** Discover (website) or the search button on the app's Feed finds "cold brew";
    *Report this loot* on its page sends a report. `npm run admin --workspace=apps/api -- +919999900100`
-   makes the demo hunter an admin; reload the website and its Settings shows *Reports*.
-8. **Plans:** Brew Lab Cafe is seeded as Pro for 30 days with 2 boost credits; the other businesses are
+   makes the demo hunter an admin; reload the website and its Settings shows *Reports* and *Verifications*.
+8. **Reviews, map, verification:** after step 3 the hunter can rate Brew Lab Cafe (*Rate* on the redeemed
+   claim, or the business page on the website). The map button (app tabs header, or *Map* on the website's
+   Nearby) pins the loot around Indiranagar. Brew Lab Cafe's *Edit business* asks for a registration number;
+   the admin from step 7 verifies it at `/admin/verifications`.
+9. **Plans:** Brew Lab Cafe is seeded as Pro for 30 days with 2 boost credits; the other businesses are
    on the free plan. On the website, *Profile* → *Plans and boosts* shows the plan, and *My loot* →
    *Boost* spends a credit or, with Razorpay test keys set, opens Checkout.
 
@@ -225,10 +250,14 @@ pretends the production integration exists.
 | Push notifications | Expo's push service works locally too, but Android needs a build with `google-services.json` (not Expo Go, see [DEPLOY.md](DEPLOY.md) step 6). Without it the app skips push and the Alerts screen still lists everything |
 | Browser notifications | Work on `http://localhost` with a VAPID key pair (`VAPID_*` in `apps/api/.env`, the public key as `NEXT_PUBLIC_VAPID_PUBLIC_KEY` in the website's env; see [DEPLOY.md](DEPLOY.md) step 3c). Without the keys the website hides the setting. Private windows can't get them |
 | Razorpay payments | Use test-mode keys (`RAZORPAY_*` in `apps/api/.env`, see [DEPLOY.md](DEPLOY.md) step 3d): Checkout takes Razorpay's test cards and UPI IDs, and the website confirms each payment itself. Razorpay can't send webhooks to `localhost`. Without the keys the website turns its buy buttons off ("Payments aren't set up yet"); seeded Pro and its credits still work |
+| AWS Rekognition photo checks | Off without `AWS_*`: photos are moderated only through reports. With keys, it checks locally stored photos too (the job downloads them from the API) |
+| Cloudflare Stream video | Off without `CLOUDFLARE_*`: *Add a video* says video isn't available. With keys, uploads work locally but stay *processing*, because Stream can't reach a `localhost` webhook |
+| Map tiles | OpenFreeMap's public dark style, no key, in development and production; `NEXT_PUBLIC_MAP_STYLE_URL` / `EXPO_PUBLIC_MAP_STYLE_URL` swap it. In the app the map needs a development build (Expo Go shows a message) |
 
 ## Known limitations
 
-- **Media:** photos only, no video yet; uploaded photos aren't checked automatically (people can report loot). The QR code encodes `loot:redeem:<code>`; the app scans it, the website takes the typed code.
+- **Media:** video and automatic photo checks are off until the AWS and Cloudflare Stream settings are filled in
+  (Stream can't send its "ready" webhook to `localhost`, so locally a video stays *processing*). The QR code encodes `loot:redeem:<code>`; the app scans it, the website takes the typed code.
 - **Feeds:** Trending pages are best-effort: scores move every 5 minutes, so a later page can
   occasionally repeat or skip an item. There's no business profile screen in the Android app yet, so
   following happens from a loot page.

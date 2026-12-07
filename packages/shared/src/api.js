@@ -40,6 +40,7 @@ export const queryKeys = {
   },
   admin: {
     reports: () => ['admin', 'reports'],
+    verifications: () => ['admin', 'verifications'],
   },
   loot: {
     detail: (id) => ['loot', id],
@@ -50,6 +51,7 @@ export const queryKeys = {
   business: {
     mine: () => ['business', 'me'],
     detail: (id) => ['business', id],
+    reviews: (id) => ['business', id, 'reviews'],
     loots: (id, status) => ['business', id, 'loots', status ?? 'all_active'],
     analytics: (days, timeZone) => ['business', 'me', 'analytics', days, timeZone],
     billing: () => ['business', 'me', 'billing'],
@@ -341,6 +343,18 @@ export function spendBoostCredit({ lootId }) {
   return apiRequest('POST', '/v1/businesses/me/boost-credits', { body: { lootId } })
 }
 
+/**
+ * Asks the Loot team to verify the signed-in business (VerificationRequestBody). Fails with
+ * `verification_pending` or `already_verified` (409).
+ * @param {{ registrationType: string, registrationNumber: string, note?: string }} req
+ * @returns {Promise<{ business: import('./models.js').Business }>}
+ */
+export function requestVerification({ registrationType, registrationNumber, note }) {
+  return apiRequest('POST', '/v1/businesses/me/verification', {
+    body: note ? { registrationType, registrationNumber, note } : { registrationType, registrationNumber },
+  })
+}
+
 export function updateBusiness(req) {
   return apiRequest('PATCH', '/v1/businesses/me', { body: req })
 }
@@ -381,12 +395,56 @@ export async function uploadPhoto({ purpose, body, contentType = body.type, size
   return upload.publicUrl
 }
 
+/**
+ * Uploads a loot's video (one per loot; a new one replaces it) straight to Cloudflare Stream. `file` is a
+ * browser File, or in React Native `{ uri, name, type }`. The video plays once Stream has encoded it
+ * (`loot.video.status` becomes `ready`). Fails with `video_unavailable` (503) when the server has no Stream.
+ * @param {{ lootId: string, file: Blob | { uri: string, name: string, type: string } }} req
+ */
+export async function uploadLootVideo({ lootId, file }) {
+  const { upload } = await apiRequest('POST', `/v1/loot/${pathParam(lootId)}/video`)
+  const form = new FormData()
+  form.append('file', file)
+  const res = await fetch(upload.uploadUrl, { method: 'POST', body: form })
+  if (!res.ok) throw new ApiError(res.status, 'upload_failed', 'The video didn’t upload. Try again.')
+  return upload
+}
+
+/** Removes a loot's video. */
+export function removeLootVideo({ lootId }) {
+  return apiRequest('DELETE', `/v1/loot/${pathParam(lootId)}/video`)
+}
+
 export function followBusiness({ businessId }) {
   return apiRequest('PUT', `/v1/businesses/${pathParam(businessId)}/follow`)
 }
 
 export function unfollowBusiness({ businessId }) {
   return apiRequest('DELETE', `/v1/businesses/${pathParam(businessId)}/follow`)
+}
+
+/**
+ * A business's reviews, newest first. Signed in, `mine` is your own review (even hidden) and `canReview`
+ * says whether you've redeemed loot there.
+ * @param {{ businessId: string, cursor?: string, limit?: number }} req
+ * @returns {Promise<import('./models.js').ReviewPage>}
+ */
+export function getBusinessReviews({ businessId, ...query }) {
+  return apiRequest('GET', `/v1/businesses/${pathParam(businessId)}/reviews`, { query })
+}
+
+/**
+ * Writes or replaces your review. Needs a redeemed claim at the business (`review_needs_redemption`, 403).
+ * @param {{ businessId: string, rating: number, text?: string }} req
+ * @returns {Promise<{ review: import('./models.js').Review, rating: { average: number | null, count: number } }>}
+ */
+export function saveReview({ businessId, rating, text = '' }) {
+  return apiRequest('PUT', `/v1/businesses/${pathParam(businessId)}/reviews/me`, { body: { rating, text } })
+}
+
+/** @returns {Promise<{ rating: { average: number | null, count: number } }>} */
+export function deleteReview({ businessId }) {
+  return apiRequest('DELETE', `/v1/businesses/${pathParam(businessId)}/reviews/me`)
 }
 
 /** @returns {Promise<{ business: import('./models.js').Business, isFollowing: boolean }>} */
@@ -455,8 +513,8 @@ export function turnOffNearbyAlerts() {
 // ---------------------------------------------------------------- reports and moderation
 
 /**
- * Reports a loot or a business to the Loot team. Reporting the same thing again changes nothing.
- * @param {{ targetType: 'loot' | 'business', targetId: string, reason: string, note?: string }} req
+ * Reports a loot, a business or a review to the Loot team. Reporting the same thing again changes nothing.
+ * @param {{ targetType: 'loot' | 'business' | 'review', targetId: string, reason: string, note?: string }} req
  *   reason from REPORT_REASONS
  * @returns {Promise<{ ok: true }>}
  */
@@ -475,11 +533,29 @@ export function getReportQueue() {
 }
 
 /**
- * Admins: closes the open reports on one loot or business (REPORT_ACTIONS). Loot: `hide` keeps it hidden,
- * `dismiss` shows it again. Business: `actioned` (handled outside the app) or `dismiss`.
- * @param {{ targetType: 'loot' | 'business', targetId: string, action: string }} req
+ * Admins: closes the open reports on one loot, business or review (REPORT_ACTIONS). Loot and reviews:
+ * `hide` keeps it hidden, `dismiss` shows it again. Business: `actioned` (handled outside the app) or `dismiss`.
+ * @param {{ targetType: 'loot' | 'business' | 'review', targetId: string, action: string }} req
  * @returns {Promise<{ ok: true }>}
  */
 export function resolveReports({ targetType, targetId, action }) {
   return apiRequest('POST', '/v1/admin/reports/resolve', { body: { targetType, targetId, action } })
+}
+
+/**
+ * Admins: businesses waiting for verification, oldest request first.
+ * @returns {Promise<{ items: import('./models.js').VerificationRequest[] }>}
+ */
+export function getVerificationQueue() {
+  return apiRequest('GET', '/v1/admin/verifications')
+}
+
+/**
+ * Admins: approves or rejects a business's verification request. A rejection needs a reason.
+ * @param {{ businessId: string, action: 'approve' | 'reject', reason?: string }} req
+ */
+export function reviewVerification({ businessId, action, reason }) {
+  return apiRequest('POST', `/v1/admin/verifications/${pathParam(businessId)}`, {
+    body: reason ? { action, reason } : { action },
+  })
 }
