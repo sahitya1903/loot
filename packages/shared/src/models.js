@@ -35,7 +35,17 @@ export const BUSINESS_CATEGORIES = [
   'other',
 ]
 
-export const FEED_SOURCES = ['nearby', 'following', 'trending', 'fresh', 'business', 'search', 'detail', 'notification']
+export const FEED_SOURCES = [
+  'nearby',
+  'following',
+  'trending',
+  'fresh',
+  'business',
+  'search',
+  'detail',
+  'notification',
+  'similar',
+]
 
 export const SHARE_CHANNELS = ['native', 'whatsapp', 'copy_link', 'other']
 

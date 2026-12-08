@@ -2,13 +2,13 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import {
   categoryLabel,
   claimLoot,
-  followBusiness,
   formatDistance,
   formatPrice,
   formatRating,
   getBusiness,
   getLoot,
   getRedemptionByLoot,
+  getSimilarLoot,
   haversineKm,
   isLootEditable,
   queryKeys,
@@ -17,7 +17,6 @@ import {
   statusLabel,
   stockLabel,
   trackLootView,
-  unfollowBusiness,
   unsaveLoot,
 } from '@loot/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -36,6 +35,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Countdown } from '@/components/Countdown';
+import { FollowButton } from '@/components/FollowButton';
+import { LootCard } from '@/components/LootCard';
 import { RedemptionCard } from '@/components/RedemptionCard';
 import { ReportPanel } from '@/components/ReportPanel';
 import { Banner, Button, StateView } from '@/components/ui';
@@ -198,11 +199,20 @@ export default function LootDetails() {
           ) : null}
           <Text style={font.title}>{item.title}</Text>
           <View style={styles.businessRow}>
-            <Text style={[font.body, styles.muted, styles.grow]}>
-              {item.business.businessName}
-              {item.business.verified ? ' ✓' : ''} ·{' '}
-              {categoryLabel(item.category)}
-            </Text>
+            <Pressable
+              accessibilityRole="link"
+              accessibilityHint="Opens the business"
+              onPress={() => router.push(`/business/${item.businessId}`)}
+              style={({ pressed }) => [styles.grow, pressed && styles.pressed]}
+            >
+              <Text style={[font.body, styles.muted]}>
+                <Text style={styles.businessName}>
+                  {item.business.businessName}
+                  {item.business.verified ? ' ✓' : ''}
+                </Text>{' '}
+                · {categoryLabel(item.category)}
+              </Text>
+            </Pressable>
             {hunter ? <FollowButton businessId={item.businessId} /> : null}
           </View>
           <RatingLink businessId={item.businessId} />
@@ -300,6 +310,8 @@ export default function LootDetails() {
             </View>
           ) : null}
 
+          <MoreLikeThis lootId={item.id} location={location} />
+
           {item.businessId !== user?.businessId ? (
             <ReportPanel targetType="loot" targetId={item.id} />
           ) : null}
@@ -335,6 +347,38 @@ function ShareButton({ loot }) {
     >
       <Ionicons name="share-social-outline" size={22} color={colors.text} />
     </Pressable>
+  );
+}
+
+/** Live loot close to this one that's most like it (getSimilarLoot); hidden when there's none. */
+function MoreLikeThis({ lootId, location }) {
+  const similar = useQuery({
+    queryKey: [
+      ...queryKeys.loot.similar(lootId),
+      location?.latitude.toFixed(3) ?? null,
+      location?.longitude.toFixed(3) ?? null,
+    ],
+    queryFn: () =>
+      getSimilarLoot({
+        lootId,
+        latitude: location?.latitude,
+        longitude: location?.longitude,
+      }),
+  });
+  const items = similar.data?.items ?? [];
+  if (items.length === 0) return null;
+  return (
+    <View style={styles.similar}>
+      <Text style={font.label} accessibilityRole="header">
+        MORE LIKE THIS NEARBY
+      </Text>
+      {items.map((similarItem) => (
+        <LootCard
+          key={similarItem.id}
+          item={location ? similarItem : { ...similarItem, distanceKm: null }}
+        />
+      ))}
+    </View>
   );
 }
 
@@ -375,50 +419,6 @@ function RatingLink({ businessId }) {
   );
 }
 
-/** Follow a business so its new loot shows up in the Following feed. */
-function FollowButton({ businessId }) {
-  const queryClient = useQueryClient();
-  const business = useQuery({
-    queryKey: queryKeys.business.detail(businessId),
-    queryFn: () => getBusiness({ businessId }),
-  });
-  const toggle = useMutation({
-    mutationFn: (following) =>
-      following
-        ? unfollowBusiness({ businessId })
-        : followBusiness({ businessId }),
-    onSuccess: ({ isFollowing }) => {
-      queryClient.setQueryData(queryKeys.business.detail(businessId), (prev) =>
-        prev ? { ...prev, isFollowing } : prev,
-      );
-      queryClient.invalidateQueries({ queryKey: ['feed', 'following'] });
-    },
-  });
-
-  if (!business.data) return null;
-  const following = business.data.isFollowing;
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected: following, busy: toggle.isPending }}
-      accessibilityHint={
-        toggle.isError ? 'That didn’t work. Tap to try again.' : undefined
-      }
-      disabled={toggle.isPending}
-      onPress={() => toggle.mutate(following)}
-      style={[
-        styles.follow,
-        following && styles.following,
-        toggle.isPending && styles.followBusy,
-      ]}
-    >
-      <Text style={[styles.followText, following && styles.followingText]}>
-        {toggle.isError ? 'Retry' : following ? 'Following ✓' : 'Follow'}
-      </Text>
-    </Pressable>
-  );
-}
-
 function Stat({ label, value, danger }) {
   return (
     <View style={styles.stat}>
@@ -449,26 +449,14 @@ const styles = StyleSheet.create({
   muted: { color: colors.textMuted },
   businessRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   grow: { flex: 1 },
+  businessName: { color: colors.text, fontWeight: '700' },
   video: {
     aspectRatio: 16 / 9,
     borderRadius: radius.md,
     backgroundColor: '#000',
   },
+  similar: { gap: space.md, marginTop: space.md },
   ratingLink: { alignSelf: 'flex-start', paddingVertical: space.xs },
-  follow: {
-    backgroundColor: colors.accent,
-    borderRadius: radius.pill,
-    paddingHorizontal: space.md,
-    paddingVertical: 6,
-  },
-  following: {
-    backgroundColor: 'transparent',
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  followBusy: { opacity: 0.6 },
-  followText: { color: colors.accentText, fontWeight: '800', fontSize: 13 },
-  followingText: { color: colors.text },
   priceRow: { flexDirection: 'row', alignItems: 'baseline', gap: space.sm },
   price: { color: colors.text, fontSize: 26, fontWeight: '900' },
   original: {

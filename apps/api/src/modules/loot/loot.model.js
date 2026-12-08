@@ -68,6 +68,9 @@ const lootSchema = new Schema(
       thumbnailUrl: { type: String },
       durationSeconds: { type: Number },
     },
+    // Text embedding for recommendations (embeddings.js): length 1, cleared when the text changes. Read only by
+    // the queries that score with it.
+    embedding: { type: [Number], default: undefined, select: false },
     // Photos the automatic check has seen (modules/reports/photoCheck.js), so each is checked once.
     checkedPhotoUrls: { type: [String], default: undefined },
 

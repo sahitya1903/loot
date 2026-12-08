@@ -4,10 +4,13 @@ import {
   LIVE_LOOT_STATUSES,
   MIN_LOOT_LIFETIME_MS,
   ShareBody,
+  SimilarLootQuery,
+  TASTE_FLOOR,
   TRENDING_POINTS,
   UpdateLootBody,
   ViewBody,
   checkLootRules,
+  haversineKm,
   isLootEditable,
 } from '@loot/shared'
 import { Router } from 'express'
@@ -19,6 +22,7 @@ import { rateLimit } from '../../middleware/rateLimit.js'
 import { validateBody, validateQuery } from '../../middleware/validate.js'
 import { recordActivity } from '../analytics/activity.model.js'
 import { Business, planFor } from '../businesses/business.model.js'
+import { EMBEDDED_FIELDS, similarityExpression } from './embeddings.js'
 import { liveStatusFor } from './lifecycle.js'
 import { loadViewerStates, toFeedItems } from './loot.hydrate.js'
 import { Loot, liveLootFilter } from './loot.model.js'
@@ -28,6 +32,11 @@ export const lootNotFound = () => notFound('loot_not_found', 'Loot not found')
 
 /** A user's shares of one loot earn trending points once per this window. */
 export const SHARE_POINTS_WINDOW_SECONDS = 24 * 3600
+
+/** "More like this nearby": live loot this close to the one shown, the nearest this many considered. */
+const SIMILAR_RADIUS_KM = 5
+const SIMILAR_CANDIDATES = 200
+const SIMILAR_RESULTS = 6
 
 /** Location fields a loot copies from its branch. */
 export function branchFields(branch) {
@@ -164,6 +173,8 @@ export function createLootRouter({ guards, redis, lifecycle, realtime, alerts, p
       else $set[key] = value
     }
     if (changes.branchId) Object.assign($set, branchFields(findBranch(req.business, changes.branchId)))
+    // New text, new embedding (the embeddings job makes it again).
+    if (EMBEDDED_FIELDS.some((field) => field in changes)) $unset.embedding = ''
     const isLive = LIVE_LOOT_STATUSES.includes(loot.status)
     if (changes.expiryAt && isLive) $set.status = liveStatusFor(changes.expiryAt, Date.now(), loot.status)
 
@@ -227,6 +238,45 @@ export function createLootRouter({ guards, redis, lifecycle, realtime, alerts, p
       loadViewerStates(req.auth?.userId, [loot]),
     ])
     res.json({ loot: toLoot(loot, business, viewers?.get(loot.id)) })
+  })
+
+  // "More like this nearby": live loot within SIMILAR_RADIUS_KM of this one, most similar text first (embeddings.js).
+  // Without embeddings (recommendations off, or not made yet), the nearest loot of the same category.
+  router.get('/:lootId/similar', guards.optionalAuth, validateQuery(SimilarLootQuery), async (req, res) => {
+    const loot = await visibleLoot(req)
+    const { embedding } = (await Loot.findById(loot._id).select('+embedding').lean()) ?? {}
+    const similarity = embedding ? similarityExpression('$embedding', embedding) : null
+    const rows = await Loot.aggregate([
+      {
+        $geoNear: {
+          near: { type: 'Point', coordinates: loot.location.coordinates },
+          key: 'location',
+          distanceField: 'distanceMeters',
+          maxDistance: SIMILAR_RADIUS_KM * 1000,
+          spherical: true,
+          query: { ...liveLootFilter(), _id: { $ne: loot._id }, ...(similarity ? {} : { category: loot.category }) },
+        },
+      },
+      { $limit: SIMILAR_CANDIDATES },
+      ...(similarity
+        ? [
+            { $addFields: { similarity } },
+            { $match: { similarity: { $gt: TASTE_FLOOR } } },
+            { $sort: { similarity: -1, distanceMeters: 1 } },
+          ]
+        : []),
+      { $limit: SIMILAR_RESULTS },
+      { $project: { embedding: 0 } },
+    ])
+    const { latitude, longitude } = req.parsedQuery
+    const distanceKm =
+      latitude === undefined
+        ? (row) => Math.round(row.distanceMeters) / 1000
+        : (row) => {
+            const [lng, lat] = row.location.coordinates
+            return Math.round(haversineKm(latitude, longitude, lat, lng) * 1000) / 1000
+          }
+    res.json({ items: await toFeedItems(rows, { userId: req.auth?.userId, distanceKm }) })
   })
 
   router.get('/:lootId/media', guards.optionalAuth, async (req, res) => {

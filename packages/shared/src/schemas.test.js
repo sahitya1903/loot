@@ -31,7 +31,14 @@ import {
   statusLabel,
   stockLabel,
 } from './models.js'
-import { MAX_AFFINITY_LIFT, TRENDING_HALF_LIFE_HOURS, affinityOf, decayTrendingScore, scoreLoot } from './ranking.js'
+import {
+  MAX_AFFINITY_LIFT,
+  TASTE_FLOOR,
+  TRENDING_HALF_LIFE_HOURS,
+  affinityOf,
+  decayTrendingScore,
+  scoreLoot,
+} from './ranking.js'
 
 const HOUR = 3600_000
 const branchId = '64b7f0c2a1b2c3d4e5f60718'
@@ -213,11 +220,19 @@ describe('scoreLoot', () => {
 
   it('lifts loot the viewer likes, by at most MAX_AFFINITY_LIFT', () => {
     const plain = scoreLoot({ ...base, distanceKm: 2 }, now)
-    const liked = scoreLoot({ ...base, distanceKm: 2, affinity: affinityOf({ followed: true, categoryShare: 1 }) }, now)
+    const liked = scoreLoot(
+      { ...base, distanceKm: 2, affinity: affinityOf({ followed: true, categoryShare: 1, similarity: 1 }) },
+      now,
+    )
     expect(liked / plain).toBeCloseTo(1 + MAX_AFFINITY_LIFT)
     expect(scoreLoot({ ...base, distanceKm: 2, affinity: 7 }, now)).toBeCloseTo(liked)
-    expect(affinityOf({ followed: false, categoryShare: 0.5 })).toBeCloseTo(0.2)
-    expect(affinityOf({ followed: true, categoryShare: 0 })).toBeCloseTo(0.6)
+    expect(affinityOf({ followed: false, categoryShare: 0.5 })).toBeCloseTo(0.15)
+    expect(affinityOf({ followed: true, categoryShare: 0 })).toBeCloseTo(0.5)
+    expect(affinityOf({ followed: false, categoryShare: 0, similarity: 0.75 })).toBeCloseTo(0.1)
+    // Similarity at or below the floor, or none, adds nothing.
+    expect(affinityOf({ followed: false, categoryShare: 0, similarity: TASTE_FLOOR })).toBe(0)
+    expect(affinityOf({ followed: false, categoryShare: 0, similarity: -1 })).toBe(0)
+    expect(affinityOf({ followed: false, categoryShare: 0, similarity: null })).toBe(0)
     // A followed loot doesn't jump a much closer one.
     expect(scoreLoot({ ...base, distanceKm: 9, affinity: 1 }, now)).toBeLessThan(
       scoreLoot({ ...base, distanceKm: 1 }, now),

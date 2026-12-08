@@ -47,6 +47,7 @@ export const queryKeys = {
     media: (id) => ['loot', id, 'media'],
     redemption: (id) => ['loot', id, 'redemption'],
     counters: (id) => ['loot', id, 'counters'],
+    similar: (id) => ['loot', id, 'similar'],
   },
   business: {
     mine: () => ['business', 'me'],
@@ -191,6 +192,16 @@ export function updateLoot({ lootId, ...changes }) {
 /** Publishes a draft: it goes live in feeds until its expiryAt. */
 export function publishLoot({ lootId }) {
   return apiRequest('POST', `/v1/loot/${pathParam(lootId)}/publish`)
+}
+
+/**
+ * Live loot near this one that's most like it (its text, or its category when recommendations are off).
+ * @param {{ lootId: string, latitude?: number, longitude?: number }} req the viewer's position, for distanceKm;
+ *   without it distanceKm is measured from this loot
+ * @returns {Promise<{ items: import('./models.js').LootFeedItem[] }>}
+ */
+export function getSimilarLoot({ lootId, latitude, longitude }) {
+  return apiRequest('GET', `/v1/loot/${pathParam(lootId)}/similar`, { query: { latitude, longitude } })
 }
 
 export function archiveLoot({ lootId }) {

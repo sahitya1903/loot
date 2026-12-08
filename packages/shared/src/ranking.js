@@ -10,7 +10,7 @@ const DAY_MS = 24 * HOUR_MS
 
 // Feed ranking score. Each signal is normalized to 0..1 and weighted, so no single
 // signal dominates; a paid boost multiplies the total by at most MAX_BOOST_MULTIPLIER,
-// and a signed-in viewer's affinity (followed business, favourite categories) by at most
+// and a signed-in viewer's affinity (followed business, favourite categories, taste) by at most
 // 1 + MAX_AFFINITY_LIFT. Both reorder close calls; neither buries a better nearby loot.
 //
 // apps/api evaluates the same formula inside MongoDB (src/modules/feed/score.js);
@@ -38,20 +38,42 @@ export const RANKING_PARAMS = Object.freeze({
 /** A viewer's affinity lifts a loot's score by at most this share (×1.2). */
 export const MAX_AFFINITY_LIFT = 0.2
 
-/** How affinity is made: following the business, and how much of the viewer's recent activity is in the category. */
-export const AFFINITY_WEIGHTS = Object.freeze({ follow: 0.6, category: 0.4 })
+/**
+ * How affinity is made: following the business, how much of the viewer's recent activity is in the category, and
+ * how close the loot's text is to what they saved and claimed recently (taste, from embeddings).
+ */
+export const AFFINITY_WEIGHTS = Object.freeze({ follow: 0.5, category: 0.3, taste: 0.2 })
+
+/**
+ * Embedding similarity (cosine, -1..1) at or below this counts as no match. Text embeddings of unrelated offers
+ * still score well above 0, so the match is measured from here. A starting value: tune it with real data.
+ */
+export const TASTE_FLOOR = 0.5
 
 /** Saves and claims from this many days back shape a viewer's favourite categories. */
 export const AFFINITY_WINDOW_DAYS = 30
 
+const clamp01 = (value) => Math.min(Math.max(value, 0), 1)
+
+/** How well a similarity (cosine of two embeddings) matches, 0..1; 0 without one. */
+export function tasteMatch(similarity) {
+  if (similarity == null) return 0
+  return clamp01((similarity - TASTE_FLOOR) / (1 - TASTE_FLOOR))
+}
+
 /**
  * A viewer's affinity for one loot, 0..1.
- * @param {{ followed: boolean, categoryShare: number }} signals categoryShare: the share (0..1) of the
- *   viewer's recent saves and claims (claims count double) that were in this loot's category
+ * @param {{ followed: boolean, categoryShare: number, similarity?: number | null }} signals categoryShare: the
+ *   share (0..1) of the viewer's recent saves and claims (claims count double) that were in this loot's category;
+ *   similarity: the cosine between the loot's embedding and the viewer's taste (none without embeddings)
  */
-export function affinityOf({ followed, categoryShare }) {
-  const share = Math.min(Math.max(categoryShare ?? 0, 0), 1)
-  return Math.min(1, AFFINITY_WEIGHTS.follow * (followed ? 1 : 0) + AFFINITY_WEIGHTS.category * share)
+export function affinityOf({ followed, categoryShare, similarity }) {
+  return Math.min(
+    1,
+    AFFINITY_WEIGHTS.follow * (followed ? 1 : 0) +
+      AFFINITY_WEIGHTS.category * clamp01(categoryShare ?? 0) +
+      AFFINITY_WEIGHTS.taste * tasteMatch(similarity),
+  )
 }
 
 /**

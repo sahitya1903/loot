@@ -106,8 +106,10 @@ run everything and the current project status. The roadmap lives in `.claude/tas
 In use:
 - MongoDB — primary database (Atlas, Singapore region in production, next to the API); `2dsphere` indexes for geo
 - Redis — rate limits, the BullMQ queue and the Socket.io adapter
-- BullMQ — loot lifecycle jobs: delayed ending-soon and expiry jobs, a one-minute sweeper, and a five-minute
-  trending job that decays `trendingScore` and moves loot between `active` and `trending`. The API process runs
+- BullMQ — loot lifecycle jobs: delayed ending-soon and expiry jobs, a one-minute sweeper, a five-minute
+  trending job that decays `trendingScore` and moves loot between `active` and `trending`, an hourly
+  `media-cleanup` (`uploads/cleanup.js`: unused photos via `Upload` records, Stream videos of loot that ended 30 days
+  ago) and, with `VOYAGE_API_KEY`, a one-minute `embeddings` job (`loot/embeddings.js`). The API process runs
   the jobs unless `RUN_JOBS=false`; then `apps/api/src/worker.js` (same image) does. Both start from
   `src/runtime.js`. The worker publishes Socket.io updates through the Redis adapter without serving HTTP, so
   job code must not assume it runs in the API process
@@ -144,8 +146,11 @@ business verification (`businesses/verification.routes.js`: the business submits
 approves it; the badge is `verified`), and personalised Nearby ranking (follow + category affinity, capped so it
 can't dominate: `affinityOf` in `@loot/shared/ranking`, mirrored in `feed/score.js`).
 
-Planned (see `.claude/tasks/backend-rewrite/PLAN.md`):
-- MongoDB Atlas Vector Search — recommendation embeddings
+- Voyage AI — text embeddings of live loot (voyage-4-lite, 256 dimensions, stored at length 1 on the loot,
+  `select: false`; an edit to the text clears it). Used exactly, not through Atlas Vector Search: every query is
+  bounded by distance first, so a dot product (`similarityExpression`) over the `$geoNear` candidates scores
+  `GET /v1/loot/:id/similar` ("More like this nearby") and the taste part of Nearby affinity. Off without
+  `VOYAGE_API_KEY`. Atlas Vector Search / Automated Embedding is the upgrade for city-wide recommendations
 
 ## Task continuity
 

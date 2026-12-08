@@ -64,6 +64,7 @@ function RootNavigator() {
             name="location"
             options={{ title: 'Where to look', presentation: 'modal' }}
           />
+          <Stack.Screen name="business/[id]" options={{ title: '' }} />
           <Stack.Screen
             name="business/onboard"
             options={{ title: 'Set up your business' }}

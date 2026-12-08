@@ -8,7 +8,9 @@ import {
   MAX_BOOST_MULTIPLIER,
   RANKING_PARAMS,
   RANKING_WEIGHTS,
+  TASTE_FLOOR,
 } from '@loot/shared'
+import { similarityExpression } from '../loot/embeddings.js'
 
 const HOUR_MS = 3600_000
 
@@ -19,7 +21,7 @@ const ratio = (value, halfSaturation) => ({ $divide: [value, { $add: [value, hal
  * @param {number} options.radiusKm the viewer's search radius
  * @param {number} options.now epoch ms — fixed per feed session so scores are stable across pages
  * @param {string} [options.distanceField] meters, from $geoNear
- * @param {{ followedBusinessIds: import('mongoose').Types.ObjectId[], categoryShares: Record<string, number> }} [options.viewer]
+ * @param {{ followedBusinessIds: import('mongoose').Types.ObjectId[], categoryShares: Record<string, number>, taste?: number[] | null }} [options.viewer]
  *   a signed-in viewer's affinity signals (viewerAffinity in feed.routes.js); none when signed out
  */
 export function scoreExpression({ radiusKm, now, distanceField = '$distanceMeters', viewer }) {
@@ -78,6 +80,23 @@ export function scoreExpression({ radiusKm, now, distanceField = '$distanceMeter
         },
       }
     : 0
+  // tasteMatch() from @loot/shared: the similarity above TASTE_FLOOR, scaled to 0..1; 0 without embeddings.
+  const tasteMatch = viewer.taste
+    ? {
+        $let: {
+          vars: { similarity: similarityExpression('$embedding', viewer.taste) },
+          in: {
+            $cond: [
+              { $eq: ['$$similarity', null] },
+              0,
+              {
+                $min: [1, { $max: [0, { $divide: [{ $subtract: ['$$similarity', TASTE_FLOOR] }, 1 - TASTE_FLOOR] }] }],
+              },
+            ],
+          },
+        },
+      }
+    : 0
   const affinity = {
     $min: [
       1,
@@ -85,6 +104,7 @@ export function scoreExpression({ radiusKm, now, distanceField = '$distanceMeter
         $add: [
           { $multiply: [AFFINITY_WEIGHTS.follow, followed] },
           { $multiply: [AFFINITY_WEIGHTS.category, categoryShare] },
+          { $multiply: [AFFINITY_WEIGHTS.taste, tasteMatch] },
         ],
       },
     ],

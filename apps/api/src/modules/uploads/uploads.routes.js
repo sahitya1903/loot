@@ -2,17 +2,19 @@
 // POST /v1/uploads checks the request and returns a short-lived signed PUT URL to Cloudflare R2,
 // the client sends the file there, then saves `publicUrl` on the loot or business like any https link.
 //
+// Each signed upload is recorded, so the media-cleanup job (cleanup.js) can delete photos that end up unused.
+//
 // Without R2 settings, development and tests use a stand-in with the same flow: the PUT goes to
 // this API, which writes the file to disk and serves it from /v1/media. Production without R2
 // answers 503, and the forms' paste-a-link field still works.
 
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto'
 import { createWriteStream } from 'node:fs'
-import { mkdir, readFile } from 'node:fs/promises'
+import { mkdir, readFile, rm } from 'node:fs/promises'
 import path from 'node:path'
 import { pipeline } from 'node:stream/promises'
 import { fileURLToPath } from 'node:url'
-import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
+import { DeleteObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 import { UploadBody } from '@loot/shared'
 import { Router } from 'express'
@@ -21,6 +23,7 @@ import { getAuth } from '../../middleware/auth.js'
 import { rateLimit } from '../../middleware/rateLimit.js'
 import { validateBody } from '../../middleware/validate.js'
 import { Business } from '../businesses/business.model.js'
+import { UPLOAD_GRACE_MS, Upload } from './cleanup.js'
 
 const UPLOAD_URL_TTL_SECONDS = 5 * 60
 const EXTENSIONS = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }
@@ -29,7 +32,7 @@ const DEFAULT_LOCAL_DIR = fileURLToPath(new URL('../../../.uploads/', import.met
 /**
  * Where photos go: R2 when configured, a local folder outside production, otherwise nowhere.
  * @param {{ env: object, localDir?: string }} options
- * @returns {null | { kind: 'r2' | 'local', presign: Function, localDir?: string, secret?: string }}
+ * @returns {null | { kind: 'r2' | 'local', presign: Function, remove: (key: string) => Promise<void>, localDir?: string, secret?: string }}
  */
 export function createMediaStore({ env, localDir = DEFAULT_LOCAL_DIR }) {
   if (env.R2_ENDPOINT) {
@@ -57,6 +60,10 @@ export function createMediaStore({ env, localDir = DEFAULT_LOCAL_DIR }) {
         })
         return { uploadUrl, publicUrl: `${publicBase}/${key}` }
       },
+      async remove(key) {
+        // Deleting a key that was never uploaded succeeds too.
+        await client.send(new DeleteObjectCommand({ Bucket: env.R2_BUCKET, Key: key }))
+      },
     }
   }
   if (env.NODE_ENV === 'production') return null
@@ -74,6 +81,10 @@ export function createMediaStore({ env, localDir = DEFAULT_LOCAL_DIR }) {
         uploadUrl: `${origin}/v1/uploads/local/${key}?${query}`,
         publicUrl: `${origin}/v1/media/${key}`,
       }
+    },
+    async remove(key) {
+      if (!KEY_PATTERN.test(key)) throw new Error(`Not an upload key: ${key}`)
+      await rm(path.join(localDir, key), { force: true })
     },
   }
 }
@@ -118,6 +129,7 @@ export function createUploadsRouter({ guards, redis, media }) {
       const key = `${purpose}/${ownerId}/${randomUUID()}.${EXTENSIONS[contentType]}`
       const origin = `${req.protocol}://${req.get('host')}`
       const { uploadUrl, publicUrl } = await media.presign({ key, contentType, size, origin })
+      await Upload.create({ key, publicUrl, purpose, ownerId, checkAfter: new Date(Date.now() + UPLOAD_GRACE_MS) })
       res.status(201).json({
         upload: {
           uploadUrl,

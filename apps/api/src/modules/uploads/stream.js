@@ -47,7 +47,11 @@ export function createStream({ accountId, apiToken, webhookSecret, fetch: fetchI
     })
     const json = await res.json().catch(() => ({}))
     if (!res.ok || json.success === false) {
-      throw new Error(`Cloudflare Stream ${method} ${path} failed (${res.status}): ${json.errors?.[0]?.message ?? ''}`)
+      const err = new Error(
+        `Cloudflare Stream ${method} ${path} failed (${res.status}): ${json.errors?.[0]?.message ?? ''}`,
+      )
+      err.status = res.status
+      throw err
     }
     return json.result
   }

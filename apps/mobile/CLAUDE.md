@@ -28,7 +28,9 @@ positioning, forbidden vocabulary, and the account model before working here.
 - `src/app/` — Expo Router routes only. `(tabs)/` holds the tab screens; personal accounts see
   Feed/Saved/Claims/Profile, business accounts Feed/My loot/Redeem/Profile (`href: null` hides the rest).
   The Feed tab (`index.jsx`) switches between Nearby, Trending and Following (Following is hidden for
-  business accounts, which can't follow). Hunters follow a business from the loot screen.
+  business accounts, which can't follow). The loot screen's business name opens `business/[id].jsx` (the public
+  profile: about, rating, Follow, live loot); `components/FollowButton.jsx` is shared by both. The loot screen
+  ends with *More like this nearby* (`getSimilarLoot`).
   `search.jsx` searches live loot near the feed's location (`searchLoot`), opened from the search button in the
   Feed header. The loot screen ends with *Report this loot* (`components/ReportPanel.jsx`, also used for reviews); report
   review happens on the website. It links to the business's reviews (`reviews/[businessId].jsx`: the list,

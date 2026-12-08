@@ -100,6 +100,8 @@ Component → hook in src/hooks (useQuery / useMutation)
   file). Size the map container itself (`h-full w-full`): maplibre's CSS makes it `position: relative`. Tiles are
   `NEXT_PUBLIC_MAP_STYLE_URL` or `DEFAULT_MAP_STYLE_URL` from `@loot/shared`.
 - Video: the loot page embeds Stream's player (`iframe`) once the video is `ready`.
+- _More like this nearby_ (`MoreLikeThis` in `components/loot/LootCard.jsx`) ends the loot page. It reads the
+  saved area or last GPS fix from `useGeoStore` and never calls `useGeo`, so a shared link doesn't ask for location.
 - `NEXT_PUBLIC_ANDROID_APP_URL` (optional) adds a "Get the Android app" button to the business pages.
 - Live updates: `hooks/use-realtime.jsx` wraps `createRealtimeClient` from `@loot/shared` (the app's
   `lib/realtime.jsx` does the same). `(main)/layout.jsx` opens one connection (anonymous on the public loot

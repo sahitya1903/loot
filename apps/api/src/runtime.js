@@ -11,8 +11,12 @@ import { createAlertJobs } from './modules/alerts/alerts.jobs.js'
 import { createExpoPushSender } from './modules/alerts/expoPush.js'
 import { createWebPushSender } from './modules/alerts/webPush.js'
 import { createTokenService } from './modules/auth/tokens.js'
+import { embedPendingLoot, voyageFromEnv } from './modules/loot/embeddings.js'
 import { createLifecycleJobs } from './modules/loot/lifecycle.jobs.js'
 import { createPhotoCheckJobs, noopPhotoChecks, rekognitionFromEnv } from './modules/reports/photoCheck.js'
+import { cleanUpMedia } from './modules/uploads/cleanup.js'
+import { streamFromEnv } from './modules/uploads/stream.js'
+import { createMediaStore } from './modules/uploads/uploads.routes.js'
 import { createSocketRealtime } from './realtime/socket.js'
 
 /**
@@ -53,7 +57,18 @@ export async function startRuntime(role) {
       })
     : undefined
   const alerts = createAlertJobs({ redisUrl: env.REDIS_URL, redis, push, webPush, logger })
-  const lifecycle = createLifecycleJobs({ redisUrl: env.REDIS_URL, realtime, alerts, logger })
+  // Photo storage and Stream: the API signs uploads with them, the jobs delete unused media.
+  const media = createMediaStore({ env })
+  const stream = streamFromEnv(env)
+  const voyage = voyageFromEnv(env)
+  const lifecycle = createLifecycleJobs({
+    redisUrl: env.REDIS_URL,
+    realtime,
+    alerts,
+    logger,
+    cleanUpMedia: () => cleanUpMedia({ media, stream, logger }),
+    embedLoot: voyage ? () => embedPendingLoot({ voyage, logger }) : undefined,
+  })
   const rekognition = rekognitionFromEnv(env)
   const photoChecks = rekognition
     ? createPhotoCheckJobs({ redisUrl: env.REDIS_URL, rekognition, realtime, logger })
@@ -78,11 +93,14 @@ export async function startRuntime(role) {
     alerts,
     lifecycle,
     photoChecks,
+    media,
+    stream,
 
     /** Processes the lifecycle, alert and photo check queues in this process. */
     async runJobs() {
       if (!webPush) logger.info('Browser push is off: set the VAPID_* settings to turn it on')
       if (!rekognition) logger.info('Automatic photo checks are off: set the AWS_* settings to turn them on')
+      if (!voyage) logger.info('Recommendation embeddings are off: set VOYAGE_API_KEY to turn them on')
       await lifecycle.start()
       await alerts.start()
       await photoChecks.start()

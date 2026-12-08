@@ -151,6 +151,7 @@ export async function startTestServer({ socket = false, env: envOverrides, razor
     scheduled,
     alerts,
     photoChecked,
+    media,
     async reset() {
       await redis.flushall()
       otpSender.codes.clear()

@@ -16,6 +16,7 @@ import { Business } from '../businesses/business.model.js'
 import { Follow } from '../businesses/follow.model.js'
 import { Claim } from '../engagement/claim.model.js'
 import { Save } from '../engagement/save.model.js'
+import { unitVector } from '../loot/embeddings.js'
 import { toFeedItems } from '../loot/loot.hydrate.js'
 import { Loot, liveLootFilter } from '../loot/loot.model.js'
 import { scoreExpression } from './score.js'
@@ -27,6 +28,9 @@ function seekAfter(field, value, id) {
   const _id = { $lt: parseObjectId(id, invalidCursor) }
   return { $or: [{ [field]: { $lt: value } }, { [field]: value, _id }] }
 }
+
+/** Leaves out the embedding (256 numbers per loot) once nothing scores with it. */
+const DROP_EMBEDDING = { $project: { embedding: 0 } }
 
 /**
  * $geoNear stage: live, unexpired loot within the radius (and within each loot's own
@@ -54,8 +58,9 @@ const toKm = (loot) => Math.round(loot.distanceMeters) / 1000
 const AFFINITY_SAMPLE = 200
 
 /**
- * A signed-in viewer's affinity signals for Nearby ranking: the businesses they follow, and the share of their
- * recent saves and claims (claims count double, as in engagement) in each category.
+ * A signed-in viewer's affinity signals for Nearby ranking: the businesses they follow, the share of their
+ * recent saves and claims (claims count double, as in engagement) in each category, and their taste: the
+ * weighted mean of those loots' embeddings, at length 1 (none when no saved or claimed loot has one).
  */
 async function viewerAffinity(userId, now) {
   const since = new Date(now.getTime() - AFFINITY_WINDOW_DAYS * 24 * 3600_000)
@@ -74,18 +79,24 @@ async function viewerAffinity(userId, now) {
   for (const { lootId } of saves) weights.set(lootId.toString(), (weights.get(lootId.toString()) ?? 0) + 1)
   for (const { lootId } of claims) weights.set(lootId.toString(), (weights.get(lootId.toString()) ?? 0) + 2)
   const loot = await Loot.find({ _id: { $in: [...weights.keys()] } })
-    .select('category')
+    .select('category +embedding')
     .lean()
   const perCategory = {}
   let total = 0
-  for (const { _id, category } of loot) {
+  let taste = null
+  for (const { _id, category, embedding } of loot) {
     const weight = weights.get(_id.toString())
     perCategory[category] = (perCategory[category] ?? 0) + weight
     total += weight
+    if (embedding?.length) {
+      taste ??= new Array(embedding.length).fill(0)
+      if (embedding.length === taste.length) embedding.forEach((x, i) => (taste[i] += weight * x))
+    }
   }
   return {
     followedBusinessIds: follows.map((f) => f.businessId),
     categoryShares: Object.fromEntries(Object.entries(perCategory).map(([c, w]) => [c, w / total])),
+    taste: unitVector(taste),
   }
 }
 
@@ -124,6 +135,7 @@ async function searchNearby({ q, latitude, longitude, radiusKm }, now) {
   const rows = await Loot.aggregate([
     ...nearStages({ latitude, longitude, radiusKm }, now, { $and: patterns.map(wordFilter) }),
     { $limit: SEARCH_CANDIDATES },
+    DROP_EMBEDDING,
   ])
 
   const names = new Map(businesses.map((b) => [b._id.toString(), b.businessName]))
@@ -165,6 +177,7 @@ export function createFeedRouter({ guards }) {
     const rows = await Loot.aggregate([
       ...nearStages(query, now),
       { $addFields: { score: scoreExpression({ radiusKm: query.radiusKm, now: asOf, viewer }) } },
+      DROP_EMBEDDING,
       ...(after ? [{ $match: seekAfter('score', after.score, after.id) }] : []),
       { $sort: { score: -1, _id: -1 } },
       { $limit: query.limit + 1 },
@@ -192,6 +205,7 @@ export function createFeedRouter({ guards }) {
       ...(after ? [{ $match: seekAfter('publishedAt', publishedBefore, after.id) }] : []),
       { $sort: { publishedAt: -1, _id: -1 } },
       { $limit: query.limit + 1 },
+      DROP_EMBEDDING,
     ])
 
     await respond(req, res, rows, query.limit, (last) => ({
@@ -212,6 +226,7 @@ export function createFeedRouter({ guards }) {
       ...(after ? [{ $match: seekAfter('trendingScore', after.score, after.id) }] : []),
       { $sort: { trendingScore: -1, _id: -1 } },
       { $limit: query.limit + 1 },
+      DROP_EMBEDDING,
     ])
 
     await respond(req, res, rows, query.limit, (last) => ({ score: last.trendingScore, id: last._id.toString() }))

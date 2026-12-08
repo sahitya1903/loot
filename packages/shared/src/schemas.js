@@ -453,6 +453,14 @@ export const FollowingFeedQuery = z
     path: ['longitude'],
   })
 
+/** "More like this nearby" for one loot. Pass both coordinates to measure `distanceKm` from the viewer. */
+export const SimilarLootQuery = z
+  .object({ latitude: latitude.optional(), longitude: longitude.optional() })
+  .refine((q) => (q.latitude === undefined) === (q.longitude === undefined), {
+    message: 'Pass latitude and longitude together',
+    path: ['longitude'],
+  })
+
 export const BusinessLootQuery = PageQuery.extend({
   status: z.enum(['all_active', 'draft', 'expired', 'archived', 'all']).default('all_active'),
 })

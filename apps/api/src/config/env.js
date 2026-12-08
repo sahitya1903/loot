@@ -77,6 +77,10 @@ const EnvSchema = z
     CLOUDFLARE_STREAM_API_TOKEN: optionalString,
     CLOUDFLARE_STREAM_WEBHOOK_SECRET: optionalString,
 
+    // Recommendation embeddings (Voyage AI, voyage-4-lite). Off when unset: "More like this" uses the category
+    // and Nearby's taste signal adds nothing.
+    VOYAGE_API_KEY: optionalString,
+
     // Error reporting. Off when unset (local development, tests).
     SENTRY_DSN: optionalString,
 

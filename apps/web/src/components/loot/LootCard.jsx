@@ -2,16 +2,19 @@
 
 import Link from 'next/link'
 import { useEffect, useRef } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { LootCountdown } from './LootCountdown'
 import { LootMeta } from './LootMeta'
 import { LootMedia } from './LootMedia'
 import { LootActions } from './LootActions'
 import { useLootMedia, useTrackLootView } from '@/hooks/use-loot'
 import { useCountersFor, useLiveCounters } from '@/hooks/use-realtime'
+import { useGeoStore } from '@/hooks/use-geo'
 import clsx from 'clsx'
 import { Flame, MapPin } from 'lucide-react'
 import { formatDistance } from '@loot/shared/geo'
 import { LIVE_LOOT_STATUSES, compactNumber, formatPrice, stockLabel } from '@loot/shared/models'
+import { getSimilarLoot, queryKeys } from '@loot/shared/api'
 
 export function LootCard({ item, source }) {
   const cardRef = useRef(null)
@@ -180,5 +183,47 @@ function Stat({ label, value }) {
       <div className="text-base font-semibold text-white">{value}</div>
       <div className="mt-0.5 text-[10px] tracking-wide text-white/45 uppercase">{label}</div>
     </div>
+  )
+}
+
+/**
+ * "More like this nearby" under a loot (getSimilarLoot): live loot close to it that's most like it. Distances are
+ * from the visitor's saved area or last location; this page never asks for the location itself, so a visitor
+ * opening a shared link sees no prompt (without one, cards show no distance).
+ */
+export function MoreLikeThis({ lootId }) {
+  const { hydrated, hydrate, area, gps } = useGeoStore()
+  useEffect(() => {
+    if (!hydrated) return hydrate()
+  }, [hydrated, hydrate])
+  const at = area ? { lat: area.latitude, lng: area.longitude } : gps
+  const { data } = useQuery({
+    queryKey: [
+      ...queryKeys.loot.similar(lootId),
+      at?.lat.toFixed(3) ?? null,
+      at?.lng.toFixed(3) ?? null,
+    ],
+    queryFn: () => getSimilarLoot({ lootId, latitude: at?.lat, longitude: at?.lng }),
+    enabled: hydrated,
+  })
+  if (!data?.items.length) return null
+  return (
+    <section aria-labelledby="more-like-this" className="space-y-3 pt-2">
+      <h2
+        id="more-like-this"
+        className="text-sm font-semibold tracking-wide text-white/60 uppercase"
+      >
+        More like this nearby
+      </h2>
+      <div className="space-y-4">
+        {data.items.map((item) => (
+          <LootCard
+            key={item.id}
+            item={at ? item : { ...item, distanceKm: null }}
+            source="similar"
+          />
+        ))}
+      </div>
+    </section>
   )
 }

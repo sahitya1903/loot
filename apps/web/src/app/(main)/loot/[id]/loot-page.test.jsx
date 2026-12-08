@@ -10,9 +10,11 @@ vi.mock('next/navigation', () => ({
 vi.mock('@loot/shared/api', async (importOriginal) => ({
   ...(await importOriginal()),
   getLoot: vi.fn(),
+  getSimilarLoot: vi.fn(async () => ({ items: [] })),
 }))
 
-import { getLoot } from '@loot/shared/api'
+import { getLoot, getSimilarLoot } from '@loot/shared/api'
+import { useGeoStore } from '@/hooks/use-geo'
 import { useAuthStore } from '@/stores/auth'
 import LootPage, { generateMetadata } from './page'
 
@@ -115,5 +117,55 @@ describe('LootPage (a shared link)', () => {
       title: 'Loot not found',
     })
     await expect(renderPage()).rejects.toThrow('NEXT_NOT_FOUND')
+  })
+
+  it('shows more like this nearby, without asking for the location', async () => {
+    serveLoot(loot())
+    getSimilarLoot.mockResolvedValueOnce({
+      items: [
+        {
+          id: '64b000000000000000000002',
+          businessId: 'b2',
+          businessName: 'Brew Lab Cafe',
+          businessUsername: 'brewlab',
+          businessVerified: false,
+          businessLogo: null,
+          branchName: 'Indiranagar',
+          title: 'Iced latte, half price',
+          offerText: '50% off',
+          thumbnailUrl: null,
+          primaryMediaUrl: null,
+          primaryMediaType: 'image',
+          category: 'food_drink',
+          status: 'active',
+          expiryAt: new Date(Date.now() + 3 * 3_600_000).toISOString(),
+          createdAt: new Date().toISOString(),
+          latitude: 12.97,
+          longitude: 77.64,
+          distanceKm: 0.4,
+          claimCount: 4,
+          saveCount: 2,
+          trendingScore: 0,
+          remainingQuantity: null,
+          boost: null,
+          hiddenAt: null,
+        },
+      ],
+    })
+    const geolocation = { getCurrentPosition: vi.fn(), watchPosition: vi.fn() }
+    vi.stubGlobal('navigator', { ...navigator, geolocation })
+    useGeoStore.setState({ hydrated: true, area: null, gps: null })
+    await renderPage()
+
+    expect(
+      await screen.findByRole('heading', { name: 'More like this nearby' })
+    ).toBeInTheDocument()
+    expect(screen.getByText('Iced latte, half price')).toBeInTheDocument()
+    expect(getSimilarLoot).toHaveBeenCalledWith({
+      lootId: ID,
+      latitude: undefined,
+      longitude: undefined,
+    })
+    expect(geolocation.getCurrentPosition).not.toHaveBeenCalled()
   })
 })

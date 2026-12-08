@@ -13,9 +13,10 @@ import { colors, space } from '@/theme';
 
 /**
  * A paged list of loot cards with loading, empty, error and pull-to-refresh states.
- * @param {{ list: ReturnType<typeof import('@/lib/paging').usePagedList>, empty: object, footerFor?: Function, header?: any }} props
+ * @param {{ list: ReturnType<typeof import('@/lib/paging').usePagedList>, empty: object, footerFor?: Function, header?: any, footer?: any }} props
+ *   footer shows below the list once every page is loaded
  */
-export function LootList({ list, empty, footerFor, header }) {
+export function LootList({ list, empty, footerFor, header, footer }) {
   useWatchLoot(list.items.map((item) => item.id));
 
   let emptyView;
@@ -42,7 +43,9 @@ export function LootList({ list, empty, footerFor, header }) {
       ListFooterComponent={
         list.isFetchingNextPage ? (
           <ActivityIndicator color={colors.accent} style={styles.footer} />
-        ) : null
+        ) : list.hasNextPage ? null : (
+          footer
+        )
       }
       ItemSeparatorComponent={() => <View style={styles.separator} />}
       contentContainerStyle={styles.content}

@@ -88,11 +88,22 @@ needs a development or EAS build; Expo Go shows a message instead.
 **Video:** with Cloudflare Stream set up, a business adds one video of up to 60 seconds to a loot (*Edit loot*,
 website and app). Stream encodes it, and the loot page plays it. Without the Stream settings it's off.
 
-**Personalised ranking:** Nearby lifts loot from businesses you follow and categories you've saved or claimed
-in the last 30 days, by at most 20%, so distance, freshness and urgency still lead.
+**Personalised ranking:** Nearby lifts loot from businesses you follow, categories you've saved or claimed in the
+last 30 days and, with recommendations on, offers whose text is like what you saved and claimed, by at most 20%
+in all, so distance, freshness and urgency still lead.
 
-Still planned: recommendation embeddings (Atlas Vector Search). The checklist is in
-[.claude/tasks/backend-rewrite/TODO.md](.claude/tasks/backend-rewrite/TODO.md).
+**Recommendations:** with a Voyage AI key, every live loot gets a text embedding (voyage-4-lite, 256 numbers,
+made by a job within a minute of publishing or editing). Each loot page (website and app) ends with *More like
+this nearby*: live loot within 5 km whose text is most like it. Without the key it shows the nearest loot of the
+same category. Similarity is computed exactly over the loot near you, not with Atlas Vector Search: every query is
+bounded by distance first, which approximate vector search can't filter on.
+
+**Business profiles in the app:** tapping a business name on a loot opens its profile: banner, logo, verified
+badge, about, followers, rating (opens reviews), Follow, and its live loot.
+
+**Unused media is deleted:** an hourly job removes uploaded photos nothing shows any more (forms never saved,
+replaced logos, removed loot photos, deleted accounts), checking each a day after upload and monthly while in
+use, and deletes the Stream video of loot that ended 30 days ago.
 
 ## Repo
 
@@ -252,6 +263,7 @@ pretends the production integration exists.
 | Razorpay payments | Use test-mode keys (`RAZORPAY_*` in `apps/api/.env`, see [DEPLOY.md](DEPLOY.md) step 3d): Checkout takes Razorpay's test cards and UPI IDs, and the website confirms each payment itself. Razorpay can't send webhooks to `localhost`. Without the keys the website turns its buy buttons off ("Payments aren't set up yet"); seeded Pro and its credits still work |
 | AWS Rekognition photo checks | Off without `AWS_*`: photos are moderated only through reports. With keys, it checks locally stored photos too (the job downloads them from the API) |
 | Cloudflare Stream video | Off without `CLOUDFLARE_*`: *Add a video* says video isn't available. With keys, uploads work locally but stay *processing*, because Stream can't reach a `localhost` webhook |
+| Voyage AI embeddings | Off without `VOYAGE_API_KEY`: *More like this nearby* shows the same category, and taste adds nothing to ranking. A free key works locally (Voyage gives 200M free tokens) |
 | Map tiles | OpenFreeMap's public dark style, no key, in development and production; `NEXT_PUBLIC_MAP_STYLE_URL` / `EXPO_PUBLIC_MAP_STYLE_URL` swap it. In the app the map needs a development build (Expo Go shows a message) |
 
 ## Known limitations
@@ -259,8 +271,9 @@ pretends the production integration exists.
 - **Media:** video and automatic photo checks are off until the AWS and Cloudflare Stream settings are filled in
   (Stream can't send its "ready" webhook to `localhost`, so locally a video stays *processing*). The QR code encodes `loot:redeem:<code>`; the app scans it, the website takes the typed code.
 - **Feeds:** Trending pages are best-effort: scores move every 5 minutes, so a later page can
-  occasionally repeat or skip an item. There's no business profile screen in the Android app yet, so
-  following happens from a loot page.
+  occasionally repeat or skip an item.
+- **Recommendations:** `TASTE_FLOOR` (the similarity that counts as no match) is a starting guess; tune it with
+  real data. Photos uploaded before upload records existed are never cleaned up.
 - **Trending:** saves, claims and shares add points to `trendingScore` (a user's shares of one loot
   count once a day); a job every 5 minutes halves points every 3 hours and moves loot between `active`
   and `trending`. Views don't count.

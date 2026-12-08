@@ -13,6 +13,7 @@ Website (Vercel) ────────┘        HTTP + Socket.io (+ backgrou
      │                                                                   ──► Razorpay (orders; order.paid webhook)
      │                                                                   ──► AWS Rekognition (photo checks, optional)
      │                                                                   ──► Cloudflare Stream (video, optional)
+     │                                                                   ──► Voyage AI (embeddings, optional)
      └── apps and website upload photos straight to R2; media.<your-domain> serves them
 ```
 
@@ -222,6 +223,18 @@ Cloudflare add-on (billed per minute stored and delivered), so the company must 
 
 Stream can't reach `localhost`, so locally a video stays *processing*; test it against a deployed API.
 
+The hourly cleanup job deletes the Stream video of loot that ended 30 days ago, and photos nothing uses any more.
+
+## 3g. Voyage AI (recommendations)
+
+With a key, a job embeds the text of each live loot (voyage-4-lite, about $0.02 per million tokens; a loot is
+under 200 tokens, and each Voyage account starts with 200 million free tokens). Loot pages then show *More like
+this nearby*, and Nearby also lifts offers like the ones a hunter saved or claimed. Skip it to leave
+recommendations at the same-category fallback. Voyage AI belongs to MongoDB; the account should be the company's.
+
+1. Sign up at voyageai.com (dashboard.voyageai.com) → *API keys* → *Create new secret key*.
+2. API (step 4): `VOYAGE_API_KEY`. Within a minute of starting, the job embeds all live loot (100 a minute).
+
 ---
 
 ## 4. Deploy the API
@@ -258,6 +271,7 @@ docker build -f apps/api/Dockerfile -t loot-api .
 | `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | optional; from step 3e. Set all three or none: without them photos aren't checked automatically |
 | `MODERATION_MIN_CONFIDENCE` | optional, default `80`: how sure Rekognition must be before a photo hides its loot |
 | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_STREAM_API_TOKEN`, `CLOUDFLARE_STREAM_WEBHOOK_SECRET` | optional; from step 3f. Set all three or none: without them video is off |
+| `VOYAGE_API_KEY` | optional; from step 3g. Without it recommendations fall back to the same category |
 
 The API checks these on start and exits with a clear message if one is missing or invalid.
 
@@ -506,16 +520,18 @@ key is set up.
 - [ ] If Stream is set up: on *Edit loot*, add a short video. It shows *Processing*, then plays on the loot
       page in the app and on the website.
 - [ ] If Rekognition is set up: the API or worker log shows no "Automatic photo checks are off" line.
+- [ ] If Voyage is set up: open a loot with similar loot nearby; *More like this nearby* lists offers like it,
+      not only its own category.
 - [ ] Make the people who review reports admins, from a computer with the production `MONGODB_URI`:
       `MONGODB_URI=<atlas uri> npm run admin --workspace=apps/api -- +91…` (each must have signed in once;
       `-- +91… --remove` takes it away, no argument lists them). Their website Settings then shows *Reports* and *Verifications* (the business verification queue).
 - [ ] Add an uptime monitor (e.g. UptimeRobot) on `/ready`, and Atlas alerts for disk and connections.
-- [ ] Note where every secret lives: MongoDB, Redis, JWT, OTP, WhatsApp token, R2 token, VAPID private key, Razorpay key secret and webhook secret, AWS access key, Cloudflare Stream token and webhook secret, Expo account.
+- [ ] Note where every secret lives: MongoDB, Redis, JWT, OTP, WhatsApp token, R2 token, VAPID private key, Razorpay key secret and webhook secret, AWS access key, Cloudflare Stream token and webhook secret, Voyage API key, Expo account.
 
 ## Known gaps before a public launch
 
-- **Media:** photos uploaded but never saved on loot aren't cleaned up, and Stream keeps the videos of
-  expired and archived loot (only removing a video deletes it). Video and automatic photo checks are off until the company sets up steps 3e and 3f.
+- **Media:** video and automatic photo checks are off until the company sets up steps 3e and 3f. Photos uploaded
+  before upload records existed are never cleaned up.
 - **Map:** the default tiles are OpenFreeMap's free public service (no key, no SLA). For heavy use, the
   company can host its own or pay a provider and set the `*_MAP_STYLE_URL` values.
 - **Backups:** the Atlas free tier has none. Move to a paid tier before real users rely on it.

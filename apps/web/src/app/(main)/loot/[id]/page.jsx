@@ -12,7 +12,7 @@ import { fetchPublicLoot } from '@/lib/public-loot'
 import { LootCountdown } from '@/components/loot/LootCountdown'
 import { LootMedia } from '@/components/loot/LootMedia'
 import { LootDetailActions } from '@/components/loot/LootActions'
-import { LootOffer, LootStats } from '@/components/loot/LootCard'
+import { LootOffer, LootStats, MoreLikeThis } from '@/components/loot/LootCard'
 
 // Counters, stock and status change by the minute: always read the loot fresh.
 const FRESH = { cache: 'no-store' }
@@ -123,6 +123,8 @@ export default async function LootPage({ params }) {
       <div className="sticky right-0 bottom-20 left-0 z-20">
         <LootDetailActions loot={loot} />
       </div>
+
+      <MoreLikeThis lootId={loot.id} />
     </article>
   )
 }

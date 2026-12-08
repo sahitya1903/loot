@@ -8,9 +8,9 @@ import { errorMessage } from '@/lib/errors';
 import { colors, font, radius, space } from '@/theme';
 
 /**
- * "Report this loot" / "Report this review": a reason and an optional note, sent to the Loot team
+ * "Report this loot" / "business" / "review": a reason and an optional note, sent to the Loot team
  * (Google Play requires user content to be reportable).
- * @param {{ targetType: 'loot' | 'review', targetId: string }} props
+ * @param {{ targetType: 'loot' | 'business' | 'review', targetId: string }} props
  */
 export function ReportPanel({ targetType, targetId }) {
   const [open, setOpen] = useState(false);
