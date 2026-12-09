@@ -120,7 +120,7 @@ apps/mobile       Expo SDK 58 (React Native, Expo Router) — the Android app
 packages/shared   @loot/shared — REST client, zod request schemas, ranking, realtime contract, geo helpers
 ```
 
-Plain JavaScript (ESM) everywhere, npm workspaces, Node 22+.
+Plain JavaScript (ESM) everywhere, npm workspaces, Node 26+.
 
 ## Run it
 
@@ -144,8 +144,8 @@ npm install
 Needs MongoDB and Redis, for example:
 
 ```bash
-docker run -d --name loot-mongo -p 27017:27017 mongo
-docker run -d --name loot-redis -p 6379:6379 redis:7-alpine
+docker run -d --name loot-mongo -p 27017:27017 mongo:9
+docker run -d --name loot-redis -p 6379:6379 redis:8-alpine
 ```
 
 ```bash
@@ -318,5 +318,5 @@ about 20 ms, and the 200 simultaneous claims finished within 0.45 s (about 1.1 s
 MongoDB connections open).
 
 A pre-commit hook runs ESLint and Prettier on staged files. GitHub Actions ([ci.yml](.github/workflows/ci.yml))
-runs lint and every test on Node 22 and 26 for each push to `main` and each pull request, with a Redis
+runs lint and every test on Node 26 for each push to `main` and each pull request, with a Redis
 service so the BullMQ test runs too.
