@@ -4,16 +4,21 @@ import Link from 'next/link'
 import { useEffect, useRef } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { LootCountdown } from './LootCountdown'
-import { LootMeta } from './LootMeta'
 import { LootMedia } from './LootMedia'
 import { LootActions } from './LootActions'
 import { useLootMedia, useTrackLootView } from '@/hooks/use-loot'
 import { useCountersFor, useLiveCounters } from '@/hooks/use-realtime'
 import { useGeoStore } from '@/hooks/use-geo'
 import clsx from 'clsx'
-import { Flame, MapPin } from 'lucide-react'
+import { BadgeCheck, Flame, MapPin } from 'lucide-react'
 import { formatDistance } from '@loot/shared/geo'
-import { LIVE_LOOT_STATUSES, compactNumber, formatPrice, stockLabel } from '@loot/shared/models'
+import {
+  LIVE_LOOT_STATUSES,
+  categoryLabel,
+  compactNumber,
+  formatPrice,
+  stockLabel,
+} from '@loot/shared/models'
 import { getSimilarLoot, queryKeys } from '@loot/shared/api'
 
 export function LootCard({ item, source }) {
@@ -226,4 +231,58 @@ export function MoreLikeThis({ lootId }) {
       </div>
     </section>
   )
+}
+
+function LootMeta({ item }) {
+  return (
+    <div className="flex items-center gap-2.5">
+      <Link
+        href={`/business/${item.businessId}`}
+        className="flex h-8 w-8 shrink-0 overflow-hidden rounded-full bg-white/5 ring-1 ring-white/10"
+      >
+        {item.businessLogo ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={item.businessLogo}
+            alt={item.businessName}
+            className="h-full w-full object-cover"
+          />
+        ) : (
+          <span className="flex h-full w-full items-center justify-center text-[11px] font-semibold text-white/70">
+            {item.businessName.slice(0, 2).toUpperCase()}
+          </span>
+        )}
+      </Link>
+      <div className="flex min-w-0 flex-col leading-tight">
+        <Link
+          href={`/business/${item.businessId}`}
+          className="flex items-center gap-1 truncate text-sm font-medium text-white"
+        >
+          <span className="truncate">@{item.businessUsername || item.businessName}</span>
+          {item.businessVerified && (
+            <BadgeCheck
+              size={14}
+              className="shrink-0 text-[var(--accent,_#ff4d6d)]"
+              aria-label="Verified business"
+            />
+          )}
+        </Link>
+        <span className={clsx('truncate text-[11px] text-white/55')}>
+          {[
+            item.category && categoryLabel(item.category),
+            formatDistance(item.distanceKm),
+            claimsLabel(item.claimCount),
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </span>
+      </div>
+    </div>
+  )
+}
+
+function claimsLabel(count) {
+  if (!count) return ''
+  if (count < 1000) return `${count} claims`
+  return `${(count / 1000).toFixed(1)}k claims`
 }

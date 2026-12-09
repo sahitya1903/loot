@@ -99,7 +99,7 @@ Production setup is in `DEPLOY.md`. The API ships as a Docker image built from t
 (`docker build -f apps/api/Dockerfile .`); if you add a workspace, copy its `package.json` in that Dockerfile.
 
 `apps/web/` has its own `CLAUDE.md`; `apps/mobile/` has `CLAUDE.md` + `AGENTS.md`. `README.md` covers how to
-run everything and the current project status. The roadmap lives in `.claude/tasks/backend-rewrite/`.
+run everything and the current project status. The launch plan and checklist live in `.claude/tasks/launch/`.
 
 ## Infrastructure
 

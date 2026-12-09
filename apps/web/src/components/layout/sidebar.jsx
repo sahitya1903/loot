@@ -1,29 +1,28 @@
 'use client'
 
-import { useState, useEffect, useRef, createContext, useContext } from 'react'
+import { createContext, forwardRef, useContext, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { usePathname, useRouter } from 'next/navigation'
 import { motion } from 'framer-motion'
 import {
-  Home,
-  Search,
-  PlusCircle,
   Bell,
-  User,
-  LogOut,
-  Settings,
   Bookmark,
-  Ticket,
-  LayoutDashboard,
-  TicketCheck,
   ChevronLeft,
   ChevronRight,
+  Home,
+  LayoutDashboard,
+  LogOut,
+  PlusCircle,
+  Search,
+  Settings,
+  Ticket,
+  TicketCheck,
+  User,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/hooks/use-auth'
 import { signOut } from '@/lib/auth'
-import { Avatar } from '@/components/ui/avatar'
 
 // Sidebar context for collapse state
 const SidebarContext = createContext(undefined)
@@ -369,3 +368,72 @@ function WashiTape({ color = 'amber', className }) {
     />
   )
 }
+
+const sizeMap = {
+  xs: 24,
+  sm: 28,
+  md: 38,
+  lg: 48,
+  xl: 64,
+  '2xl': 160,
+}
+
+const Avatar = forwardRef(({ src, alt = '', size = 'md', fallback, className }, ref) => {
+  const dimension = sizeMap[size]
+
+  // Get initials from fallback or alt
+  const getInitials = (name) => {
+    if (!name) return '?'
+    const parts = name.trim().split(' ')
+    if (parts.length === 1) return parts[0].charAt(0).toUpperCase()
+    return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase()
+  }
+
+  const initials = getInitials(fallback || alt)
+
+  const textSizes = {
+    xs: 'text-[10px]',
+    sm: 'text-xs',
+    md: 'text-sm',
+    lg: 'text-base',
+    xl: 'text-lg',
+    '2xl': 'text-4xl',
+  }
+
+  if (src) {
+    return (
+      <div
+        ref={ref}
+        className={cn('relative overflow-hidden rounded-full bg-[var(--avatar-bg)]', className)}
+        style={{ width: dimension, height: dimension }}
+      >
+        <Image
+          src={src}
+          alt={alt}
+          fill
+          sizes={`${dimension}px`}
+          className="object-cover"
+          unoptimized
+        />
+      </div>
+    )
+  }
+
+  // Fallback with initials
+  return (
+    <div
+      ref={ref}
+      className={cn(
+        'flex items-center justify-center rounded-full bg-[var(--avatar-bg)]',
+        textSizes[size],
+        'font-instrument font-semibold text-white',
+        className
+      )}
+      style={{ width: dimension, height: dimension }}
+    >
+      {initials}
+    </div>
+  )
+})
+
+Avatar.displayName = 'Avatar'

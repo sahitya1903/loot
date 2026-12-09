@@ -5,15 +5,21 @@ nearby find them in an urgency-driven feed. Product rules live in [CLAUDE.md](CL
 
 ## Status
 
-| Phase | What | State |
-| --- | --- | --- |
-| 0 — Foundations | `apps/api` scaffold, phone OTP → JWT auth, shared REST client, web sign-in | ✅ Done |
-| 1 — Core API | Profiles, businesses + branches, loot CRUD, Nearby, Fresh, Following and Trending feeds, save/claim/redemption, lifecycle and trending jobs, real-time, alerts + push | ✅ Mostly done |
-| 2 — Clients | Android MVP on the API; web is wired to the client | ✅ Android MVP done |
-| 3 — Business & money | Analytics; Razorpay boosts + Pro plans, reports + moderation | Done; automatic photo checks and video need the company's AWS and Cloudflare Stream accounts |
-| 4 — Launch | CI, deploy | CI added; deploy guide in [DEPLOY.md](DEPLOY.md), nothing deployed yet |
+Everything below is built in the API, the Android app and the website, and CI runs lint and every test on each
+push. Nothing is deployed yet: the next steps need the company's accounts (WhatsApp, Play Console, Firebase, a
+domain, then the hosts). The checklist is [.claude/tasks/launch/TODO.md](.claude/tasks/launch/TODO.md); the
+steps are in [DEPLOY.md](DEPLOY.md).
 
-**What works today (Android MVP):** sign in with a phone OTP; see live loot near you (GPS or a chosen
+| Area | State |
+| --- | --- |
+| Feeds, claims, redemption, real-time, alerts + push | ✅ Built |
+| Business tools (onboarding, loot, branches, redeem, analytics), app and website | ✅ Built |
+| Search, reports + moderation, reviews, verification, map, personalised ranking | ✅ Built |
+| Razorpay boosts + Pro plans (website checkout) | ✅ Built; needs Razorpay keys |
+| Photo uploads (R2), photo checks (Rekognition), video (Stream), recommendations (Voyage) | ✅ Built; each off until its keys are set |
+| Deploy (Atlas, Redis, Railway, Vercel, EAS) and the Play closed test | ⏳ Waiting on company accounts |
+
+**What works today:** sign in with a phone OTP; see live loot near you (GPS or a chosen
 area) ranked by distance, freshness, urgency and engagement; save and claim loot and get a one-time
 redemption code (QR + text); watch claim counts, stock and "redeemed" update live. Businesses
 onboard with a branch, create and publish loot, and redeem customers' codes at the counter.
@@ -30,7 +36,7 @@ most one push every two hours. Followers of that business get the drop alert ins
 also send the alerts as browser notifications (Web Push, through a service worker) once the hunter
 turns them on there.
 
-**Businesses on the website:** the same basics as the app: set up (`/pro/setup`), create loot
+**Businesses on the website:** the same tools as the app: set up (`/pro/setup`), create loot
 (`/pro/create`), edit it (`/pro/edit/<id>`), publish or archive it (`/pro/dashboard`), redeem codes
 (`/pro/redeem`), edit the business profile (`/pro/business`) and manage branches (`/pro/branches`).
 
@@ -62,7 +68,7 @@ whichever arrives first.
 feed's location whose title, offer, description, branch or business name contains every word typed
 (partial words count), best matches first.
 
-**Reports and moderation:** anyone signed in can report a loot (website and app) or a business (website) for
+**Reports and moderation:** anyone signed in can report a loot or a business (website and app) for
 a reason from a short list. A live loot that 3 different people report is hidden straight away: it leaves
 every feed, can't be claimed, and only its business can open it (marked *Hidden after reports* on My loot).
 Loot admins review the queue on the website at `/admin/reports` (linked from Settings) and keep a loot hidden
@@ -109,7 +115,7 @@ use, and deletes the Stream video of loot that ended 30 days ago.
 
 ```
 apps/api          Node + Express 5 API — MongoDB (Mongoose), Redis, BullMQ, Socket.io, zod, jose JWT
-apps/web          Next.js 16 — landing page, sign-in, feed pages, business dashboard (planned)
+apps/web          Next.js 16 — landing page, feed pages, business tools, checkout, admin queues
 apps/mobile       Expo SDK 58 (React Native, Expo Router) — the Android app
 packages/shared   @loot/shared — REST client, zod request schemas, ranking, realtime contract, geo helpers
 ```
@@ -279,7 +285,6 @@ pretends the production integration exists.
   and `trending`. Views don't count.
 - **Live "new loot nearby"** covers geohash cells about 20 km around the viewer; beyond that, loot appears on refresh.
 - **Sockets** keep the identity they connected with after the 15-minute access token expires; on the next reconnect the client refreshes the token first.
-- **Account switching:** a business owner can switch their account type back to personal and claim their own loot.
 - **Local release APKs** (`expo run:android --variant release`) are signed with the debug key and, when
   pointed at an http API, allow cleartext traffic. Builds to share come from EAS (see [DEPLOY.md](DEPLOY.md)).
 

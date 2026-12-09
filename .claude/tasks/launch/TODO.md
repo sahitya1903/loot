@@ -1,7 +1,7 @@
 # TODO — launch (web keeps pace with the app)
 
 ## Step 0 — Today, no code
-- [ ] Commit the pending working-tree changes; push; confirm CI passes on GitHub
+- [x] Commit the pending working-tree changes; push; confirm CI passes on GitHub
 - [ ] Start: Meta WhatsApp app + `send_otp` template, Play Console account, Firebase project, domain
 
 ## Phase 1 — Launch blockers
@@ -15,6 +15,8 @@
 - [ ] 6. Atlas + Redis (`noeviction`) + API on Railway; `/ready` is ready
 - [ ] 7. Website on Vercel; CORS_ORIGINS set; live sign-in works
 - [ ] 8. Firebase push in EAS; preview APK; DEPLOY.md §7 checklist on two phones
+  - On the phone also check: feed tabs (Nearby · Trending · Following) and Follow against the seeded API; a real
+    push on the device build; the map (dev/EAS build only); the business profile screen and *More like this nearby*
 - [ ] 9. Play internal test → start the 12-tester / 14-day closed test
 
 ## Phase 3a — Shared helpers + web business catch-up
@@ -42,4 +44,5 @@
 - [x] 25. Razorpay boosts + Pro plans — API webhooks + mobile + web checkout
 - [x] 26. Separate worker process + k6 load test (claim race, feed latency)
 - [x] 27a. Reports + moderation queue, text search — both apps
-- [x] 27b. Map view (OpenFreeMap tiles; provider swappable), personalised ranking, reviews, verification, automatic photo moderation (AWS Rekognition)
+- [x] 27b. Map view (OpenFreeMap tiles; provider swappable), personalised ranking, reviews, verification, automatic photo moderation (AWS Rekognition), loot video (Cloudflare Stream)
+- [x] 27c. App business profiles, unused media cleanup, Voyage recommendations (*More like this nearby*, taste in ranking)

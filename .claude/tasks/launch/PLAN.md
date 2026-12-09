@@ -1,27 +1,31 @@
-# PLAN — Launch Loot, with the website keeping pace with the app
+# PLAN — Launch Loot
 
-Decision (2026-12-08): the website gets the same business tools as the Android app, built
-step by step alongside it, instead of pointing businesses to Android. Every feature step lists
-its API, mobile and web parts; a step is done only when all its parts are done.
+Every feature step (TODO phases 1 and 3–5) is built in the API, the Android app and the website; the
+website has the same business tools as the app (decided 2026-12-08). What's left needs the company's
+accounts: WhatsApp, Play Console, Firebase, a domain, then the hosts (TODO step 0 and phase 2).
 
 ## Order and why
 
-1. **Launch blockers + deploy first.** WhatsApp template approval, Play review and the Play
-   closed test (12 testers × 14 days for personal developer accounts) take calendar time, so
-   start them before feature work.
-2. **Shared helpers before web business work.** Both apps need the same formatting and form
-   logic; it belongs in `@loot/shared` (CLAUDE.md rule), not copied into `apps/web`.
-3. **Web business catch-up.** The web has no business side at all (`/pro` is a placeholder), so
-   it first gets what mobile already has: onboarding, My loot, create/publish/archive, redeem.
-4. **Business features in both apps together.** From here each feature ships on mobile and web
-   at once. The API is shared, so web work is UI only.
-5. **Growth, then money and scale.**
+1. **Accounts first.** WhatsApp template approval, Play review and the Play closed test (12 testers ×
+   14 days for personal developer accounts) take calendar time, so start them before anything else.
+2. **Deploy** in DEPLOY.md's order: Atlas + Redis + API, then the website, then the EAS build.
+3. **Play internal test, then the closed test.** Optional services (R2, Razorpay, Rekognition, Stream,
+   Voyage) can be switched on at any point: each is off until its keys are set.
 
-## Notes per area
+## Design rules
 
-- **Web business onboarding** needs a branch location without a phone's GPS: browser geolocation
-  plus a typed address, with latitude/longitude editable (map pin picker later with the map view).
-- **Web QR redeem** is optional: typing the code stays the main path on a laptop; a webcam
-  scanner (BarcodeDetector or a small library) can come later.
-- **Web area picker**: mobile falls back to preset areas when location is denied; the web has
-  no fallback yet. Move `PRESET_AREAS` into `@loot/shared` and use it in both.
+- Loot embeds a GeoJSON `location` point (copied from the branch) with a `2dsphere` index.
+- Counters live on the loot (`$inc`). Saves, claims and redemptions have a dated record each; views and
+  shares are also counted per loot per hour (`loot_activity`, TTL ~13 months) for analytics.
+- Trending = decaying points in `trendingScore` on the loot: engagement `$inc`s it, a BullMQ job decays it
+  (half-life 3 h) and sets `active ⇄ trending`. Not Redis sorted sets: every engagement already writes the
+  loot, so a second store added nothing. Boost multiplier capped at 1.3; no single signal dominates.
+- Expiry = delayed BullMQ job at `expiryAt` + a sweeper. Never a TTL index on loot (we archive, not delete).
+- Unique `{userId, lootId}` indexes on saves and claims; OTPs and refresh tokens stored hashed.
+- Recommendations: Voyage embeddings scored exactly over `$geoNear` results; Atlas Vector Search only if
+  they go city-wide.
+
+## Open questions
+
+- Email OTP (SES) from the old backend was not carried over: confirm whether it's needed.
+- npm workspaces for now; pnpm + Turborepo only if installs or CI get slow.

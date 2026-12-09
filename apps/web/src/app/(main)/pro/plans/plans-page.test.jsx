@@ -9,10 +9,8 @@ vi.mock('@loot/shared/api', async (importOriginal) => ({
   startCheckout: vi.fn(),
   verifyCheckout: vi.fn(),
 }))
-vi.mock('@/lib/razorpay', () => ({ payWithRazorpay: vi.fn() }))
 
 import { getBilling, startCheckout, verifyCheckout } from '@loot/shared/api'
-import { payWithRazorpay } from '@/lib/razorpay'
 import { useAuthStore } from '@/stores/auth'
 import PlansPage from './page'
 
@@ -57,8 +55,30 @@ function renderPage() {
   )
 }
 
+/**
+ * A stand-in for Razorpay Checkout (window.Razorpay, so checkout.js isn't loaded): `pay` is what the buyer
+ * does — a signed result, or null to close the window without paying. `opened` records the options.
+ */
+function fakeCheckout(pay) {
+  const opened = []
+  window.Razorpay = class {
+    constructor(options) {
+      this.options = options
+      opened.push(options)
+    }
+    on() {}
+    open() {
+      const result = pay(this.options)
+      if (result) this.options.handler(result)
+      else this.options.modal.ondismiss()
+    }
+  }
+  return opened
+}
+
 beforeEach(() => {
   vi.clearAllMocks()
+  delete window.Razorpay
   useAuthStore.setState({
     profile: { userId: 'u1', businessId: 'b1', name: 'Asha', phoneNumber: '+919800000001' },
   })
@@ -87,16 +107,26 @@ describe('PlansPage', () => {
     }
     startCheckout.mockResolvedValue({ checkout })
     const signed = { orderId: 'order_1', paymentId: 'pay_1', signature: 'f'.repeat(64) }
-    payWithRazorpay.mockResolvedValue(signed)
+    const opened = fakeCheckout(() => ({
+      razorpay_order_id: 'order_1',
+      razorpay_payment_id: 'pay_1',
+      razorpay_signature: 'f'.repeat(64),
+    }))
     verifyCheckout.mockResolvedValue({ billing: pro })
     renderPage()
 
     const [, yearly] = await screen.findAllByRole('button', { name: 'Get Pro' })
     await userEvent.click(yearly)
     expect(startCheckout).toHaveBeenCalledWith({ productId: 'pro_year', lootId: undefined })
-    expect(payWithRazorpay).toHaveBeenCalledWith(checkout, {
-      prefill: { name: 'Asha', contact: '+919800000001' },
-    })
+    expect(opened).toEqual([
+      expect.objectContaining({
+        key: 'rzp_test_key',
+        order_id: 'order_1',
+        amount: 499_900,
+        currency: 'INR',
+        prefill: { name: 'Asha', contact: '+919800000001' },
+      }),
+    ])
     expect(verifyCheckout).toHaveBeenCalledWith(signed)
     expect(await screen.findByRole('status')).toHaveTextContent(
       'Payment received. Pro is on until 9 Dec 2027.'
@@ -109,7 +139,7 @@ describe('PlansPage', () => {
   it('does nothing more when Checkout is closed without paying', async () => {
     getBilling.mockResolvedValue({ billing: free })
     startCheckout.mockResolvedValue({ checkout: {} })
-    payWithRazorpay.mockResolvedValue(null)
+    fakeCheckout(() => null)
     renderPage()
     const [monthly] = await screen.findAllByRole('button', { name: 'Get Pro' })
     await userEvent.click(monthly)

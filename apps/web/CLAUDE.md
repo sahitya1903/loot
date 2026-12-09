@@ -70,7 +70,7 @@ src/app/
 
 Payments: the website is the only place Loot sells anything (the app may not, under Google Play's payments
 policy). `hooks/use-billing.js` reads the plan (`getBilling`) and runs a purchase: `startCheckout` → Razorpay
-Checkout (`lib/razorpay.js` loads `checkout.js` once and resolves with the signed result, or null when closed)
+Checkout (`payWithRazorpay` in the same file loads `checkout.js` once and resolves with the signed result, or null when closed)
 → `verifyCheckout`. Prices, limits and `boostFits` come from `@loot/shared`. When `billing.checkout.enabled` is
 false the buy buttons are off. Analytics ranges beyond the plan link to `/pro/plans`.
 
