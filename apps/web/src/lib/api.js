@@ -3,13 +3,14 @@
 
 import { configureLootClient } from '@loot/shared'
 import { useAuthStore } from '@/stores/auth'
+import { followSessionFromOtherTab } from '@/lib/auth'
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000'
 
 const SESSION_KEY = 'loot_session'
 
 // localStorage is shared by every tab, so a token refreshed in one tab is seen
-// by the others. Storage can be unavailable (SSR, private mode) — treat that
+// by the others, and a browser has one signed-in account at a time. Storage can be unavailable (SSR, private mode) — treat that
 // as signed out.
 const tokenStore = {
   get() {
@@ -35,3 +36,12 @@ configureLootClient({
   tokenStore,
   onSessionExpired: () => useAuthStore.getState().reset(),
 })
+
+// `storage` fires in the other tabs when one changes the session (key null: storage cleared).
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event) => {
+    if (event.key === SESSION_KEY || event.key === null) {
+      followSessionFromOtherTab(tokenStore.get() !== null)
+    }
+  })
+}

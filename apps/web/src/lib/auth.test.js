@@ -21,7 +21,13 @@ vi.mock('@loot/shared', () => {
 })
 
 import { ApiError, getMe, hasSession, logout, verifyOtp } from '@loot/shared'
-import { clearNewUserFlag, restoreSession, signOut, verifyPhoneOtp } from './auth'
+import {
+  clearNewUserFlag,
+  followSessionFromOtherTab,
+  restoreSession,
+  signOut,
+  verifyPhoneOtp,
+} from './auth'
 import { useAuth } from '@/hooks/use-auth'
 
 const profile = { userId: 'user-1', name: 'Test User', accountType: 'personal' }
@@ -132,6 +138,50 @@ describe('clearNewUserFlag / signOut', () => {
 
     expect(logout).toHaveBeenCalledOnce()
     expect(useAuthStore.getState().profile).toBeNull()
+  })
+})
+
+describe('followSessionFromOtherTab', () => {
+  const other = { userId: 'user-2', name: 'Other User', accountType: 'professional' }
+
+  it('signs this tab out when another tab signed out', async () => {
+    useAuthStore.setState({ profile, isInitialized: true })
+    await followSessionFromOtherTab(false)
+
+    expect(getMe).not.toHaveBeenCalled()
+    expect(useAuthStore.getState().profile).toBeNull()
+  })
+
+  it('switches to the account another tab signed in to', async () => {
+    useAuthStore.setState({ profile, business: { id: 'b-1' }, isNewUser: true })
+    session.set('loot_is_new_user', 'true')
+    getMe.mockResolvedValue({ user: other })
+    await followSessionFromOtherTab(true)
+
+    const state = useAuthStore.getState()
+    expect(state.profile).toEqual(other)
+    expect(state.business).toBeNull()
+    expect(state.isNewUser).toBe(false)
+    expect(session.has('loot_is_new_user')).toBe(false)
+  })
+
+  it('signs this tab in when another tab signed in', async () => {
+    getMe.mockResolvedValue({ user: profile })
+    await followSessionFromOtherTab(true)
+
+    expect(useAuthStore.getState().profile).toEqual(profile)
+  })
+
+  it('keeps the state when another tab only refreshed the tokens', async () => {
+    const business = { id: 'b-1' }
+    useAuthStore.setState({ profile, business, isNewUser: true })
+    getMe.mockResolvedValue({ user: { ...profile } })
+    await followSessionFromOtherTab(true)
+
+    const state = useAuthStore.getState()
+    expect(state.profile).toBe(profile)
+    expect(state.business).toBe(business)
+    expect(state.isNewUser).toBe(true)
   })
 })
 

@@ -51,7 +51,7 @@ button and, once set up (DEPLOY.md §6), opens them itself.
 **Analytics:** businesses see views, saves, claims, redemptions and shares for the last 7, 30 or 90 days
 (per day in their time zone, with claim and redemption rates and their top loot) on the app's My loot tab
 and at `/pro/analytics`. Saves, claims and redemptions come from their own records; views and shares are
-also counted per loot per hour (`loot_activity`, kept about 13 months), so their history starts with this
+also counted per loot per half hour (`loot_activity`, kept about 13 months), so their history starts with this
 release.
 
 **Plans and boosts:** a free business can have 3 live loot at a time, 1 branch and 7 days of analytics.

@@ -67,6 +67,32 @@ export async function restoreSession() {
   }
 }
 
+/**
+ * Every tab shares one session (lib/api.js), so this follows what another tab did to it: a
+ * sign-out signs this tab out, and a sign-in as someone else switches this tab to that account.
+ * A token refresh there keeps the same user and changes nothing here.
+ * @param {boolean} signedIn whether a session is stored now
+ */
+export async function followSessionFromOtherTab(signedIn) {
+  if (!signedIn) {
+    if (useAuthStore.getState().profile) useAuthStore.getState().reset()
+    return
+  }
+  try {
+    const { user } = await getMe()
+    const store = useAuthStore.getState()
+    if (user.userId === store.profile?.userId) return
+    // Onboarding belongs to the tab that signed in, which shows it.
+    writeNewUserFlag(false)
+    store.reset()
+    store.setProfile(user)
+  } catch (err) {
+    // A rejected session is cleared (and this tab signed out) by the client.
+    if (!(err instanceof ApiError))
+      console.error('Could not load the session from another tab', err)
+  }
+}
+
 /** Reloads the signed-in user's profile from the API. */
 export async function refreshProfile() {
   const { user } = await getMe()

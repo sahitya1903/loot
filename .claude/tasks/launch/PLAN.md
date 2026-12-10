@@ -16,7 +16,7 @@ accounts: WhatsApp, Play Console, Firebase, a domain, then the hosts (TODO step 
 
 - Loot embeds a GeoJSON `location` point (copied from the branch) with a `2dsphere` index.
 - Counters live on the loot (`$inc`). Saves, claims and redemptions have a dated record each; views and
-  shares are also counted per loot per hour (`loot_activity`, TTL ~13 months) for analytics.
+  shares are also counted per loot per half hour (`loot_activity`, TTL ~13 months) for analytics.
 - Trending = decaying points in `trendingScore` on the loot: engagement `$inc`s it, a BullMQ job decays it
   (half-life 3 h) and sets `active ⇄ trending`. Not Redis sorted sets: every engagement already writes the
   loot, so a second store added nothing. Boost multiplier capped at 1.3; no single signal dominates.

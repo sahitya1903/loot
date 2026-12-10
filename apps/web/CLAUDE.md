@@ -119,7 +119,9 @@ Component → hook in src/hooks (useQuery / useMutation)
   setting is hidden.
 
 Auth is phone OTP only. `src/lib/auth.js` owns `sendPhoneOtp`, `verifyPhoneOtp`,
-`restoreSession()` (run once by `Providers`) and `signOut()`. Zustand `stores/auth.js` holds
+`restoreSession()` (run once by `Providers`) and `signOut()`. Tabs share one session: a `storage`
+listener in `lib/api.js` calls `followSessionFromOtherTab`, so a sign-out or account switch in one tab
+reaches the others, and `Providers` resets the query cache whenever the signed-in user changes. Zustand `stores/auth.js` holds
 `{ profile, business, isLoading, isInitialized, isNewUser }`; signed in means `profile !== null`.
 `hooks/use-geo.js` holds the feed location (a small Zustand store): the browser's location, or an area
 picked on `/location` (`PRESET_AREAS` from `@loot/shared`), which wins and is kept in `localStorage` with

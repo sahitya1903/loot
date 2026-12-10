@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useState, useEffect } from 'react'
 import { ThemeProvider } from '@/hooks/use-theme'
 import { restoreSession } from '@/lib/auth'
+import { useAuthStore } from '@/stores/auth'
 import { ReactLenis } from 'lenis/react'
 
 export function Providers({ children }) {
@@ -23,6 +24,18 @@ export function Providers({ children }) {
           },
         },
       })
+  )
+
+  // After a sign-out or an account switch (here or in another tab), nothing cached for the
+  // previous account may show: drop it and refetch what's on screen.
+  useEffect(
+    () =>
+      useAuthStore.subscribe((state, prev) => {
+        if (prev.profile && state.profile?.userId !== prev.profile.userId) {
+          queryClient.resetQueries()
+        }
+      }),
+    [queryClient]
   )
 
   return (

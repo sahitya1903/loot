@@ -1,6 +1,6 @@
 import request from 'supertest'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { LootActivity } from '../src/modules/analytics/activity.model.js'
+import { LootActivity, recordActivity } from '../src/modules/analytics/activity.model.js'
 import { createLoot, signIn, signInBusiness, startTestServer } from './helpers.js'
 
 let server
@@ -85,15 +85,27 @@ describe('GET /v1/businesses/me/analytics', () => {
     const loot = await createLoot(server, biz)
     // 20:00 UTC two days ago: the same evening in London, already the next morning in Kolkata.
     const today = new Date()
-    const hour = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() - 2, 20))
-    await LootActivity.create({ lootId: loot.id, businessId: biz.business.businessId, hour, views: 5 })
+    const slot = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() - 2, 20))
+    await LootActivity.create({ lootId: loot.id, businessId: biz.business.businessId, slot, views: 5 })
 
     for (const timeZone of ['Asia/Kolkata', 'Europe/London', 'America/New_York']) {
       const { daily } = (await analytics(biz, `?timeZone=${encodeURIComponent(timeZone)}`).expect(200)).body.analytics
-      expect(daily.filter((day) => day.views).map((day) => day.date)).toEqual([dateIn(timeZone, hour)])
+      expect(daily.filter((day) => day.views).map((day) => day.date)).toEqual([dateIn(timeZone, slot)])
     }
     const { daily } = (await analytics(biz, '?days=30').expect(200)).body.analytics
     expect(daily).toHaveLength(30)
+  })
+
+  it('counts a view just after midnight in India toward that day', async () => {
+    const biz = await signInBusiness(server, { pro: true })
+    const loot = await createLoot(server, biz)
+    // 18:40 UTC two days ago is 00:10 IST yesterday; an hourly bucket would start at 23:30 IST.
+    const today = new Date()
+    const at = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() - 2, 18, 40)
+    await recordActivity({ _id: loot.id, businessId: biz.business.businessId }, 'views', at)
+
+    const { daily } = (await analytics(biz).expect(200)).body.analytics
+    expect(daily.filter((day) => day.views).map((day) => day.date)).toEqual([dateIn('Asia/Kolkata', new Date(at))])
   })
 
   it('is for business accounts, and checks the range and time zone', async () => {

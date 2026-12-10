@@ -72,8 +72,9 @@ async function lifetimeCounts(businessId, now) {
 /**
  * GET /v1/businesses/me/analytics — engagement over the last 7, 30 or 90 calendar days in the
  * business's time zone. Saves, claims and redemptions come from their own records (a save
- * removed since no longer counts); views and shares from hourly activity buckets (an hour that
- * straddles midnight in a half-hour time zone counts toward the day it starts in).
+ * removed since no longer counts); views and shares from half-hour activity slots (exact in
+ * whole- and half-hour time zones; in a 45-minute zone such as Nepal's, a slot that straddles
+ * midnight counts toward the day it starts in).
  */
 export function createAnalyticsRouter({ guards }) {
   const router = Router()
@@ -97,7 +98,7 @@ export function createAnalyticsRouter({ guards }) {
         countByDayAndLoot(
           LootActivity,
           { businessId },
-          'hour',
+          'slot',
           { views: { $sum: '$views' }, shares: { $sum: '$shares' } },
           window,
         ),
