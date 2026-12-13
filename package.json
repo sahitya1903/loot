@@ -1,6 +1,7 @@
 {
   "name": "loot",
   "private": true,
+  "license": "MIT",
   "workspaces": [
     "apps/*",
     "packages/*"

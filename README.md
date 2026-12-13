@@ -320,3 +320,7 @@ MongoDB connections open).
 A pre-commit hook runs ESLint and Prettier on staged files. GitHub Actions ([ci.yml](.github/workflows/ci.yml))
 runs lint and every test on Node 26 for each push to `main` and each pull request, with a Redis
 service so the BullMQ test runs too.
+
+## License
+
+[MIT](LICENSE)
